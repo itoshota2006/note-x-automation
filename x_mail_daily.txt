@@ -1,52 +1,48 @@
-毎日19:45 JST 自動生成X投稿まとめ（2026-11-29 配信）
+毎日19:45 JST 自動生成X投稿まとめ（2026-11-30 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-11-29 夜｜添付図解：x_card_night.png）
-対象記事：【実践編】大腿骨転子部骨折術後のリハビリ｜荷重・評価・介入をつなげる臨床判断ガイド
-図解レイアウト：layout_timeline（タイムライン・段階進行型）
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+【夜用】（2026-11-30 夜｜添付図解：x_card_night.png）
+対象記事：アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本
+図解レイアウト：layout_grid（3段・構造整理型）
+図解配色：評価・臨床推論（スレートグレー×シアン）
 ============================================================
-大腿骨転子部骨折術後で「全荷重OKの指示なのに痛がって立てない」と困ったことはありませんか？
-術後早期のSTEP 1〜4評価フローから、CAS・TUG・歩行速度の使い分け、カルテ記録の書き方までまとめた実践編です。
+「Alb低値＝すぐ低栄養」と判断していませんか？
+実はAlbは炎症（CRP）や水分バランスで大きく変動し、GLIM基準の診断項目にも含まれません。
 明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/n3b63663ba585
+https://note.com/benita_pt/n/n1a173ea83924
 
 ============================================================
-【翌朝用】（2026-11-30 朝｜添付図解：x_card_morning.png）
-対象記事：大腿骨転子部骨折の術後、翌日から歩かせるべき？ 若手理学療法士が押さえたい早期離床・荷重・評価の考え方
+【翌朝用】（2026-12-01 朝｜添付図解：x_card_morning.png）
+対象記事：片脚立位時間をどう評価する？測定方法・結果の解釈から考えるバランス能力と転倒リスク｜新人理学療法士が押さえたい評価の基本
 図解レイアウト：layout_matrix（対比型（× vs ◎））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+図解配色：評価・臨床推論（スレートグレー×シアン）
 ============================================================
-大腿骨転子部骨折の術後翌日、「早く歩かせなきゃ」と焦っていませんか？
-実は「早期離床（Mobilization）」と「早期荷重（Weight-Bearing）」は別物です。
+片脚立位を「何秒できたか」の記録だけで終わらせていませんか？
+実は「10秒（CDCタンデム立位）」と「15秒（反復転倒リスク研究）」では対象も検査も別物です。
 明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/n54ecf41be216
+https://note.com/benita_pt/n/n9868e711433d
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-11-30 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-achilles-insertional-vs-midportion）
-トピック：付着部アキレス腱障害で背屈位ヒールドロップを避ける理由
-図解レイアウト：layout_timeline（タイムライン・段階進行型）
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-01 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-plantar-heel-windlass）
+トピック：足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング
+図解レイアウト：layout_hero（結論＋3根拠カード型）
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Martin et al., JOSPT CPG 2018 (Achilles Pain, Stiffness, and Muscle Power Deficits)
-文字数チェック：X換算 244/280（全角約 122.0 字）
+参考根拠：Rathleff et al., Scand J Med Sci Sports 2015; Koc et al., JOSPT CPG 2023
+文字数チェック：X換算 273/280（全角約 136.5 字）
 ============================================================
-アキレス腱障害に一律で「段差を使ったヒールドロップ」を処方していませんか？
-付着部タイプでは背屈位で踵骨による腱への圧迫ストレスが強まり悪化しやすいです。
-圧痛部位が中腹部か付着部かを確認し、付着部なら平坦面での段階的負荷から始めるのが鉄則です。
+足底腱膜炎にストレッチだけで伸び悩む時は、段階的な高負荷筋力トレも選択肢になります。
+タオルを足趾下に敷き母趾伸展位（Windlass機構）で行うゆっくりしたカーフレイズは、ストレッチ単独より3か月時の改善が優れる報告があります。
+翌朝一歩目の痛み推移が、負荷調整の判断軸になります。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_night.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: gently illuminate each numbered stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -62,4 +58,4 @@ Subtle locked-off motion graphics animation: gently pulse the left incorrect mar
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: gently illuminate each numbered stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Subtle locked-off editorial motion graphics animation: gently highlight the top banner, then softly illuminate the three cards one by one from left to right with subtle border glows, finishing with a smooth shimmer across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.

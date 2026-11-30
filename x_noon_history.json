@@ -4,8 +4,8 @@
   "cycle": 1,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_grid",
-    "layout_timeline"
+    "layout_timeline",
+    "layout_hero"
   ],
   "used_source_ids": [
     "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
@@ -14,7 +14,8 @@
     "kb-rcrsp-ssmp",
     "f47d985e-cdde-4364-a871-e129eb020265__spinoff",
     "kb-pfps-hip-knee",
-    "kb-achilles-insertional-vs-midportion"
+    "kb-achilles-insertional-vs-midportion",
+    "kb-plantar-heel-windlass"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -23,7 +24,8 @@
     "腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価",
     "術後早期のTUG測定不能を予後不良と判断しない評価の視点",
     "膝蓋大腿関節痛における股関節外転・外旋筋強化の併用効果",
-    "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由"
+    "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由",
+    "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -172,8 +174,28 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-01",
+      "slot": "next_noon",
+      "cycle": 1,
+      "source_id": "kb-plantar-heel-windlass",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング",
+      "domain": "運動器・足部",
+      "reference": "Rathleff et al., Scand J Med Sci Sports 2015; Koc et al., JOSPT CPG 2023",
+      "layout_id": "layout_hero",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "足底腱膜炎にストレッチだけで伸び悩む時は、段階的な高負荷筋力トレも選択肢になります。\nタオルを足趾下に敷き母趾伸展位（Windlass機構）で行うゆっくりしたカーフレイズは、ストレッチ単独より3か月時の改善が優れる報告があります。\n翌朝一歩目の痛み推移が、負荷調整の判断軸になります。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-11-29T20:33:56+09:00"
+  "last_updated_jst": "2026-11-30T20:43:08+09:00"
 }
