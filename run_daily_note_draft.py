@@ -43,6 +43,10 @@ BASE_DIR = Path(__file__).resolve().parent
 THEMES_FILE = BASE_DIR / "note-themes.txt"
 RULES_FILE = BASE_DIR / "rules.md"
 PAST_ARTICLES_FILE = BASE_DIR / "past_articles.md"
+REPO_ARTICLE_LIST_FILE = BASE_DIR / "article-list.md"
+ARTICLE_LIST_FILE = Path.home() / "note-project" / "article-list.md"
+HOME_PAST_ARTICLES_FILE = Path.home() / "note-project" / "past_articles.md"
+NOTE_ARTICLE_URL_BASE = "https://note.com/benita_pt/n/"
 DRAFTS_DIR = BASE_DIR / "drafts"
 
 RECIPIENT = os.environ.get("RECIPIENT_EMAIL", "itoshota2006@gmail.com")
@@ -517,6 +521,423 @@ def summarize_past_articles(past_path: Path) -> str:
     return text[:10000]
 
 
+# ---------------------------------------------------------------------------
+# Published note.com article catalog & free-article related CTA helpers
+# ---------------------------------------------------------------------------
+
+NOTE_ARTICLE_URL_RE = re.compile(r"https://note\.com/benita_pt/n/([a-zA-Z0-9]+)")
+NOTE_ARTICLE_KEY_RE = re.compile(r"`?(n[0-9a-zA-Z]{8,})`?")
+YOUTUBE_URL_RE = re.compile(r"https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/\S+", re.IGNORECASE)
+
+_CLINICAL_DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "balance": ("バランス", "姿勢制御", "bbs", "片脚立位", "転倒", "重心", "揺れ", "ライトタッチ", "感覚再重み", "tug", "足関節戦略"),
+    "sit_to_stand": ("起立", "立ち上がり", "離殿", "骨盤", "座位", "重心移動", "基本動作", "体幹"),
+    "gait_hip": ("歩行", "歩容", "股関節", "回旋", "立脚", "遊脚", "中殿筋", "中臀筋", "トレンデレンブルグ", "推進"),
+    "tka": ("tka", "人工膝関節", "膝関節置換", "術後膝", "膝伸展", "膝屈曲"),
+    "knee_oa": ("変形性膝関節症", "膝oa", "膝痛", "内側型", "oarsi", "womac", "koos", "膝関節"),
+    "femoral_neck": ("大腿骨頸部骨折", "大腿骨頚部骨折", "頸部骨折", "人工骨頭", "bha", "tha", "股関節rom", "rom制限"),
+    "trochanteric": ("大腿骨転子部骨折", "転子部骨折", "早期離床", "早期荷重", "全荷重", "観血的整復", "骨接合", "大腿骨近位部"),
+    "vertebral": ("腰椎圧迫骨折", "圧迫骨折", "脊椎", "脊髄", "腰部脊柱管狭窄", "頸椎", "頚椎", "腰痛", "体幹伸展", "コルセット"),
+    "hb_anemia": ("hb", "ヘモグロビン", "貧血", "酸素運搬", "運動耐容能", "検査値", "心エコー", "内部障害", "呼吸", "循環", "換気"),
+    "nutrition": ("アルブミン", "alb", "crp", "栄養", "低栄養", "glim", "サルコペニア", "フレイル", "炎症", "異化"),
+    "exercise_load": ("運動療法", "運動負荷", "負荷設定", "レジスタンス", "筋力", "筋肥大", "再評価", "mcid", "mdc"),
+}
+
+
+def _parse_published_articles_from_markdown(text: str, *, assume_all_published: bool = False) -> list[dict[str, Any]]:
+    """Parse published note.com articles from article-list.md or past_articles.md."""
+    articles: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    lines = text.splitlines()
+
+    # Track section-level tier hints (e.g., "## 有料記事" / "## 無料記事") for bullet lists
+    section_tier_hint = ""
+
+    for idx, raw_line in enumerate(lines):
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        if line.startswith("#"):
+            if "有料" in line and "無料" not in line:
+                section_tier_hint = "paid"
+            elif "無料" in line and "有料" not in line:
+                section_tier_hint = "free"
+            continue
+
+        # Pattern 1: Markdown table row (e.g. past_articles.md summary table or article-list.md table)
+        if line.startswith("|") and line.endswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) < 3:
+                continue
+            if all(re.fullmatch(r"[:\-\s]+", c or "-") for c in cells):
+                continue
+            joined = " ".join(cells)
+            if "記事キー" in joined or ("タイトル" in joined and ("URL" in joined or "状態" in joined)):
+                continue
+
+            url_match = NOTE_ARTICLE_URL_RE.search(joined)
+            key = ""
+            if url_match:
+                key = url_match.group(1)
+            else:
+                # Look for `n...` key cell
+                for cell in cells[:3]:
+                    m = NOTE_ARTICLE_KEY_RE.fullmatch(cell.strip())
+                    if m:
+                        key = m.group(1)
+                        break
+            if not key:
+                continue
+
+            # Determine published status
+            is_published = assume_all_published
+            if any("公開済み" in c or "公開中" in c for c in cells):
+                is_published = True
+            elif any(c.startswith("下書き") for c in cells):
+                is_published = False
+            if not is_published:
+                continue
+
+            tier = "paid" if any("有料" in c for c in cells) else "free"
+            price_label = next((c for c in cells if "有料" in c or "無料" in c), "有料" if tier == "paid" else "無料")
+
+            # Identify title & category cells
+            url = f"{NOTE_ARTICLE_URL_BASE}{key}"
+            if url in seen_urls:
+                continue
+            seen_urls.add(url)
+
+            # Standard past_articles.md layout: | No. | key | status | tier | category | title |
+            if len(cells) >= 6:
+                category = cells[4]
+                title = cells[5]
+            else:
+                non_meta = [
+                    c for c in cells
+                    if c
+                    and key not in c
+                    and not c.isdigit()
+                    and "公開" not in c
+                    and c not in ("無料", "有料")
+                    and not re.fullmatch(r"有料（.*?）", c)
+                ]
+                title = non_meta[-1] if non_meta else key
+                category = non_meta[0] if len(non_meta) >= 2 else ""
+
+            title = re.sub(r"^\[([^\]]+)\]\([^)]+\)$", r"\1", title).strip()
+            articles.append(
+                {
+                    "key": key,
+                    "url": url,
+                    "tier": tier,
+                    "price_label": price_label,
+                    "category": category,
+                    "title": title,
+                }
+            )
+            continue
+
+        # Pattern 2: Bullet or plain line containing https://note.com/benita_pt/n/...
+        url_match = NOTE_ARTICLE_URL_RE.search(line)
+        if url_match:
+            key = url_match.group(1)
+            url = f"{NOTE_ARTICLE_URL_BASE}{key}"
+            if url in seen_urls:
+                continue
+
+            context_text = line
+            prev_line = lines[idx - 1].strip() if idx > 0 else ""
+            if "下書き" in context_text and "公開済み" not in context_text:
+                continue
+            if not assume_all_published and "下書き" in prev_line and "公開済み" not in prev_line:
+                continue
+
+            if "有料" in context_text or "有料" in prev_line:
+                tier = "paid"
+            elif "無料" in context_text or "無料" in prev_line:
+                tier = "free"
+            else:
+                tier = section_tier_hint or "free"
+
+            # Extract title from markdown link [Title](url), or text before URL, or previous line
+            md_link = re.search(r"\[([^\]]+)\]\(https://note\.com/benita_pt/n/[a-zA-Z0-9]+\)", line)
+            if md_link:
+                title = md_link.group(1).strip()
+            else:
+                cleaned = NOTE_ARTICLE_URL_RE.sub("", line).strip(" -*・:|｜()（）")
+                if len(cleaned) >= 6:
+                    title = cleaned
+                else:
+                    title = prev_line.strip(" #-*・:|｜") or key
+
+            seen_urls.add(url)
+            articles.append(
+                {
+                    "key": key,
+                    "url": url,
+                    "tier": tier,
+                    "price_label": "有料" if tier == "paid" else "無料",
+                    "category": "",
+                    "title": title,
+                }
+            )
+
+    return articles
+
+
+def load_published_articles(
+    article_list_path: Path = ARTICLE_LIST_FILE,
+    fallback_article_list_paths: tuple[Path, ...] = (REPO_ARTICLE_LIST_FILE,),
+    fallback_past_paths: tuple[Path, ...] = (HOME_PAST_ARTICLES_FILE, PAST_ARTICLES_FILE),
+) -> list[dict[str, Any]]:
+    """
+    Load published note.com articles for free-article related CTA selection.
+    Priority:
+      1. ~/note-project/article-list.md (if present and non-empty)
+      2. <repo>/article-list.md (if present and non-empty; used in CI/GitHub Actions)
+      3. ~/note-project/past_articles.md (published rows only)
+      4. <repo>/past_articles.md (published rows only)
+    """
+    for al_path in (article_list_path, *fallback_article_list_paths):
+        if al_path.exists():
+            text = al_path.read_text(encoding="utf-8")
+            parsed = _parse_published_articles_from_markdown(text, assume_all_published=True)
+            if parsed:
+                return parsed
+
+    for past_path in fallback_past_paths:
+        if past_path.exists():
+            text = past_path.read_text(encoding="utf-8")
+            parsed = _parse_published_articles_from_markdown(text, assume_all_published=False)
+            if parsed:
+                return parsed
+
+    return []
+
+
+def format_published_articles_for_prompt(articles: list[dict[str, Any]]) -> str:
+    """Format published paid/free note.com articles into a priority-grouped catalog for LLM prompt."""
+    if not articles:
+        return "(公開済み記事一覧なし)"
+
+    paid = [a for a in articles if a.get("tier") == "paid"]
+    free = [a for a in articles if a.get("tier") != "paid"]
+
+    lines: list[str] = ["### 【第一優先候補】公開済み 有料記事"]
+    if paid:
+        for a in paid:
+            cat = f" [{a['category']}]" if a.get("category") else ""
+            lines.append(f"- {a['title']}{cat} | {a.get('price_label', '有料')} | {a['url']}")
+    else:
+        lines.append("- (該当なし)")
+
+    lines.append("")
+    lines.append("### 【第二優先候補】公開済み 無料記事")
+    if free:
+        for a in free:
+            cat = f" [{a['category']}]" if a.get("category") else ""
+            lines.append(f"- {a['title']}{cat} | 無料 | {a['url']}")
+    else:
+        lines.append("- (該当なし)")
+
+    return "\n".join(lines)
+
+
+def _score_article_relevance(query_text: str, article: dict[str, Any]) -> int:
+    """Compute clinical relevance score between current draft and an existing published article."""
+    q = query_text.lower()
+    target = f"{article.get('category', '')} {article.get('title', '')}".lower()
+    score = 0
+
+    for keywords in _CLINICAL_DOMAIN_KEYWORDS.values():
+        q_hits = sum(1 for kw in keywords if kw in q)
+        t_hits = sum(1 for kw in keywords if kw in target)
+        if q_hits > 0 and t_hits > 0:
+            score += min(q_hits, 3) * min(t_hits, 2) * 2
+
+    # Direct term overlap for Japanese kanji/katakana clinical terms (length >= 2)
+    tokens = set(re.findall(r"[一-龥ァ-ヶー]{2,}|[a-z]{3,}", target))
+    stop_tokens = {
+        "理学療法", "理学療法士", "臨床", "臨床推論", "評価", "基本", "実践", "実践編",
+        "方法", "考え方", "ポイント", "視点", "具体的", "治療", "アプローチ", "結果",
+        "問題", "改善", "再評価", "新人", "若手", "押さえ", "ガイド", "解説",
+    }
+    for tok in tokens - stop_tokens:
+        if tok in q:
+            score += 3
+
+    return score
+
+
+def select_related_published_article(
+    theme: str,
+    article_title: str,
+    article_md: str,
+    articles: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """
+    Deterministically select 1 related published article with priority:
+      1st priority: Highly relevant PAID article (score >= 4)
+      2nd priority: Most relevant FREE article
+    """
+    if not articles:
+        return None
+
+    query_text = f"{theme}\n{article_title}\n{article_md[:2500]}"
+    paid_scored: list[tuple[int, dict[str, Any]]] = []
+    free_scored: list[tuple[int, dict[str, Any]]] = []
+
+    for art in articles:
+        # Avoid linking to an identical title
+        if art.get("title") and art["title"].strip() == article_title.strip():
+            continue
+        sc = _score_article_relevance(query_text, art)
+        if art.get("tier") == "paid":
+            paid_scored.append((sc, art))
+        else:
+            free_scored.append((sc, art))
+
+    paid_scored.sort(key=lambda x: x[0], reverse=True)
+    free_scored.sort(key=lambda x: x[0], reverse=True)
+
+    # First priority: strongly related paid article
+    if paid_scored and paid_scored[0][0] >= 4:
+        return paid_scored[0][1]
+
+    # Second priority: most relevant free article
+    if free_scored:
+        return free_scored[0][1]
+
+    # Fallback if only paid articles exist
+    if paid_scored:
+        return paid_scored[0][1]
+    return None
+
+
+def _is_valid_cta_intro(text: str) -> bool:
+    """Validate LLM-provided CTA intro text against tone/prohibition rules."""
+    cleaned = text.strip()
+    if not cleaned or len(cleaned) < 25:
+        return False
+    if YOUTUBE_URL_RE.search(cleaned) or "youtube" in cleaned.lower():
+        return False
+    forbidden_terms = ("若手", "新人", "初心者", "年目", "してください", "すべきです", "しましょう", "しなければなりません")
+    if any(term in cleaned for term in forbidden_terms):
+        return False
+    return True
+
+
+def build_related_note_cta_block(selected: dict[str, Any], intro_text: str = "") -> str:
+    """
+    Build the free-article trailing CTA block (2-3 lines intro + standalone note.com URL line for link card).
+    No YouTube or external video links are ever included.
+    """
+    tier = selected.get("tier", "free")
+    title = str(selected.get("title") or "").strip()
+    url = str(selected.get("url") or "").strip()
+
+    if _is_valid_cta_intro(intro_text):
+        # Strip any embedded URLs from intro_text so URL appears cleanly on its own standalone line
+        body = NOTE_ARTICLE_URL_RE.sub("", intro_text).strip()
+        body = re.sub(r"\n{3,}", "\n\n", body).strip()
+    elif tier == "paid":
+        body = (
+            f"今回の内容を踏まえ、ベッドサイドでのより実践的な評価手順や、"
+            f"評価結果から具体的な介入を組み立てる判断フローをさらに深掘りしたい方には、こちらの実践編も参考になります。\n"
+            f"『{title}』では、臨床で迷いやすいポイントの鑑別から介入・再評価の進め方まで体系的に整理しています。"
+        )
+    else:
+        body = (
+            f"今回の視点とあわせて関連領域の評価・介入の考え方を押さえておくと、"
+            f"臨床での判断の引き出しがさらに広がります。\n"
+            f"理解を深める関連記事として、『{title}』もあわせて読むと全体像がつながりやすくなります。"
+        )
+
+    return f"{body}\n\n{url}"
+
+
+def ensure_free_article_related_note_cta(
+    article_md_clean: str,
+    *,
+    article_type: str,
+    theme: str,
+    article_title: str,
+    published_articles: list[dict[str, Any]],
+    llm_cta: dict[str, Any] | None = None,
+) -> tuple[str, dict[str, Any] | None]:
+    """
+    For free articles, guarantee that a related existing note.com article CTA block
+    is placed right after the closing paragraph and immediately before '## 参考文献'.
+    Also strips any accidental YouTube/external video URLs.
+    """
+    is_paid_article = (
+        "---【ここから先は有料エリア】---" in article_md_clean
+        or ("有料" in article_type and "無料" not in article_type)
+    )
+    if is_paid_article:
+        return article_md_clean, None
+
+    # Remove any accidental YouTube / external video lines
+    sanitized_lines = [
+        ln for ln in article_md_clean.splitlines()
+        if not YOUTUBE_URL_RE.search(ln)
+    ]
+    md_body = "\n".join(sanitized_lines).rstrip()
+
+    if not published_articles:
+        return md_body, None
+
+    by_url = {a["url"]: a for a in published_articles}
+    selected: dict[str, Any] | None = None
+    intro_text = ""
+    selection_reason = ""
+
+    if isinstance(llm_cta, dict):
+        cand_url = str(llm_cta.get("article_url") or "").strip()
+        m_url = NOTE_ARTICLE_URL_RE.search(cand_url)
+        if m_url:
+            norm_url = f"{NOTE_ARTICLE_URL_BASE}{m_url.group(1)}"
+            if norm_url in by_url:
+                selected = by_url[norm_url]
+                intro_text = str(llm_cta.get("intro_text") or "").strip()
+                selection_reason = str(llm_cta.get("selection_reason") or "").strip()
+
+    if selected is None:
+        selected = select_related_published_article(theme, article_title, md_body, published_articles)
+        if selected is None:
+            return md_body, None
+        selection_reason = (
+            "第一優先：テーマ・臨床領域との関連性が高い公開済み有料記事を自動選定"
+            if selected.get("tier") == "paid"
+            else "第二優先：関連性の高い有料記事が該当しないため、臨床領域の近い公開済み無料記事を自動選定"
+        )
+
+    cta_url = selected["url"]
+    cta_info = {
+        "selected_tier": selected.get("tier", "free"),
+        "article_title": selected.get("title", ""),
+        "article_url": cta_url,
+        "selection_reason": selection_reason,
+    }
+
+    # Check if the exact standalone URL line is already near the end of md_body (within last 15 lines)
+    tail_lines = md_body.splitlines()[-15:]
+    has_standalone_url_at_end = any(ln.strip() == cta_url for ln in tail_lines)
+    if has_standalone_url_at_end:
+        return md_body, cta_info
+
+    # If the LLM wrote the URL as a markdown link or in prose near the end, strip that trailing URL line to avoid duplicates
+    cleaned_lines = md_body.splitlines()
+    while cleaned_lines and cta_url in cleaned_lines[-1]:
+        cleaned_lines.pop()
+    md_body = "\n".join(cleaned_lines).rstrip()
+
+    cta_block = build_related_note_cta_block(selected, intro_text=intro_text)
+    updated_md = f"{md_body}\n\n---\n\n{cta_block}"
+    return updated_md, cta_info
+
+
 def format_sources_for_prompt(sources: list[dict[str, Any]]) -> str:
     blocks: list[str] = []
     for s in sources:
@@ -615,15 +1036,433 @@ def choose_non_repeating_header_pattern(requested: str, recent_patterns: list[st
     return "A"
 
 
+FIXED_NOTE_HASHTAGS: tuple[str, ...] = ("理学療法士", "リハビリテーション")
+
+HASHTAG_ABBREVIATION_MAP: dict[str, str] = {
+    "pt": "理学療法士",
+    "ot": "作業療法士",
+    "st": "言語聴覚士",
+    "rom": "関節可動域",
+    "mmt": "徒手筋力検査",
+    "adl": "日常生活動作",
+    "iadl": "手段的日常生活動作",
+    "qol": "生活の質",
+    "tfl": "大腿筋膜張筋",
+    "ql": "腰方形筋",
+    "cva": "脳卒中",
+    "tka": "人工膝関節置換術",
+    "tha": "人工股関節置換術",
+    "oa": "変形性関節症",
+    "koa": "変形性膝関節症",
+    "hoa": "変形性股関節症",
+    "acl": "前十字靭帯",
+    "lbp": "腰痛",
+    "sci": "脊髄損傷",
+    "pd": "パーキンソン病",
+    "copd": "慢性閉塞性肺疾患",
+    "リハ": "リハビリテーション",
+    "リハビリ": "リハビリテーション",
+}
+
+HASHTAG_VARIANT_MAP: dict[str, str] = {
+    "中臀筋": "中殿筋",
+    "大臀筋": "大殿筋",
+    "小臀筋": "小殿筋",
+    "頚椎": "頸椎",
+    "靭帯": "靱帯",
+}
+
+HASHTAG_FORBIDDEN_SUBSTRINGS: tuple[str, ...] = (
+    "若手",
+    "新人",
+    "初心者",
+    "年目",
+)
+
+HASHTAG_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "記事",
+        "note",
+        "まとめ",
+        "解説",
+        "結論",
+        "方法",
+        "ポイント",
+        "注意点",
+        "今回",
+        "現場",
+        "臨床",
+        "論文",
+        "研究",
+        "エビデンス",
+        "理学療法",
+        "評価法",
+        "介入法",
+        "基礎",
+        "応用",
+        "実践",
+    }
+)
+
+# Longest-first clinical PT / rehabilitation keyword catalog for deterministic extraction
+CLINICAL_KEYWORD_CATALOG: tuple[str, ...] = (
+    "ライトタッチ効果",
+    "人工膝関節置換術",
+    "人工股関節置換術",
+    "大腿骨近位部骨折",
+    "腰椎椎間板ヘルニア",
+    "腰部脊柱管狭窄症",
+    "呼吸リハビリテーション",
+    "心臓リハビリテーション",
+    "変形性膝関節症",
+    "変形性股関節症",
+    "筋力トレーニング",
+    "前十字靭帯損傷",
+    "膝蓋大腿関節痛",
+    "肩関節周囲炎",
+    "立ち上がり動作",
+    "大腿筋膜張筋",
+    "固有受容感覚",
+    "非特異的腰痛",
+    "パーキンソン病",
+    "バイオメカニクス",
+    "日常生活動作",
+    "ハムストリングス",
+    "ライトタッチ",
+    "バランス訓練",
+    "バランス能力",
+    "大腿四頭筋",
+    "下腿三頭筋",
+    "遠心性収縮",
+    "足関節捻挫",
+    "足底腱膜炎",
+    "中枢性感作",
+    "サルコペニア",
+    "関節可動域",
+    "徒手筋力検査",
+    "歩行分析",
+    "歩行訓練",
+    "歩行障害",
+    "姿勢制御",
+    "体幹機能",
+    "動作分析",
+    "運動学習",
+    "運動制御",
+    "体性感覚",
+    "感覚入力",
+    "視覚情報",
+    "重心移動",
+    "徒手療法",
+    "疼痛管理",
+    "慢性疼痛",
+    "慢性腰痛",
+    "転倒予防",
+    "臨床推論",
+    "リスク管理",
+    "負荷設定",
+    "代償動作",
+    "運動療法",
+    "物理療法",
+    "装具療法",
+    "脊髄損傷",
+    "腱板断裂",
+    "嚥下障害",
+    "前十字靭帯",
+    "ストレッチ",
+    "フレイル",
+    "腰方形筋",
+    "前脛骨筋",
+    "後脛骨筋",
+    "骨盤底筋",
+    "肩甲下筋",
+    "中殿筋",
+    "大殿筋",
+    "小殿筋",
+    "腸腰筋",
+    "腹横筋",
+    "多裂筋",
+    "棘上筋",
+    "前鋸筋",
+    "僧帽筋",
+    "脳卒中",
+    "片麻痺",
+    "股関節",
+    "膝関節",
+    "足関節",
+    "肩関節",
+    "肘関節",
+    "手関節",
+    "床反力",
+    "前庭覚",
+    "運動学",
+    "再評価",
+    "腰痛",
+    "頸椎",
+    "胸椎",
+    "腰椎",
+    "骨盤",
+    "足部",
+)
+
+_ASCII_ABBREV_RE = re.compile(r"^[A-Za-z0-9_.\-/]{1,10}$")
+_JA_PHRASE_SPLIT_RE = re.compile(r"[・、。：:（）()\[\]「」『』｜|/／\s　\-—―？?！!]+")
+_PARTICLE_SPLIT_RE = re.compile(r"(?:とは|における|に対する|ための|による|からの|への|での|から|まで|より|にて|について|とは|の|と|を|に|で|が|は|も)")
+_VALID_JA_TOKEN_RE = re.compile(r"^[ぁ-んァ-ヶー一-龥]{2,14}$")
+
+
+def normalize_hashtag(raw_tag: str) -> str:
+    """
+    Normalize a raw hashtag string into a clean bare tag (NO leading '#'):
+    - Strips any leading '#' / '＃' so note's tag field never gets duplicate '##'.
+    - Replaces abbreviations (e.g., PT -> 理学療法士, ROM -> 関節可動域) with standard Japanese.
+    - Rejects unmapped short ASCII abbreviations, forbidden experience-year terms, and stopwords.
+    """
+    tag = str(raw_tag or "").strip()
+    tag = re.sub(r"^[#＃\s「『\"'（(【\[]+", "", tag)
+    tag = re.sub(r"[\s」』\"'）)】\]。、,.!！?？]+$", "", tag)
+    tag = re.sub(r"[\s　]+", "", tag)
+    if not tag:
+        return ""
+
+    lower = tag.lower()
+    if lower in HASHTAG_ABBREVIATION_MAP:
+        tag = HASHTAG_ABBREVIATION_MAP[lower]
+    elif tag in HASHTAG_ABBREVIATION_MAP:
+        tag = HASHTAG_ABBREVIATION_MAP[tag]
+
+    for old, new in HASHTAG_VARIANT_MAP.items():
+        if old in tag:
+            tag = tag.replace(old, new)
+
+    # Reject pure ASCII abbreviations (e.g. PT, ROM, EMG, RCT, MDC)
+    if _ASCII_ABBREV_RE.fullmatch(tag):
+        return ""
+    # Reject mixed tags containing standalone uppercase abbreviations like "PT評価"
+    if re.search(r"[A-Z]{2,}", tag):
+        return ""
+
+    if len(tag) < 2 or len(tag) > 20:
+        return ""
+    if tag.lower() in HASHTAG_STOPWORDS or tag in HASHTAG_STOPWORDS:
+        return ""
+    if any(ng in tag for ng in HASHTAG_FORBIDDEN_SUBSTRINGS):
+        return ""
+    return tag
+
+
+def _apply_variant_normalization(text: str) -> str:
+    out = text
+    for old, new in HASHTAG_VARIANT_MAP.items():
+        if old in out:
+            out = out.replace(old, new)
+    return out
+
+
+def extract_variable_hashtags_from_text(
+    theme: str,
+    article_title: str,
+    article_md: str,
+    *,
+    exclude: set[str] | None = None,
+    max_count: int = 3,
+) -> list[str]:
+    """Extract searchable Japanese clinical keywords from theme, title, headings, and body."""
+    excluded = set(exclude or set())
+    headings_text = "\n".join(extract_headings(article_md))
+
+    norm_theme = _apply_variant_normalization(theme or "")
+    norm_title = _apply_variant_normalization(article_title or "")
+    norm_headings = _apply_variant_normalization(headings_text)
+    norm_body = _apply_variant_normalization(article_md or "")
+
+    scored: list[tuple[int, int, str]] = []
+    for idx, kw in enumerate(CLINICAL_KEYWORD_CATALOG):
+        if kw in excluded:
+            continue
+        score = 0
+        if kw in norm_theme:
+            score += 12
+        if kw in norm_title:
+            score += 9
+        if kw in norm_headings:
+            score += 6
+        body_hits = norm_body.count(kw)
+        if body_hits > 0:
+            score += min(body_hits, 6)
+        if score > 0:
+            # Prefer higher score, then longer/more specific keyword
+            scored.append((score, len(kw), kw))
+
+    scored.sort(key=lambda item: (-item[0], -item[1], item[2]))
+
+    selected: list[str] = []
+    for _, _, kw in scored:
+        if len(selected) >= max_count:
+            break
+        # Avoid redundant substring/superstring overlap among variable tags
+        if any(kw in existing or existing in kw for existing in selected):
+            continue
+        selected.append(kw)
+        excluded.add(kw)
+
+    # Fallback: extract clean Japanese noun chunks from theme / title / headings
+    if len(selected) < max_count:
+        fallback_sources = [norm_theme, norm_title, norm_headings]
+        for src in fallback_sources:
+            for chunk in _JA_PHRASE_SPLIT_RE.split(src):
+                for part in _PARTICLE_SPLIT_RE.split(chunk):
+                    cand = normalize_hashtag(part)
+                    if not cand or cand in excluded:
+                        continue
+                    if not _VALID_JA_TOKEN_RE.fullmatch(cand):
+                        continue
+                    # Prefer kanji/katakana clinical nouns (skip pure hiragana)
+                    if re.fullmatch(r"[ぁ-んー]+", cand):
+                        continue
+                    if any(cand in existing or existing in cand for existing in selected):
+                        continue
+                    selected.append(cand)
+                    excluded.add(cand)
+                    if len(selected) >= max_count:
+                        return selected
+
+    return selected
+
+
+def generate_note_hashtags(
+    theme: str,
+    article_title: str,
+    article_md: str,
+    llm_hashtags: list[str] | None = None,
+    *,
+    min_tags: int = 4,
+    max_tags: int = 5,
+) -> list[str]:
+    """
+    Generate 4-5 note.com hashtags (bare strings without leading '#'):
+    - Fixed tags (2): 理学療法士, リハビリテーション
+    - Variable tags (2-3): From LLM output (normalized) and deterministic keyword extraction
+      from theme, title, headings, and body.
+    """
+    tags: list[str] = []
+    seen: set[str] = set()
+
+    # 1. Fixed tags (basic 2 tags)
+    for fixed in FIXED_NOTE_HASHTAGS:
+        norm = normalize_hashtag(fixed)
+        if norm and norm not in seen:
+            tags.append(norm)
+            seen.add(norm)
+
+    # 2. Variable tags from LLM candidates (normalized & deduplicated)
+    for raw in (llm_hashtags or []):
+        if len(tags) >= max_tags:
+            break
+        norm = normalize_hashtag(raw)
+        if not norm or norm in seen:
+            continue
+        if any(norm in existing or existing in norm for existing in tags[len(FIXED_NOTE_HASHTAGS):]):
+            continue
+        tags.append(norm)
+        seen.add(norm)
+
+    # 3. Supplement variable tags from theme / title / headings / body
+    if len(tags) < max_tags:
+        need = max_tags - len(tags)
+        extracted = extract_variable_hashtags_from_text(
+            theme,
+            article_title,
+            article_md,
+            exclude=seen,
+            max_count=need,
+        )
+        for kw in extracted:
+            if len(tags) >= max_tags:
+                break
+            if kw not in seen:
+                tags.append(kw)
+                seen.add(kw)
+
+    # 4. Guarantee at least min_tags (4) with safe general clinical fallbacks
+    for fallback in ("臨床推論", "運動療法", "評価"):
+        if len(tags) >= min_tags:
+            break
+        if fallback not in seen:
+            tags.append(fallback)
+            seen.add(fallback)
+
+    return tags[:max_tags]
+
+
+def format_hashtags_for_display(hashtags: list[str]) -> list[str]:
+    """Format bare hashtags as ['#理学療法士', ...] with exactly one leading '#'."""
+    formatted: list[str] = []
+    for raw in hashtags:
+        clean = re.sub(r"^[#＃\s]+", "", str(raw or "")).strip()
+        if clean:
+            formatted.append(f"#{clean}")
+    return formatted
+
+
 def generate_article_and_diagrams(
     theme: str,
     sources: list[dict[str, Any]],
     rules_text: str,
     past_summary: str,
     recent_header_patterns: list[str] | None = None,
+    article_mode: str = "free",
+    published_articles: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     recent_header_patterns = recent_header_patterns or []
     avoid_patterns_str = ", ".join(recent_header_patterns) if recent_header_patterns else "なし"
+    is_free_mode = article_mode != "paid"
+    published_catalog_text = format_published_articles_for_prompt(published_articles or [])
+
+    if is_free_mode:
+        cta_system_rule = (
+            "D. 【無料記事末尾の既存note記事導線ルール（必須）】\n"
+            "   - 本文の結びの段落のあと、「参考文献」セクションの直前に、提供された公開済みnote記事一覧から1記事を自動選定して導線を配置すること。\n"
+            "   - 優先順位：①テーマ・臨床領域（運動器・評価・運動療法など）と関連性の高い自分の有料記事があれば最優先で1つ選ぶ → "
+            "②関連性の高い有料記事がなければ、同じ臨床領域や評価・介入の考え方が近い自分の無料記事を1つ選ぶ。\n"
+            "   - 書き方：有料記事を選んだ場合は『より実践的な評価手順・介入の具体策を知りたい』と感じて続きを読みたくなる誘導文（2〜3行）、"
+            "無料記事を選んだ場合は『あわせて読むことで理解が深まる・臨床の引き出しが増える』といった自然な関連記事紹介文（2〜3行）を書き、"
+            "その直下に該当記事のURL（https://note.com/benita_pt/n/...）を単体行（Markdownリンク記法にせず生URLのみ）で配置してnote上でリンクカード化させること。\n"
+            "   - 外部サイトやYouTubeなど外部動画への誘導・リンクは一切入れないこと。\n"
+            "   - 無料記事のため `---【ここから先は有料エリア】---` は入れないこと。\n"
+        )
+        article_type_schema = "無料"
+        article_body_tail_spec = (
+            "- 最後に本文の結びの段落（まとめ）を置き、その直後（参考文献セクションの直前）に、"
+            "選定した既存公開済みnote記事への導線（2〜3行の誘導・紹介文＋直下に生URL `https://note.com/benita_pt/n/...` を単体行）を必ず配置すること（YouTubeなど外部動画や外部サイトへの誘導は一切入れない）\\n"
+            "- 無料記事のため `---【ここから先は有料エリア】---` は入れないこと\\n"
+            f"- 参考文献セクションはスクリプト側で検証済みPubMed書誌から自動付与するため、本文末尾に重複作成してもよいが検証済み番号 [1]〜[{len(sources)}] 以外は絶対に使わないこと"
+        )
+        related_cta_schema = """  "related_note_cta": {
+    "selected_tier": "paid または free（第一優先：関連性の高い有料記事、第二優先：関連性の高い無料記事）",
+    "article_title": "公開済み記事一覧から選んだ既存記事の正確なタイトル",
+    "article_url": "https://note.com/benita_pt/n/...（一覧に実在するURLのみ・捏造禁止）",
+    "selection_reason": "この記事を選定した理由（第一優先/第二優先の判定根拠を1〜2文）",
+    "intro_text": "選定結果に応じて出し分けた2〜3行の誘導文・紹介文（有料なら『より実践的な評価手順・介入の具体策を知りたい』と感じる誘導文、無料なら『あわせて読むと理解が深まる・臨床の引き出しが増える』自然な紹介文。経験年数表記・指示口調・外部サイトやYouTube言及は禁止）"
+  },
+"""
+        published_catalog_section = f"""
+## 既存の公開済みnote記事一覧（無料記事末尾の関連記事導線用｜必ずこの中から1記事を選定）
+{published_catalog_text}
+"""
+    else:
+        cta_system_rule = (
+            "D. 有料ライン `---【ここから先は有料エリア】---` の直前に、この先で手に入るもの（①具体的な判断フロー ②評価チェックリスト "
+            "③介入の組み立て方）が一目で分かる3項目の箇条書き導線ブロックを置くこと。\n"
+        )
+        article_type_schema = "有料構成"
+        article_body_tail_spec = (
+            "- 無料エリアの末尾に `---【ここから先は有料エリア】---` を配置し、その直前に『この先の有料パートで手に入るもの（①具体的な判断フロー ②評価チェックリスト ③介入の組み立て方）』が一目で分かる3項目の箇条書き導線ブロックを置く\\n"
+            "- 有料エリアに臨床推論の深掘り、鑑別、負荷設定・再評価と方針修正、仮想症例（『仮想症例』と明記）または臨床チェックリストを詳述\\n"
+            f"- 最後にまとめ（参考文献セクションはスクリプト側で検証済みPubMed書誌から自動付与するため、本文末尾に重複作成してもよいが検証済み番号 [1]〜[{len(sources)}] 以外は絶対に使わないこと）"
+        )
+        related_cta_schema = ""
+        published_catalog_section = ""
+
     system_prompt = (
         "あなたは理学療法・運動学・臨床推論・文献の批判的吟味に精通した医療系note編集長兼校閲者です。"
         "提供されたPubMed一次文献データと編集ルール（rules.md）を厳格に遵守し、経験年数を問わず理学療法士が"
@@ -635,8 +1474,7 @@ def generate_article_and_diagrams(
         "『〜という視点が重要になります』『〜と整理すると臨床で迷いにくくなります』『〜が判断の軸になります』のように、"
         "同じ臨床家として思考プロセスを共有するフラットで丁寧な文体にすること。\n"
         "C. 導入文は教科書的な一般論ではなく、現場で実際に迷う具体的な臨床場面への共感から始めること。\n"
-        "D. 有料ライン `---【ここから先は有料エリア】---` の直前に、この先で手に入るもの（①具体的な判断フロー ②評価チェックリスト "
-        "③介入の組み立て方）が一目で分かる3項目の箇条書き導線ブロックを置くこと。\n"
+        f"{cta_system_rule}"
         "【絶対遵守の医学的誠実性ルール】\n"
         "1. 根拠は提供されたPubMed一次文献データ [1]〜[N] のみ。存在しない論文・著者・DOI・PMID・数値の捏造は絶対禁止。\n"
         "2. 提供されたのは抄録（Abstract）であるため、抄録に明記されていない数値・カットオフ・介入プロトコル細部は断定せず「抄録の範囲では未確認」「原著での確認が必要」と誠実に明記すること。\n"
@@ -656,14 +1494,14 @@ def generate_article_and_diagrams(
 
 ## 過去記事サマリー（重複防止用）
 {past_summary}
-
+{published_catalog_section}
 ## 検証済み一次文献データ（PubMed実取得・これ以外の文献引用は禁止）
 {sources_block}
 
 ## 出力してほしいJSONスキーマ（すべてのキーを必須で出力）
 {{
   "article_title": "臨床で迷う場面が具体的に伝わり、思わず読みたくなる重複しない記事タイトル（経験年数を限定する語は禁止）",
-  "article_type": "有料構成",
+  "article_type": "{article_type_schema}",
   "unique_angle": "過去記事との差別化ポイント・今回の独自の切り口（2〜3文）",
   "three_point_summary": {{
     "clinical_reasoning": "① 臨床推論の要点（3〜4行）",
@@ -673,7 +1511,8 @@ def generate_article_and_diagrams(
   "editorial_analysis": "【第1部：編集長分析】今回の想定場面（経験年数表記なし）、読者の悩み、中心となる学習ポイント1〜3個、ゼロベース構成設計の意図",
   "medical_review_check": "【第2部：医学的校閲チェック】使用した一次文献番号・抄録のみ確認による限界・未確認事項の扱い・相関と因果の区別チェック結果",
   "x_post_teaser": "140字以内のX告知ポスト案。URLプレースホルダー（https://note.com/benita_pt）の直前に『明日の臨床で迷わないための具体策はこちら👇』のような行動誘導文を1行入れること。経験年数を限定する語（若手・新人・初心者・〇年目）と指示口調（〜してください・〜しましょう・〜すべき）は使わないこと。",
-  "article_markdown": "note.comへそのまま貼れる完成稿Markdown。以下の構成要件をすべて満たすこと:\\n- 先頭に `# 記事タイトル`\\n- 導入文（3〜4行/段落で3段落程度。教科書的な一般論ではなく、現場で迷う具体的な臨床場面への共感から書き出す）\\n- 導入文直後に `[toc]`\\n- テーマに最適化した見出し（`##`, `###`）で基礎〜評価・臨床推論を展開（引用箇所に `[1]`, `[2]` を明記）\\n- 本文中の適切な位置に `> **[図解1 挿入位置: diagram_1.png]**` と `> **[図解2 挿入位置: diagram_2.png]**` を配置\\n- 無料エリアの末尾に `---【ここから先は有料エリア】---` を配置し、その直前に『この先の有料パートで手に入るもの（①具体的な判断フロー ②評価チェックリスト ③介入の組み立て方）』が一目で分かる3項目の箇条書き導線ブロックを置く\\n- 有料エリアに臨床推論の深掘り、鑑別、負荷設定・再評価と方針修正、仮想症例（『仮想症例』と明記）または臨床チェックリストを詳述\\n- 最後にまとめ（参考文献セクションはスクリプト側で検証済みPubMed書誌から自動付与するため、本文末尾に重複作成してもよいが検証済み番号 [1]〜[{len(sources)}] 以外は絶対に使わないこと）\\n- 全体の文字数は4,000〜6,500文字程度で読み応えと実践性を両立すること",
+  "hashtags": ["理学療法士", "リハビリテーション", "記事テーマの検索されやすい関連キーワード1", "関連キーワード2", "関連キーワード3"],
+{related_cta_schema}  "article_markdown": "note.comへそのまま貼れる完成稿Markdown。以下の構成要件をすべて満たすこと:\\n- 先頭に `# 記事タイトル`\\n- 導入文（3〜4行/段落で3段落程度。教科書的な一般論ではなく、現場で迷う具体的な臨床場面への共感から書き出す）\\n- 導入文直後に `[toc]`\\n- テーマに最適化した見出し（`##`, `###`）で基礎〜評価・臨床推論を展開（引用箇所に `[1]`, `[2]` を明記）\\n- 本文中の適切な位置に `> **[図解1 挿入位置: diagram_1.png]**` と `> **[図解2 挿入位置: diagram_2.png]**` を配置\\n{article_body_tail_spec}\\n- 全体の文字数は4,000〜6,500文字程度で読み応えと実践性を両立すること",
   "diagram_1": {{
     "badge": "CLINICAL ASSESSMENT & COMPARISON（英語大文字・短く）",
     "title": "図解1のタイトル（全角28文字以内・1行で収まる長さ）",
@@ -750,8 +1589,7 @@ def generate_article_and_diagrams(
     "evidence_right_status": "改善後状態（全角10字以内、例：中臀筋が優位）",
     "ng_callout": "写真・図解上のNG代償ラベル（全角12字以内、例：× 骨盤の引き上げ代償）",
     "ok_callout": "写真・図解上のOK制御ラベル（全角12字以内、例：◎ 腸骨固定 → 中臀筋）",
-    "steps": ["ステップ1（パターンB用・全角10字以内）", "ステップ2（全角10字以内）", "ステップ3（全角10字以内）"],
-    "hashtags": ["#理学療法士", "#記事内容に即した短いタグ（2個厳守）"]
+    "steps": ["ステップ1（パターンB用・全角10字以内）", "ステップ2（全角10字以内）", "ステップ3（全角10字以内）"]
   }}
 }}
 
@@ -759,7 +1597,8 @@ def generate_article_and_diagrams(
 - `diagram_1.rows` は **3〜4行** にして1200×800px内に美しく収めること。
 - `diagram_2.steps` は **ちょうど4ステップ** にして1200×800px内に美しく収めること。
 - `diagram_1` や `diagram_2`、`header_thumbnail` 内のテキストにはHTMLタグ・英語メタラベル・経験年数表記（「若手」「新人」「〇年目」等）を一切入れずプレーンテキストで書くこと。
-- `header_thumbnail.hashtags` は必ず **2個** にすること。
+- `header_thumbnail` には署名・クレジット表記（`benita_pt`・`ベニタpt` 等）やハッシュタグを一切含めず、右下エリアは余白または背景・デザイン要素のみとすること。
+- `hashtags` は **計4〜5個** の配列で出力すること。固定タグ2個（`理学療法士`, `リハビリテーション`）＋記事のタイトル・見出し・本文のテーマから抽出した検索されやすい変動タグ2〜3個（例：`ライトタッチ効果`, `中殿筋`, `立ち上がり動作`, `脳卒中`）で構成する。先頭の `#` は付けず、略語（`PT`, `ROM`, `ADL`, `TFL`, `リハ` 等）や経験年数表記は避け、一般的な日本語表記に統一すること。
 """
     return call_llm_json(system_prompt, user_prompt, temperature=0.25, max_output_tokens=16384)
 
@@ -1235,26 +2074,6 @@ def build_flow_diagram_html(d: dict[str, Any]) -> str:
 """
 
 
-def _sanitize_header_hashtags(raw_tags: Any) -> list[str]:
-    tags: list[str] = []
-    if isinstance(raw_tags, list):
-        for t in raw_tags:
-            s = str(t or "").strip()
-            if not s:
-                continue
-            if not s.startswith("#"):
-                s = "#" + s
-            if s not in tags:
-                tags.append(s)
-            if len(tags) >= 2:
-                break
-    if not tags:
-        tags = ["#理学療法士", "#運動器リハ"]
-    elif len(tags) == 1:
-        tags.append("#運動器リハ" if tags[0] != "#運動器リハ" else "#理学療法士")
-    return tags[:2]
-
-
 def build_header_thumbnail_html(
     h: dict[str, Any],
     *,
@@ -1267,7 +2086,7 @@ def build_header_thumbnail_html(
     - High typographic jump ratio (>=1.5x) with organic yellow brush highlights
     - Minimal rounded boxes (sharp callout lines, editorial hairlines)
     - 1 precision scientific graphic (oscilloscope sEMG waveform or biomechanical vector)
-    - No checklists, no English meta labels, max 2 hashtags + benita_pt
+    - No checklists, no English meta labels, no bottom-right signature/credit/hashtags
     """
     pattern = str(h.get("pattern") or "A").strip().upper()
     if pattern not in {"A", "B", "C", "D"}:
@@ -1298,9 +2117,6 @@ def build_header_thumbnail_html(
     steps = [html.escape(str(s).strip()) for s in raw_steps if str(s).strip()][:3]
     while len(steps) < 3:
         steps.append(["土台を固定", "軸を整える", "収縮を確認"][len(steps)])
-
-    tags = _sanitize_header_hashtags(h.get("hashtags"))
-    tags_html = " &nbsp;".join(html.escape(t) for t in tags)
 
     has_photo = bool(photo_path and photo_path.exists())
     photo_uri = f"file://{photo_path.resolve()}" if has_photo and photo_path else ""
@@ -1581,16 +2397,6 @@ def build_header_thumbnail_html(
     background: {veil_css};
     pointer-events: none;
   }}
-  .brand-vignette {{
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 440px;
-    height: 92px;
-    z-index: 3;
-    background: radial-gradient(ellipse at 90% 100%, rgba(10, 29, 55, 0.68) 0%, transparent 72%);
-    pointer-events: none;
-  }}
   .top-hairline {{
     position: absolute;
     top: 0; left: 0; right: 0;
@@ -1852,30 +2658,6 @@ def build_header_thumbnail_html(
   }}
 
   .bio-svg {{ position: absolute; inset: 0; width: 1280px; height: 670px; z-index: 4; pointer-events: none; }}
-  .brand-footer {{
-    position: absolute;
-    right: 26px;
-    bottom: 16px;
-    z-index: 7;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }}
-  .hashtags {{
-    font-size: 15px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.94);
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.70);
-    letter-spacing: 0.03em;
-  }}
-  .brand-divider {{ width: 1px; height: 16px; background: rgba(255, 255, 255, 0.45); }}
-  .brand-name {{
-    font-size: 17px;
-    font-weight: 900;
-    color: #FACC15;
-    letter-spacing: 0.06em;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
-  }}
 </style>
 </head>
 <body>
@@ -1883,13 +2665,7 @@ def build_header_thumbnail_html(
     <div class="top-hairline"></div>
     {photo_block}
     <div class="studio-veil"></div>
-    <div class="brand-vignette"></div>
     {body_markup}
-    <div class="brand-footer">
-      <span class="hashtags">{tags_html}</span>
-      <span class="brand-divider"></span>
-      <span class="brand-name">benita_pt</span>
-    </div>
   </div>
   <script>
     (function () {{
@@ -2131,6 +2907,227 @@ def send_draft_email(
 
 
 # ---------------------------------------------------------------------------
+# note.com Playwright draft saving & hashtag input
+# ---------------------------------------------------------------------------
+
+NOTE_HASHTAG_INPUT_SELECTORS: tuple[str, ...] = (
+    'input[placeholder*="ハッシュタグ"]',
+    'input[placeholder*="タグを追加"]',
+    'input[placeholder*="タグを入力"]',
+    'input[aria-label*="ハッシュタグ"]',
+    '[data-testid*="hashtag"] input',
+    '[class*="hashtag"] input',
+)
+
+NOTE_SETTINGS_OPEN_SELECTORS: tuple[str, ...] = (
+    'button:has-text("公開に進む")',
+    'button:has-text("公開設定")',
+    'button:has-text("投稿設定")',
+)
+
+NOTE_DRAFT_SAVE_SELECTORS: tuple[str, ...] = (
+    'button:has-text("下書き保存")',
+    'button:has-text("一時保存")',
+)
+
+NOTE_SETTINGS_CLOSE_SELECTORS: tuple[str, ...] = (
+    'button:has-text("編集に戻る")',
+    'button:has-text("閉じる")',
+    'button[aria-label="閉じる"]',
+)
+
+
+def _find_first_visible_locator(page: Any, selectors: tuple[str, ...], timeout_ms: int = 2500) -> Any | None:
+    for sel in selectors:
+        loc = page.locator(sel).first
+        try:
+            loc.wait_for(state="visible", timeout=timeout_ms)
+            return loc
+        except Exception:
+            continue
+    return None
+
+
+def input_note_hashtags_playwright(page: Any, hashtags: list[str]) -> list[str]:
+    """
+    Input dynamically generated hashtags into note.com's publish/post settings modal
+    without duplicating the leading '#' (note.com prepends '#' automatically).
+    Never clicks any publish/submit button.
+    """
+    clean_tags: list[str] = []
+    seen: set[str] = set()
+    for raw in hashtags:
+        bare = re.sub(r"^[#＃\s]+", "", str(raw or "")).strip()
+        if bare and bare not in seen:
+            clean_tags.append(bare)
+            seen.add(bare)
+    if not clean_tags:
+        return []
+
+    tag_input = _find_first_visible_locator(page, NOTE_HASHTAG_INPUT_SELECTORS, timeout_ms=1500)
+    if tag_input is None:
+        settings_btn = _find_first_visible_locator(page, NOTE_SETTINGS_OPEN_SELECTORS, timeout_ms=5000)
+        if settings_btn is None:
+            raise RuntimeError("note.com の公開設定ボタン（ハッシュタグ入力欄を開くボタン）が見つかりませんでした。")
+        settings_btn.click()
+        page.wait_for_timeout(1200)
+        tag_input = _find_first_visible_locator(page, NOTE_HASHTAG_INPUT_SELECTORS, timeout_ms=6000)
+        if tag_input is None:
+            raise RuntimeError("note.com の公開設定画面内にハッシュタグ入力欄が見つかりませんでした。")
+
+    entered: list[str] = []
+    for bare_tag in clean_tags:
+        tag_input.click()
+        tag_input.fill("")
+        tag_input.fill(bare_tag)
+        page.wait_for_timeout(250)
+        tag_input.press("Enter")
+        page.wait_for_timeout(350)
+        entered.append(bare_tag)
+
+    return entered
+
+
+def save_draft_to_note_playwright(
+    *,
+    title: str,
+    body_markdown: str,
+    hashtags: list[str],
+    note_editor_url: str = "https://note.com/notes/new",
+    cdp_url: str = "",
+    user_data_dir: str = "",
+    storage_state_path: str = "",
+    headless: bool = False,
+) -> dict[str, Any]:
+    """
+    Save an article draft with dynamically generated hashtags on note.com via Playwright.
+    Strictly saves as a DRAFT ('下書き保存') and NEVER clicks '投稿する' or '公開する'.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(
+            "Playwright がインストールされていません。"
+            "ローカルで note 自動下書き保存を使う場合は `pip install playwright && playwright install chromium` を実行してください。"
+        ) from exc
+
+    # Strip leading H1 title line from markdown body so it isn't duplicated under note's title field
+    body_text = re.sub(r"^\s*#\s+[^\n]+\n*", "", body_markdown or "").strip()
+
+    with sync_playwright() as p:
+        browser = None
+        context = None
+        close_browser = True
+
+        if cdp_url:
+            browser = p.chromium.connect_over_cdp(cdp_url)
+            context = browser.contexts[0] if browser.contexts else browser.new_context()
+            close_browser = False
+        elif user_data_dir:
+            context = p.chromium.launch_persistent_context(
+                user_data_dir=str(Path(user_data_dir).expanduser()),
+                headless=headless,
+            )
+        else:
+            browser = p.chromium.launch(headless=headless)
+            ctx_kwargs: dict[str, Any] = {}
+            if storage_state_path and Path(storage_state_path).expanduser().exists():
+                ctx_kwargs["storage_state"] = str(Path(storage_state_path).expanduser())
+            context = browser.new_context(**ctx_kwargs)
+
+        try:
+            page = context.new_page()
+            page.goto(note_editor_url, wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_timeout(2000)
+
+            if "login" in page.url.lower():
+                raise RuntimeError(
+                    "note.com にログインされていません。--note-cdp-url / --note-user-data-dir / "
+                    "--note-storage-state でログイン済みセッションを指定してください。"
+                )
+
+            # 1. Title input
+            title_input = _find_first_visible_locator(
+                page,
+                (
+                    'textarea[placeholder*="タイトル"]',
+                    'input[placeholder*="タイトル"]',
+                    '[aria-label*="タイトル"]',
+                ),
+                timeout_ms=8000,
+            )
+            if title_input is None:
+                raise RuntimeError("note.com エディタのタイトル入力欄が見つかりませんでした。")
+            title_input.click()
+            title_input.fill(title)
+            page.wait_for_timeout(400)
+
+            # 2. Body input (split on standalone note.com URL lines so Enter triggers link card conversion)
+            body_editor = _find_first_visible_locator(
+                page,
+                (
+                    '.ProseMirror[contenteditable="true"]',
+                    '[role="textbox"][contenteditable="true"]',
+                    'div[contenteditable="true"]',
+                ),
+                timeout_ms=8000,
+            )
+            if body_editor is None:
+                raise RuntimeError("note.com エディタの本文入力欄が見つかりませんでした。")
+            body_editor.click()
+            url_line_re = re.compile(r"^(https://note\.com/benita_pt/n/[a-zA-Z0-9]+)$", re.MULTILINE)
+            parts = url_line_re.split(body_text)
+            for idx_part, part in enumerate(parts):
+                if not part:
+                    continue
+                if idx_part % 2 == 1:
+                    # Standalone note.com URL line -> press Enter to trigger note link card
+                    page.keyboard.insert_text(part.strip())
+                    page.keyboard.press("Enter")
+                    page.wait_for_timeout(1200)
+                else:
+                    page.keyboard.insert_text(part)
+                    page.wait_for_timeout(300)
+            page.wait_for_timeout(800)
+
+            # 3. Open publish/post settings & input dynamically generated hashtags (no duplicate '#')
+            entered_tags = input_note_hashtags_playwright(page, hashtags)
+            page.wait_for_timeout(500)
+
+            # 4. Save as DRAFT ONLY (never click 投稿する / 公開する)
+            draft_btn = _find_first_visible_locator(page, NOTE_DRAFT_SAVE_SELECTORS, timeout_ms=2500)
+            if draft_btn is None:
+                close_btn = _find_first_visible_locator(page, NOTE_SETTINGS_CLOSE_SELECTORS, timeout_ms=2500)
+                if close_btn is not None:
+                    close_btn.click()
+                else:
+                    page.keyboard.press("Escape")
+                page.wait_for_timeout(800)
+                draft_btn = _find_first_visible_locator(page, NOTE_DRAFT_SAVE_SELECTORS, timeout_ms=5000)
+                if draft_btn is None:
+                    raise RuntimeError("note.com の「下書き保存」ボタンが見つかりませんでした。")
+
+            btn_label = (draft_btn.inner_text() or "").strip()
+            if any(forbidden in btn_label for forbidden in ("公開する", "投稿する", "公開を確定")):
+                raise RuntimeError(f"安全停止: 公開系ボタン（{btn_label}）は絶対に押下しません。")
+            draft_btn.click()
+            page.wait_for_timeout(2500)
+
+            return {
+                "saved": True,
+                "url": page.url,
+                "hashtags": entered_tags,
+                "hashtags_formatted": format_hashtags_for_display(entered_tags),
+            }
+        finally:
+            if close_browser:
+                if context is not None:
+                    context.close()
+                if browser is not None:
+                    browser.close()
+
+
+# ---------------------------------------------------------------------------
 # Main workflow
 # ---------------------------------------------------------------------------
 
@@ -2231,10 +3228,21 @@ def export_spinoff_noon_pearl(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Daily Note Draft Generator for GitHub Actions")
     parser.add_argument("--theme", type=str, default="", help="Override theme (does not mark note-themes.txt)")
+    parser.add_argument(
+        "--article-type",
+        choices=("free", "paid"),
+        default="free",
+        help="Article mode: 'free' (default; auto-inserts related note.com CTA before references) or 'paid'",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Skip email sending and note-themes.txt [済] update")
     parser.add_argument("--skip-email", action="store_true", help="Skip email delivery")
     parser.add_argument("--skip-mark-done", action="store_true", help="Do not update note-themes.txt or past_articles.md")
     parser.add_argument("--header-photo", type=str, default="", help="Optional clinical photo path for header.png")
+    parser.add_argument("--save-note-draft", action="store_true", help="Also save draft with auto-generated hashtags to note.com via Playwright")
+    parser.add_argument("--note-cdp-url", type=str, default="", help="Chrome DevTools Protocol URL for logged-in note.com session (e.g. http://127.0.0.1:9222)")
+    parser.add_argument("--note-user-data-dir", type=str, default="", help="Persistent Chromium user data dir for logged-in note.com session")
+    parser.add_argument("--note-storage-state", type=str, default="", help="Playwright storage_state JSON path for logged-in note.com session")
+    parser.add_argument("--note-headless", action="store_true", help="Run Playwright headless when using --save-note-draft")
     args = parser.parse_args()
 
     now_jst = datetime.now(JST)
@@ -2272,16 +3280,25 @@ def main() -> int:
     rules_text = RULES_FILE.read_text(encoding="utf-8") if RULES_FILE.exists() else ""
     past_summary = summarize_past_articles(PAST_ARTICLES_FILE)
     recent_header_patterns = extract_recent_header_patterns(PAST_ARTICLES_FILE, limit=2)
+    published_articles = load_published_articles()
+    print(
+        f"[catalog] Loaded {len(published_articles)} published note.com articles "
+        f"(paid={sum(1 for a in published_articles if a.get('tier') == 'paid')}, "
+        f"free={sum(1 for a in published_articles if a.get('tier') != 'paid')})"
+    )
     result = generate_article_and_diagrams(
         theme,
         sources,
         rules_text,
         past_summary,
         recent_header_patterns=recent_header_patterns,
+        article_mode=args.article_type,
+        published_articles=published_articles,
     )
 
     article_title = str(result.get("article_title") or theme).strip()
-    article_type = str(result.get("article_type") or "有料構成").strip()
+    default_article_type = "無料" if args.article_type == "free" else "有料構成"
+    article_type = str(result.get("article_type") or default_article_type).strip()
     unique_angle = str(result.get("unique_angle") or "").strip()
     summary_3 = result.get("three_point_summary") or {}
     editorial_analysis = str(result.get("editorial_analysis") or "").strip()
@@ -2296,10 +3313,37 @@ def main() -> int:
     verified_refs_md = build_verified_references_markdown(sources, article_md)
     # Remove any model-written trailing "## 参考文献" block to guarantee 100% verified bibliographic links
     article_md_clean = re.sub(r"\n##+\s*参考文献[\s\S]*\Z", "", article_md).rstrip()
+    # For free articles, guarantee related existing note.com article CTA right after closing paragraph and before references
+    article_md_clean, related_note_cta = ensure_free_article_related_note_cta(
+        article_md_clean,
+        article_type=article_type,
+        theme=theme,
+        article_title=article_title,
+        published_articles=published_articles,
+        llm_cta=result.get("related_note_cta") if isinstance(result.get("related_note_cta"), dict) else None,
+    )
+    if related_note_cta:
+        print(
+            f"[cta] Inserted related note.com CTA ({related_note_cta['selected_tier']}): "
+            f"{related_note_cta['article_title']} -> {related_note_cta['article_url']}"
+        )
     final_article_md = f"{article_md_clean}\n\n{verified_refs_md}\n"
 
     article_path = out_dir / "article.md"
     article_path.write_text(final_article_md, encoding="utf-8")
+
+    # Generate 4-5 normalized note hashtags (2 fixed + 2-3 theme/article-derived variable tags)
+    raw_llm_hashtags = result.get("hashtags")
+    llm_hashtags_list = raw_llm_hashtags if isinstance(raw_llm_hashtags, list) else []
+    hashtags = generate_note_hashtags(
+        theme=theme,
+        article_title=article_title,
+        article_md=final_article_md,
+        llm_hashtags=[str(x) for x in llm_hashtags_list],
+    )
+    hashtags_formatted = format_hashtags_for_display(hashtags)
+    hashtags_display_str = " ".join(hashtags_formatted)
+    print(f"[hashtags] Generated ({len(hashtags)}): {hashtags_display_str}")
 
     # Step 3: Build & render header.png (1280x670px) and 2 high-resolution PNG diagrams
     header_spec = dict(result.get("header_thumbnail") or {})
@@ -2342,14 +3386,23 @@ def main() -> int:
     render_png(d2_html_path, d2_png_path, width=1200, height=800)
 
     # Step 4: Save 3-part editorial report & metadata
+    related_cta_report_line = (
+        f"- **末尾の既存note記事導線:** [{related_note_cta['selected_tier']}] "
+        f"{related_note_cta['article_title']} ({related_note_cta['article_url']})"
+        if related_note_cta
+        else "- **末尾の既存note記事導線:** なし（有料構成または公開済み一覧なし）"
+    )
     report_md = "\n".join(
         [
             f"# 自動生成レポート：{article_title}",
             "",
             f"- **作成日時:** {now_jst.strftime('%Y-%m-%d %H:%M JST')}",
             f"- **テーマ:** {theme}",
+            f"- **記事種別:** {article_type}",
             f"- **保存先:** `{draft_rel_dir}`",
+            f"- **ハッシュタグ（{len(hashtags)}個）:** {hashtags_display_str}",
             f"- **見出し画像:** `header.png`（1280×670px / パターン{header_pattern}）{f' — {header_pattern_reason}' if header_pattern_reason else ''}",
+            related_cta_report_line,
             "",
             "## 3点要約（臨床推論・評価・アプローチ）",
             f"- **① 臨床推論:** {summary_3.get('clinical_reasoning', '')}",
@@ -2378,9 +3431,12 @@ def main() -> int:
         "theme": theme,
         "article_title": article_title,
         "article_type": article_type,
+        "related_note_cta": related_note_cta,
         "draft_dir": draft_rel_dir,
         "header_pattern": header_pattern,
         "header_pattern_reason": header_pattern_reason,
+        "hashtags": hashtags,
+        "hashtags_formatted": hashtags_formatted,
         "queries": queries,
         "pmids": [s["pmid"] for s in sources],
         "files": {
@@ -2393,6 +3449,8 @@ def main() -> int:
         },
         "note_draft_assets": {
             "title": article_title,
+            "hashtags": hashtags,
+            "hashtags_formatted": hashtags_formatted,
             "header_image": str(header_png_path.resolve()),
             "body_markdown": str(article_path.resolve()),
             "diagrams": [str(d1_png_path.resolve()), str(d2_png_path.resolve())],
@@ -2401,6 +3459,27 @@ def main() -> int:
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[saved] Draft, header.png & diagrams written to {draft_rel_dir}")
+
+    # Step 4.5: Optional Playwright auto-save draft to note.com (with dynamic hashtags)
+    if args.save_note_draft and not args.dry_run:
+        try:
+            note_res = save_draft_to_note_playwright(
+                title=article_title,
+                body_markdown=final_article_md,
+                hashtags=hashtags,
+                cdp_url=args.note_cdp_url.strip(),
+                user_data_dir=args.note_user_data_dir.strip(),
+                storage_state_path=args.note_storage_state.strip(),
+                headless=args.note_headless,
+            )
+            meta["note_draft_result"] = note_res
+            (out_dir / "meta.json").write_text(
+                json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(f"[note] Saved draft with hashtags {note_res['hashtags_formatted']} -> {note_res['url']}")
+        except Exception as e:
+            print(f"[note][warn] Playwright draft save failed (falling back to local/email): {e}")
 
     # Step 5: Send email to RECIPIENT (unless --dry-run / --skip-email)
     github_dir_url = f"https://github.com/{GITHUB_REPO}/tree/main/{draft_rel_dir}"
@@ -2413,6 +3492,7 @@ def main() -> int:
             f"■ テーマ: {theme}",
             f"■ 記事タイトル: {article_title}",
             f"■ 種別: {article_type}",
+            f"■ ハッシュタグ（{len(hashtags)}個）: {hashtags_display_str}",
             f"■ 見出し画像: header.png（パターン{header_pattern}・1280×670px）",
             f"■ GitHub保存先: {github_dir_url}",
             f"■ 検証済みPubMed一次文献: {len(sources)}件（PMID: {', '.join(s['pmid'] for s in sources)}）",

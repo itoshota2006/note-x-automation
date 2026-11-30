@@ -433,9 +433,9 @@ ARTICLE_GENERATED="false"
 if [ "$DO_DRAFT" -eq 1 ]; then
   log_info "Step 5/5: rules.md 準拠の記事執筆を実行しています（方式: ${DRAFT_VIA}）..."
 
-  # 編集長ルール＋過去記事サマリー＋NotebookLM 3点要約を統合したプロンプトを保存
+  # 編集長ルール＋過去記事サマリー＋公開済み記事一覧＋NotebookLM 3点要約を統合したプロンプトを保存
   python3 - "$THEME" "$RULES_FILE" "$PAST_ARTICLES_FILE" "$SUMMARY_FILE" "$PROMPT_FILE" <<'PY'
-import sys
+import re, sys
 from pathlib import Path
 
 theme, rules_p, past_p, summary_p, out_p = [Path(x) if i > 0 else x for i, x in enumerate(sys.argv[1:])]
@@ -446,10 +446,33 @@ if past_p.exists():
         if line.startswith("#") or "タイトル" in line or "切り口" in line:
             past_lines.append(line)
 past_summary = "\n".join(past_lines[:120])
+
+# Load published articles catalog (prefer ~/note-project/article-list.md, then <repo>/article-list.md, fallback to past_articles.md)
+published_lines = []
+article_list_candidates = [
+    Path.home() / "note-project" / "article-list.md",
+    past_p.parent / "article-list.md",
+]
+for article_list_p in article_list_candidates:
+    if article_list_p.exists() and article_list_p.read_text(encoding="utf-8").strip():
+        published_lines = article_list_p.read_text(encoding="utf-8").splitlines()[:120]
+        break
+if not published_lines and past_p.exists():
+    for line in past_p.read_text(encoding="utf-8").splitlines():
+        if line.startswith("|") and "公開済み" in line:
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) >= 6:
+                key = cells[1].strip("` ")
+                tier = cells[3]
+                cat = cells[4]
+                title = cells[5]
+                published_lines.append(f"- [{tier}] {title} ({cat}) | https://note.com/benita_pt/n/{key}")
+published_catalog = "\n".join(published_lines) if published_lines else "(公開済み記事一覧なし)"
+
 summary_text = summary_p.read_text(encoding="utf-8")
 
 prompt = f"""あなたは理学療法・運動学・臨床推論・文献の批判的吟味に精通した医療系note編集長兼校閲者です。
-以下の編集ルール（rules.md）、過去記事サマリー（重複防止）、および NotebookLM 一次文献3点要約のみを根拠に、
+以下の編集ルール（rules.md）、過去記事サマリー（重複防止）、既存の公開済みnote記事一覧、および NotebookLM 一次文献3点要約のみを根拠に、
 経験年数を問わず理学療法士が明日の臨床で使える note 記事の完成下書きを Markdown 形式で執筆してください。
 
 【最優先：読者表記・文体ルール】
@@ -457,6 +480,7 @@ A. タイトル・見出し・本文・図解・X告知文に『若手』『新�
 B. 『〜してください』『〜すべきです』『〜するように』『〜しましょう』などの指示口調は使わず、『〜という視点が重要になります』『〜と整理すると臨床で迷いにくくなります』『〜が判断の軸になります』のように、同じ臨床家として思考を共有するフラットで丁寧な文体にする。
 C. 導入文は教科書的な一般論ではなく、現場で実際に迷う具体的な臨床場面への共感から始める。
 D. 有料構成では `---【ここから先は有料エリア】---` の直前に、この先で手に入るもの（①具体的な判断フロー ②評価チェックリスト ③介入の組み立て方）が一目で分かる3項目の箇条書きを置く。
+E. 無料記事の場合は、本文の結びの段落のあと・「参考文献」セクションの直前に、下記の公開済み記事一覧から【第一優先：関連性の高い自分の有料記事 → 第二優先：関連性の高い自分の無料記事】を1記事選定し、選定結果に応じた2〜3行の誘導・紹介文（有料なら『より実践的な評価手順・介入の具体策を知りたい』と感じる誘導文、無料なら『あわせて読むと理解が深まる・臨床の引き出しが増える』紹介文）と、直下に該当記事のURL（https://note.com/benita_pt/n/...）を単体行で配置してnote上でリンクカード化させる。外部サイトやYouTubeなど外部動画への誘導は一切入れない。
 
 【絶対遵守ルール】
 1. 根拠は提供された NotebookLM の一次文献データのみ。存在しない論文・DOI・数値の捏造や独自検索での補完は厳禁（未確認事項は「未確認」と明記）。
@@ -473,6 +497,9 @@ D. 有料構成では `---【ここから先は有料エリア】---` の直前�
 
 ## 過去記事サマリー（重複防止用）
 {past_summary}
+
+## 既存の公開済みnote記事一覧（無料記事末尾の関連記事導線用）
+{published_catalog}
 
 ## NotebookLM 一次文献3点要約（唯一の根拠）
 {summary_text}
