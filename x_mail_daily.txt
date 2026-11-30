@@ -1,38 +1,61 @@
-毎日19:45 JST 自動生成X投稿まとめ（2026-11-26 配信）
+毎日19:45 JST 自動生成X投稿まとめ（2026-11-30 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-11-26 夜｜添付図解：x_card_night.png）
-対象記事：変形性膝関節症の評価をどう進める？疼痛・関節可動域・筋力・歩行から考える理学療法の基本
-図解レイアウト：layout_hero（1メッセージ強調・結論ファースト型）
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+【夜用】（2026-11-30 夜｜添付図解：x_card_night.png）
+対象記事：アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本
+図解レイアウト：layout_grid（3段・構造整理型）
+図解配色：評価・臨床推論（スレートグレー×シアン）
 ============================================================
-変形性膝関節症（膝OA）で「レントゲンのKL分類が重度だから痛みが強い」と決めつけていませんか？
-画像所見と症状の乖離を踏まえ、疼痛・ROM・筋力・OARSI推奨パフォーマンステスト・PROMの使い方を整理しました。
+「Alb低値＝すぐ低栄養」と判断していませんか？
+実はAlbは炎症（CRP）や水分バランスで大きく変動し、GLIM基準の診断項目にも含まれません。
 明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/n409a2c44fbc8
+https://note.com/benita_pt/n/n1a173ea83924
 
 ============================================================
-【翌朝用】（2026-11-27 朝｜添付図解：x_card_morning.png）
-対象記事：【変形性膝関節症の臨床推論と運動療法】評価結果の食い違いから問題点を整理する｜介入選択・負荷調整・再評価の実践
-図解レイアウト：layout_flow（3ステップ・フロー型）
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+【翌朝用】（2026-12-01 朝｜添付図解：x_card_morning.png）
+対象記事：片脚立位時間をどう評価する？測定方法・結果の解釈から考えるバランス能力と転倒リスク｜新人理学療法士が押さえたい評価の基本
+図解レイアウト：layout_matrix（対比型（× vs ◎））
+図解配色：評価・臨床推論（スレートグレー×シアン）
 ============================================================
-膝OAの患者さんで「MMTやROMは保たれているのに歩行や階段で痛む」と悩んだことはありませんか？
-評価結果の食い違いを統合して優先順位を決め、翌日反応に基づく負荷調整（増やす・維持・減らす）を解説した実践編です。
+片脚立位を「何秒できたか」の記録だけで終わらせていませんか？
+実は「10秒（CDCタンデム立位）」と「15秒（反復転倒リスク研究）」では対象も検査も別物です。
 明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/nb4c8e0930085
+https://note.com/benita_pt/n/n9868e711433d
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-11-27 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-rcrsp-ssmp）
-トピック：腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価
-図解レイアウト：layout_matrix（2軸マトリクス・比較型）
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-01 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-plantar-heel-windlass）
+トピック：足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング
+図解レイアウト：layout_hero（結論＋3根拠カード型）
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Lewis, Br J Sports Med 2016 (Rotator cuff related shoulder pain)
-文字数チェック：X換算 243/280（全角約 121.5 字）
+参考根拠：Rathleff et al., Scand J Med Sci Sports 2015; Koc et al., JOSPT CPG 2023
+文字数チェック：X換算 273/280（全角約 136.5 字）
 ============================================================
-肩の挙上時痛でNeerやHawkins陽性＝組織損傷の確定、と解釈していませんか？
-これらは特異度が低く単独での構造特定は困難です。
-痛みを出す検査で終わらせず、胸椎伸展や肩甲骨アシストで「その場で痛みが減るか」を見る症状修正の視点が治療選択に直結します。
+足底腱膜炎にストレッチだけで伸び悩む時は、段階的な高負荷筋力トレも選択肢になります。
+タオルを足趾下に敷き母趾伸展位（Windlass機構）で行うゆっくりしたカーフレイズは、ストレッチ単独より3か月時の改善が優れる報告があります。
+翌朝一歩目の痛み推移が、負荷調整の判断軸になります。
+
+============================================================
+【Google Flow動画化判定】
+============================================================
+■ 夜用（x_card_night.png）
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+
+■ 翌朝用（x_card_morning.png）
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+- 対象画像ファイル名：x_card_morning.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Subtle locked-off motion graphics animation: gently pulse the left incorrect markers, smoothly animate the directional arrows flowing left to right to illuminate the right clinical panels in sequence, and finish with a soft light sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+
+■ 翌日 昼用（x_card_noon.png）
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+- 対象画像ファイル名：x_card_noon.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Subtle locked-off editorial motion graphics animation: gently highlight the top banner, then softly illuminate the three cards one by one from left to right with subtle border glows, finishing with a smooth shimmer across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
