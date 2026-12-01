@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Daily X Post & Summary Card Generator + Gmail Sender (Evening + Next Morning + Next Noon Clinical Pearl)
+Daily X Post & Summary Card Generator + Gmail Sender (Next Morning & Next Noon Clinical Pearls + Evening Note Intro)
 Works in both:
 - Method A: Local Mac / Antigravity VM (`python3 run_daily_x.py`)
 - Method B: GitHub Actions (`python3 run_daily_x.py` in CI every day at 19:45 JST)
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -14,6 +16,8 @@ import shutil
 import smtplib
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -29,7 +33,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from noon_post_generator import (  # noqa: E402
-    generate_next_noon_post,
+    generate_next_clinical_posts,
     load_noon_history,
     record_noon_history,
     save_noon_history,
@@ -45,6 +49,7 @@ from x_card_renderer import (  # noqa: E402
     format_google_flow_section,
     generate_x_card_files,
     get_recent_layout_ids,
+    strip_html,
 )
 
 # Full catalog of 20 published note.com articles with Junior-to-Mid-Career PT optimized posts & summary cards
@@ -55,8 +60,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n54ecf41be216",
         "post": (
             "大腿骨転子部骨折の術後翌日、「早く歩かせなきゃ」と焦っていませんか？\n"
-            "実は「早期離床（Mobilization）」と「早期荷重（Weight-Bearing）」は別物です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "実は「早期離床」と「早期荷重」は別物です。術式・荷重指示の確認順からCAS→TUGの評価切り替えまで、翌日の離床判断がブレなくなる整理をリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "術後翌日の「離床」と「荷重」を切り分ける3つの確認軸と評価フロー\n"
             "https://note.com/benita_pt/n/n54ecf41be216"
         ),
         "badge": "整形術後リハ｜理学療法士の臨床判断カード",
@@ -89,8 +96,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n1a173ea83924",
         "post": (
             "「Alb低値＝すぐ低栄養」と判断していませんか？\n"
-            "実はAlbは炎症（CRP）や水分バランスで大きく変動し、GLIM基準の診断項目にも含まれません。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "Albは炎症（CRP）や水分バランスで大きく変動し、GLIM基準の診断項目にも含まれません。採血結果から運動負荷を誤らない4パターン解釈と5ステップをリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "Alb×CRPの4パターン解釈表とGLIM基準を踏まえた負荷設定チェック\n"
             "https://note.com/benita_pt/n/n1a173ea83924"
         ),
         "badge": "検査値×栄養評価｜理学療法士の臨床推論カード",
@@ -125,8 +134,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n9868e711433d",
         "post": (
             "片脚立位を「何秒できたか」の記録だけで終わらせていませんか？\n"
-            "実は「10秒（CDCタンデム立位）」と「15秒（反復転倒リスク研究）」では対象も検査も別物です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "「10秒（CDCタンデム立位）」と「15秒（反復転倒リスク研究）」では対象も検査も別物です。崩れ方の観察から追加評価につなげる5パターンをリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "測定条件の記録テンプレ＆崩れ方5パターン別の追加評価ガイド\n"
             "https://note.com/benita_pt/n/n9868e711433d"
         ),
         "badge": "バランス評価×臨床推論｜理学療法士の整理カード",
@@ -160,9 +171,11 @@ ARTICLES = [
         "title": "Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論",
         "url": "https://note.com/benita_pt/n/n5410547d1ede",
         "post": (
-            "採血データの「Hb低値」だけでリハビリの運動中止や負荷を機械的に決めていませんか？\n"
-            "実はHb単一値ではなく「急性か慢性か」「自覚症状とバイタル反応」「追加検査値」の統合が不可欠です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "採血データの「Hb低値」だけでリハの中止や負荷を機械的に決めていませんか？\n"
+            "Hb単一値ではなく「急性か慢性か」「労作時症状とバイタル反応」「追加検査値」の統合が不可欠です。安全に負荷調整するための判断基準をリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "Hb低値で一律中止にしないための経過・症状・バイタル統合チェック\n"
             "https://note.com/benita_pt/n/n5410547d1ede"
         ),
         "badge": "検査値×リスク管理｜理学療法士の臨床推論カード",
@@ -195,8 +208,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/na93d0615726c",
         "post": (
             "BBS（Berg Balance Scale）を「合計何点か」だけで解釈していませんか？\n"
-            "実は「45点カットオフ」の盲点や天井・床効果を理解し、減点項目の質から推論することが重要です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "「45点カットオフ」の盲点や天井・床効果を押さえ、減点項目の質から原因仮説を立てる読み方に変えると介入が一気に明確になります。詳細はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "BBS全14項目の採点ポイントと「合計点だけで読まない」解釈の整理\n"
             "https://note.com/benita_pt/n/na93d0615726c"
         ),
         "badge": "バランス評価の基礎と限界｜理学療法士の整理カード",
@@ -229,8 +244,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/nd63402d2c47d",
         "post": (
             "BBSで点数が低い項目を、そのまま反復練習するだけになっていませんか？\n"
-            "減点されやすい後半7項目から「なぜできないか」の機能仮説を立て、追加評価と治療へつなげる実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "減点されやすい後半7項目ごとに「なぜ崩れるのか」の機能仮説と追加評価・治療の選び方を整理すると、狙った介入が組めます。手順はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "BBS後半7項目の減点原因別：追加評価と治療アプローチの組み立て方\n"
             "https://note.com/benita_pt/n/nd63402d2c47d"
         ),
         "badge": "BBS臨床実践編｜減点項目から導く臨床推論カード",
@@ -262,9 +279,11 @@ ARTICLES = [
         "title": "腰椎圧迫骨折、画像と身体所見から何を考える？｜若手理学療法士が押さえたい評価の視点",
         "url": "https://note.com/benita_pt/n/nc0c1f372623b",
         "post": (
-            "腰椎圧迫骨折で「レントゲンで椎体が潰れている＝今回の痛みの原因」と決めつけていませんか？\n"
-            "実は陳旧性と新鮮骨折の鑑別には、X線・MRI・CTと身体所見（圧痛・動作時痛・神経症状）の統合が必須です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "腰椎圧迫骨折で「X線で椎体が潰れている＝今回の痛みの原因」と決めつけていませんか？\n"
+            "陳旧性と新鮮骨折をX線・MRI・CTと身体所見（圧痛・動作時痛・神経症状）で統合して読む手順を押さえると、見逃しや過負荷を防げます。詳細はリプ欄へ👇"
+        ),
+        "reply": (
+            "新鮮・陳旧性の鑑別からリスク管理まで：画像×身体所見の統合手順\n"
             "https://note.com/benita_pt/n/nc0c1f372623b"
         ),
         "badge": "脊椎疾患×画像と身体所見｜理学療法士の臨床推論カード",
@@ -297,8 +316,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/nca0f8968a0a9",
         "post": (
             "腰椎圧迫骨折のリハで「体幹筋トレはいつから？どこまで動かしていい？」と迷っていませんか？\n"
-            "保存療法と術後（BKP等）の違いを踏まえ、4つの臨床パターンと段階別の負荷調整を整理した実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "保存療法と術後（BKP等）の違いを踏まえ、4つの臨床パターン別に安全な運動開始と負荷調整の目安を整理しました。本編はリプ欄に置いています👇"
+        ),
+        "reply": (
+            "保存・術後別の4臨床パターンと段階的負荷調整の実践ガイド\n"
             "https://note.com/benita_pt/n/nca0f8968a0a9"
         ),
         "badge": "脊椎疾患実践編｜腰椎圧迫骨折の臨床推論と運動療法カード",
@@ -331,8 +352,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n56af6f20b16d",
         "post": (
             "大腿骨頸部骨折術後の股関節ROM制限に、いきなりストレッチや他動運動をしていませんか？\n"
-            "実はGarden分類・術式（骨接合 vs 人工骨頭）の確認と、AROM/PROMの差から制限因子を切り分けるのが鉄則です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "Garden分類・術式（骨接合 vs 人工骨頭）とAROM/PROM差から制限因子を切り分けると、安全な介入方針が立てやすくなります。整理はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "術式確認＋AROM/PROM差で股関節ROM制限因子を切り分ける評価手順\n"
             "https://note.com/benita_pt/n/n56af6f20b16d"
         ),
         "badge": "大腿骨頸部骨折術後｜股関節ROM評価と臨床推論カード",
@@ -365,8 +388,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n2c76e4749845",
         "post": (
             "大腿骨頸部骨折術後の評価で「CAS・TUG・歩行速度・6MWT」をどの時期に使うか迷っていませんか？\n"
-            "国際ガイドライン（JOSPT CPG 2021）に基づく時期別の評価選択と、MDC/MCID・歩行補助具条件の鉄則を整理しました。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "JOSPT CPG 2021に沿った時期別の評価選択とMDC/MCID・補助具条件の揃え方を押さえると、経過変化を正確に追えます。詳細はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "JOSPT CPG 2021準拠：回復段階別の評価選択と測定条件統一の鉄則\n"
             "https://note.com/benita_pt/n/n2c76e4749845"
         ),
         "badge": "大腿骨頸部骨折術後｜時期別の機能評価と解釈カード",
@@ -399,8 +424,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/nce441e061c12",
         "post": (
             "歩行分析で「歩幅が狭い＝股関節伸展制限」だけで終わらせていませんか？\n"
-            "実は水平面の「股関節回旋」と「骨盤回旋・足部進行角」を切り分けると、Knee-inや立脚期不安定性の原因が明確になります。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "水平面の「股関節回旋」を骨盤回旋・足部進行角と切り分けて観察すると、Knee-inや立脚期不安定性の真因が見えやすくなります。観察の視点はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "骨盤・大腿骨・足部進行角を分けて読む股関節回旋×歩行分析の整理\n"
             "https://note.com/benita_pt/n/nce441e061c12"
         ),
         "badge": "歩行分析×運動学｜股関節回旋から考える臨床推論カード",
@@ -432,9 +459,11 @@ ARTICLES = [
         "title": "TKA術後のリハビリ、何を見てどう進める？回復過程・機能評価・動作から考える理学療法の基本",
         "url": "https://note.com/benita_pt/n/nb9577b1fc277",
         "post": (
-            "TKA（人工膝関節全置換術）術後のリハで「とりあえず膝を曲げる・四頭筋を鍛える」になっていませんか？\n"
-            "術前・手術情報の確認から時期別の回復過程、必須5評価、合併症リスク管理と負荷調整の基本を整理しました。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "TKA術後のリハで「とりあえず膝を曲げる・四頭筋を鍛える」になっていませんか？\n"
+            "術前・手術情報の確認から時期別の回復過程、必須5評価、合併症リスク管理まで流れで押さえると負荷調整で迷いにくくなります。全体像はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "TKA術後の時期別回復過程・必須5評価・合併症リスク管理の基本整理\n"
             "https://note.com/benita_pt/n/nb9577b1fc277"
         ),
         "badge": "整形術後リハの基礎｜TKA術後理学療法の全体像カード",
@@ -467,8 +496,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/nf37a082323b3",
         "post": (
             "TKA術後で「ROMは改善したのに歩容が変わらない」「四頭筋に力が入らない」と悩んでいませんか？\n"
-            "自動/他動ROM差やAMI（関節原性筋抑制）の切り分けから、具体的な治療手技とOKC/CKCの使い分けを解説した実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "自動/他動ROM差やAMI（関節原性筋抑制）を切り分け、OKC/CKCと治療手技を選び分ける手順を整理すると介入の狙いが定まります。詳細はリプ欄へ👇"
+        ),
+        "reply": (
+            "TKA術後のAMI・自動/他動ROM差の切り分けとOKC/CKC使い分け実践\n"
             "https://note.com/benita_pt/n/nf37a082323b3"
         ),
         "badge": "TKA術後リハ実践編｜ROM・筋力・歩行をつなぐ治療選択カード",
@@ -500,9 +531,11 @@ ARTICLES = [
         "title": "変形性膝関節症の評価をどう進める？疼痛・関節可動域・筋力・歩行から考える理学療法の基本",
         "url": "https://note.com/benita_pt/n/n409a2c44fbc8",
         "post": (
-            "変形性膝関節症（膝OA）で「レントゲンのKL分類が重度だから痛みが強い」と決めつけていませんか？\n"
-            "画像所見と症状の乖離を踏まえ、疼痛・ROM・筋力・OARSI推奨パフォーマンステスト・PROMの使い方を整理しました。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "膝OAで「レントゲンのKL分類が重度だから痛みが強い」と決めつけていませんか？\n"
+            "画像所見と症状の乖離を前提に、疼痛・ROM・筋力・OARSI推奨パフォーマンステスト・PROMを統合して評価する流れを整理しました。本編はリプ欄に置いています👇"
+        ),
+        "reply": (
+            "画像と症状の乖離を前提にした膝OA評価＆OARSI推奨テストの使い方\n"
             "https://note.com/benita_pt/n/n409a2c44fbc8"
         ),
         "badge": "運動器疾患の評価基本｜変形性膝関節症（膝OA）の整理カード",
@@ -534,9 +567,11 @@ ARTICLES = [
         "title": "【変形性膝関節症の臨床推論と運動療法】評価結果の食い違いから問題点を整理する｜介入選択・負荷調整・再評価の実践",
         "url": "https://note.com/benita_pt/n/nb4c8e0930085",
         "post": (
-            "膝OAの患者さんで「MMTやROMは保たれているのに歩行や階段で痛む」と悩んだことはありませんか？\n"
-            "評価結果の食い違いを統合して優先順位を決め、翌日反応に基づく負荷調整（増やす・維持・減らす）を解説した実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "膝OAで「MMTやROMは保たれているのに歩行や階段で痛む」と悩んだことはありませんか？\n"
+            "評価結果の食い違いから優先問題点を絞り、翌日反応（疼痛・腫脹）で負荷を増やす・維持・減らす判断基準を整理しました。具体手順はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "評価の食い違い統合から翌日反応ベースの負荷調整まで：膝OA実践編\n"
             "https://note.com/benita_pt/n/nb4c8e0930085"
         ),
         "badge": "膝OA臨床実践編｜評価の食い違いから導く介入選択・負荷調整カード",
@@ -568,9 +603,11 @@ ARTICLES = [
         "title": "起立動作における骨盤動態の評価｜前傾・前方移動・左右偏位から考える臨床推論",
         "url": "https://note.com/benita_pt/n/nea41e4ec71d3",
         "post": (
-            "起立動作（立ち上がり）の観察で「骨盤前傾」と「骨盤前方移動」を混同していませんか？\n"
-            "実はこの2つは別の運動であり、股関節・腰椎・足関節との運動連鎖と3方向観察で整理すると失敗原因が一目で分かります。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "起立動作の観察で「骨盤前傾」と「骨盤前方移動」を混同していませんか？\n"
+            "この2つは別の運動です。股関節・腰椎・足関節の運動連鎖と3方向観察で切り分けると、離殿できない本当の原因が一目で整理できます。観察の軸はリプ欄にまとめました👇"
+        ),
+        "reply": (
+            "骨盤前傾と前方移動を切り分ける起立動作の3方向観察ポイント\n"
             "https://note.com/benita_pt/n/nea41e4ec71d3"
         ),
         "badge": "基本動作分析×運動学｜起立動作（STS）における骨盤動態カード",
@@ -602,9 +639,11 @@ ARTICLES = [
         "title": "起立動作の問題をどう改善する？｜評価結果から選択する具体的な治療アプローチと再評価",
         "url": "https://note.com/benita_pt/n/n197f06a537c9",
         "post": (
-            "立ち上がりが難しい患者さんに、ただ「立ち座り練習の反復」だけを行っていませんか？\n"
-            "骨盤前傾不足・前方移動不足・背屈制限・離殿後停止・左右非対称のパターン別に、具体的な治療選択と5症例を解説した実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "立ち上がりが難しい方に、ただ「立ち座り練習の反復」だけを行っていませんか？\n"
+            "骨盤前傾不足・前方移動不足・背屈制限・離殿後停止・左右非対称の5パターン別に介入と再評価を選ぶと動作が変わりやすくなります。症例解説はリプ欄へ👇"
+        ),
+        "reply": (
+            "起立動作の失敗5パターン別：治療アプローチ選択と5症例の再評価\n"
             "https://note.com/benita_pt/n/n197f06a537c9"
         ),
         "badge": "起立動作実践編｜評価結果から選ぶ治療アプローチと再評価カード",
@@ -636,9 +675,11 @@ ARTICLES = [
         "title": "運動療法と栄養：運動負荷と栄養状態をどう考える？｜理学療法士のための評価と臨床判断",
         "url": "https://note.com/benita_pt/n/n36d525b76c75",
         "post": (
-            "栄養状態が低下している患者さんに、通常通りの高負荷筋トレを行っていませんか？\n"
-            "「低栄養・サルコペニア・フレイル」の違いと、MNA-SF/MUST/GLIMを踏まえた運動負荷の調整基準を整理しました。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "栄養状態が低下している方に、通常通りの高負荷筋トレを行っていませんか？\n"
+            "低栄養・サルコペニア・フレイルの違いと、MNA-SF/MUST/GLIMを踏まえた運動負荷の落とし所を押さえると、異化悪化を防ぎながら機能改善を狙えます。詳細はリプ欄へ👇"
+        ),
+        "reply": (
+            "MNA-SF/MUST/GLIMを踏まえた栄養状態別の運動負荷調整基準\n"
             "https://note.com/benita_pt/n/n36d525b76c75"
         ),
         "badge": "栄養×運動療法｜理学療法士のための負荷設定・臨床判断カード",
@@ -670,9 +711,11 @@ ARTICLES = [
         "title": "【実践編】大腿骨頸部骨折術後の評価結果をどう読む？TUGの動作観察から運動療法・再評価まで",
         "url": "https://note.com/benita_pt/n/ndf9668ff07c2",
         "post": (
-            "大腿骨頸部骨折術後で「TUGが遅い＝下肢筋トレ」と短絡的にプログラムを組んでいませんか？\n"
-            "TUGの動作観察と複数評価を統合し、3つの症例（立ち上がり・方向転換・疼痛/恐怖心）から介入と再評価を解説した実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "大腿骨頸部骨折術後で「TUGが遅い＝下肢筋トレ」と短絡的に組んでいませんか？\n"
+            "TUGの動作観察と複数評価を統合し、立ち上がり・方向転換・疼痛/恐怖心の3症例から介入と再評価を組み立てる思考プロセスを整理しました。本編はリプ欄へ👇"
+        ),
+        "reply": (
+            "TUG動作観察から介入・再評価までつなげる大腿骨頸部骨折3症例解説\n"
             "https://note.com/benita_pt/n/ndf9668ff07c2"
         ),
         "badge": "大腿骨頸部骨折術後実践編｜TUG動作観察から導く運動療法カード",
@@ -705,8 +748,10 @@ ARTICLES = [
         "url": "https://note.com/benita_pt/n/n3b63663ba585",
         "post": (
             "大腿骨転子部骨折術後で「全荷重OKの指示なのに痛がって立てない」と困ったことはありませんか？\n"
-            "術後早期のSTEP 1〜4評価フローから、CAS・TUG・歩行速度の使い分け、カルテ記録の書き方までまとめた実践編です。\n"
-            "明日の臨床で迷わないための具体策はこちら👇\n"
+            "術後早期のSTEP 1〜4評価フロー、CAS・TUG・歩行速度の使い分け、カルテ記録の型まで一連で整理しました。現場でそのまま使える手順はリプ欄へ👇"
+        ),
+        "reply": (
+            "術後早期STEP 1〜4評価フローとCAS/TUG使い分け・カルテ記録の型\n"
             "https://note.com/benita_pt/n/n3b63663ba585"
         ),
         "badge": "大腿骨転子部骨折術後実践編｜荷重・評価・介入をつなぐ臨床判断カード",
@@ -1213,36 +1258,235 @@ def is_article_paid_or_funnel(art: dict, paid_keys: set[str]) -> bool:
     return False
 
 
+BANNED_NIGHT_TEMPLATE_PHRASES = (
+    "明日の臨床で迷わないための具体策はこちら",
+    "明日の臨床で迷わないための具体策",
+    "詳しい解説はこちら👇",
+    "続きはこちら👇",
+)
+
+_URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
+
+
+def _validate_night_two_part_post(main_post: str, reply_post: str, expected_url: str) -> list[str]:
+    errs: list[str] = []
+    if not main_post.strip():
+        errs.append("本投稿が空です")
+    if _URL_IN_TEXT_RE.search(main_post):
+        errs.append("本投稿にURLまたはnote.comが含まれています")
+    if x_weighted_length(main_post) > 280:
+        errs.append(f"本投稿が280ウェイト超過({x_weighted_length(main_post)})")
+    for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
+        if banned in main_post or banned in reply_post:
+            errs.append(f"禁止定型文を検出: {banned}")
+    if "リプ" not in main_post and "返信" not in main_post:
+        errs.append("本投稿にリプ欄への誘導がありません")
+    if expected_url not in reply_post:
+        errs.append("リプ欄1つ目に記事URLが含まれていません")
+    reply_lines = [ln.strip() for ln in reply_post.splitlines() if ln.strip()]
+    if len(reply_lines) < 2 or reply_lines[0] == expected_url:
+        errs.append("リプ欄1つ目に核心フック1行が不足しています")
+    if x_weighted_length(reply_post) > 280:
+        errs.append(f"リプ欄1つ目が280ウェイト超過({x_weighted_length(reply_post)})")
+    return errs
+
+
+def _extract_json_dict(raw: str) -> dict | None:
+    text = (raw or "").strip()
+    if not text:
+        return None
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        return None
+    try:
+        obj = json.loads(text[start : end + 1])
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        return None
+
+
+def generate_night_post_and_reply(art: dict) -> tuple[str, str]:
+    """
+    Generate original 2-part Night X post (no URL in main post + core hook & URL in 1st reply).
+    Uses LLM API when available to tailor the reader benefit to the article content;
+    falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate).
+    """
+    url = str(art["url"]).strip()
+    fallback_main = str(art.get("post") or "").strip()
+    fallback_reply = str(art.get("reply") or f"{art.get('header_msg', art['title'])}\n{url}").strip()
+
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not gemini_key and not openai_key:
+        return fallback_main, fallback_reply
+
+    steps_summary = "\n".join(
+        f"- {strip_html(st[1])}: {strip_html(st[2])}"
+        for st in art.get("steps", [])
+        if len(st) >= 3
+    )
+    system_prompt = (
+        "あなたは運動器・急性期リハに精通した理学療法士です。"
+        "対象note記事のX夜用告知を、インプレッション低下を防ぐ2パーツ形式（本投稿＋リプ欄1つ目）でJSON出力してください。\n"
+        "【厳守ルール】\n"
+        "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』など）は絶対禁止。\n"
+        "2. 対象記事の内容に合わせて『この記事を読むと現場で何がどう解決するのか（読むメリット）』を毎回オリジナルで書くこと。\n"
+        "3. `main_post`（夜用・本投稿）:\n"
+        "   - URL・note.comは絶対に含めない。\n"
+        "   - 必ず全角105〜130字以内（X換算260以下、最大280厳守）。\n"
+        "   - 2〜3行で読みやすく構成し、末尾は『〜はリプ欄にまとめました👇』『〜はリプ欄へ👇』等で自然に繋ぐ。\n"
+        "   - 『若手』『新人』『初心者』など経験年数限定の語や、指示口調（〜してください／〜しましょう／〜すべきです）は使わない。\n"
+        "4. `reply_hook`（夜用・リプ欄1つ目のフック1行）:\n"
+        "   - 記事の核心に触れる短い1行（全角20〜42字程度、URLは含めない。コード側で改行＋URLを付与する）。\n"
+        "5. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
+    )
+    user_prompt = (
+        f"記事タイトル: {art.get('title', '')}\n"
+        f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
+        f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_point', ''))}\n"
+        f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_point', ''))}\n"
+        f"臨床推論: {strip_html(art.get('mid_text', ''))}\n"
+        f"記事内の具体構成:\n{steps_summary}\n"
+        f"付録・特徴: {art.get('footer_sub', '')}\n"
+    )
+
+    raw_text = ""
+    try:
+        if gemini_key:
+            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+            api_url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{urllib.parse.quote(model, safe='')}:generateContent"
+                f"?key={urllib.parse.quote(gemini_key, safe='')}"
+            )
+            payload = {
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {"temperature": 0.6, "maxOutputTokens": 512},
+            }
+            req = urllib.request.Request(
+                api_url,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+        elif openai_key:
+            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
+            payload = {
+                "model": model,
+                "temperature": 0.6,
+                "max_tokens": 512,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            }
+            req = urllib.request.Request(
+                "https://api.openai.com/v1/chat/completions",
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {openai_key}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            raw_text = str(data["choices"][0]["message"]["content"])
+    except Exception as e:
+        print(f"[night][llm] API generation failed, using curated original post: {e}")
+        return fallback_main, fallback_reply
+
+    parsed = _extract_json_dict(raw_text)
+    if not parsed:
+        return fallback_main, fallback_reply
+
+    main_post = str(parsed.get("main_post") or "").strip()
+    reply_hook = str(parsed.get("reply_hook") or "").strip().splitlines()[0].strip() if parsed.get("reply_hook") else ""
+    reply_hook = _URL_IN_TEXT_RE.sub("", reply_hook).strip()
+    reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
+
+    errs = _validate_night_two_part_post(main_post, reply_post, url)
+    if errs:
+        print(f"[night][llm] Generated post failed validation ({errs}), using curated original post.")
+        return fallback_main, fallback_reply
+    return main_post, reply_post
+
+
+def _format_clinical_email_section(
+    *,
+    heading: str,
+    schedule_label: str,
+    image_filename: str,
+    result,
+) -> tuple[str, GoogleFlowRecommendation]:
+    cand = result.candidate
+    wlen = x_weighted_length(result.post)
+    reset_notice = (
+        f"（※全ソース消化につき履歴を自動リセットし {result.cycle} 周目に入りました）\n"
+        if result.was_reset
+        else ""
+    )
+    ref_line = f"参考根拠：{cand.reference}\n" if cand.reference else ""
+    layout_label = LAYOUT_LABELS.get(result.layout_id, result.layout_id)
+    palette_label = PALETTES.get(result.palette_id, {}).get("label", result.palette_id)
+    flow_rec = result.flow_recommendation or evaluate_google_flow_recommendation(
+        image_filename=image_filename,
+        spec=None,
+        title=cand.topic,
+        post_text=result.post,
+        is_paid_article=False,
+        domain=cand.domain,
+        extra_text=cand.summary,
+    )
+    section_text = (
+        "============================================================\n"
+        f"{heading}（{schedule_label}｜添付図解：{image_filename}｜URL・宣伝なし・X単体完結）\n"
+        f"抽出元：{result.source_origin_label}（{result.cycle}周目 / source_id: {cand.source_id}）\n"
+        f"トピック：{cand.topic}\n"
+        f"図解レイアウト：{result.layout_id}（{layout_label}）\n"
+        f"図解配色：{palette_label}\n"
+        f"{ref_line}"
+        f"文字数チェック：X換算 {wlen}/280（全角約 {wlen / 2:.1f} 字）\n"
+        f"{reset_notice}"
+        "============================================================\n"
+        f"{result.post}\n\n"
+    )
+    return section_text, flow_rec
+
+
 def build_daily_email_body(
     *,
     today_str: str,
     tomorrow_str: str,
-    night_art: dict,
-    morning_art: dict,
+    morning_result,
     noon_result,
+    night_art: dict,
+    night_main_post: str,
+    night_reply_post: str,
     night_card_meta: dict,
-    morning_card_meta: dict,
     night_flow_rec: GoogleFlowRecommendation,
-    morning_flow_rec: GoogleFlowRecommendation,
 ) -> str:
-    noon_cand = noon_result.candidate
-    noon_wlen = x_weighted_length(noon_result.post)
-    reset_notice = (
-        f"（※全ソース消化につき履歴を自動リセットし {noon_result.cycle} 周目に入りました）\n"
-        if noon_result.was_reset
-        else ""
+    night_main_wlen = x_weighted_length(night_main_post)
+    night_reply_wlen = x_weighted_length(night_reply_post)
+
+    morning_section, morning_flow_rec = _format_clinical_email_section(
+        heading="【翌朝用（リンクなし・臨床知見）】",
+        schedule_label=f"{tomorrow_str} 朝",
+        image_filename="x_card_morning.png",
+        result=morning_result,
     )
-    ref_line = f"参考根拠：{noon_cand.reference}\n" if noon_cand.reference else ""
-    noon_layout_label = LAYOUT_LABELS.get(noon_result.layout_id, noon_result.layout_id)
-    noon_palette_label = PALETTES.get(noon_result.palette_id, {}).get("label", noon_result.palette_id)
-    noon_flow_rec = noon_result.flow_recommendation or evaluate_google_flow_recommendation(
+    noon_section, noon_flow_rec = _format_clinical_email_section(
+        heading="【翌日 昼用（リンクなし・臨床知見）】",
+        schedule_label=f"{tomorrow_str} 昼",
         image_filename="x_card_noon.png",
-        spec=None,
-        title=noon_cand.topic,
-        post_text=noon_result.post,
-        is_paid_article=False,
-        domain=noon_cand.domain,
-        extra_text=noon_cand.summary,
+        result=noon_result,
     )
     flow_section = format_google_flow_section(
         [
@@ -1255,37 +1499,26 @@ def build_daily_email_body(
     return (
         f"毎日19:45 JST 自動生成X投稿まとめ（{today_str} 配信）\n"
         "※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。\n"
-        "※翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。\n\n"
+        "※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。\n\n"
         "============================================================\n"
-        f"【夜用】（{today_str} 夜｜添付図解：x_card_night.png）\n"
+        f"【夜用】（{today_str} 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）\n"
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
         f"図解配色：{night_card_meta['palette_label']}\n"
+        f"文字数チェック：本投稿 X換算 {night_main_wlen}/280（全角約 {night_main_wlen / 2:.1f} 字）｜"
+        f"リプ欄1つ目 X換算 {night_reply_wlen}/280\n"
         "============================================================\n"
-        f"{night_art['post']}\n\n"
-        "============================================================\n"
-        f"【翌朝用】（{tomorrow_str} 朝｜添付図解：x_card_morning.png）\n"
-        f"対象記事：{morning_art['title']}\n"
-        f"図解レイアウト：{morning_card_meta['layout_id']}（{morning_card_meta['layout_label']}）\n"
-        f"図解配色：{morning_card_meta['palette_label']}\n"
-        "============================================================\n"
-        f"{morning_art['post']}\n\n"
-        "============================================================\n"
-        f"【翌日 昼用（リンクなし・臨床知見）】（{tomorrow_str} 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）\n"
-        f"抽出元：{noon_result.source_origin_label}（{noon_result.cycle}周目 / source_id: {noon_cand.source_id}）\n"
-        f"トピック：{noon_cand.topic}\n"
-        f"図解レイアウト：{noon_result.layout_id}（{noon_layout_label}）\n"
-        f"図解配色：{noon_palette_label}\n"
-        f"{ref_line}"
-        f"文字数チェック：X換算 {noon_wlen}/280（全角約 {noon_wlen / 2:.1f} 字）\n"
-        f"{reset_notice}"
-        "============================================================\n"
-        f"{noon_result.post}\n\n"
+        "【夜用・本投稿】\n"
+        f"{night_main_post}\n\n"
+        "【夜用・リプ欄1つ目】\n"
+        f"{night_reply_post}\n\n"
+        f"{morning_section}"
+        f"{noon_section}"
         f"{flow_section}"
     )
 
 
-def select_next_two(state: dict) -> list[dict]:
+def select_next_articles(state: dict, count: int = 1) -> list[dict]:
     history = state.get("history", [])
     used_counts = {a["key"]: 0 for a in ARTICLES}
     last_used_idx = {a["key"]: -1 for a in ARTICLES}
@@ -1300,12 +1533,20 @@ def select_next_two(state: dict) -> list[dict]:
         ARTICLES,
         key=lambda a: (used_counts[a["key"]], last_used_idx[a["key"]]),
     )
-    return sorted_articles[:2]
+    return sorted_articles[:count]
+
+
+def select_next_one(state: dict) -> dict:
+    return select_next_articles(state, count=1)[0]
+
+
+def select_next_two(state: dict) -> list[dict]:
+    return select_next_articles(state, count=2)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate daily X posts (Night + Next Morning + Next Noon clinical pearl) and send email."
+        description="Generate daily X posts (Morning & Noon clinical pearls + Night note intro) and send email."
     )
     parser.add_argument(
         "--dry-run",
@@ -1315,7 +1556,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--skip-nlm",
         action="store_true",
-        help="nlm CLIの実行をスキップし、リポジトリ内ナレッジベースから昼用投稿を生成する",
+        help="nlm CLIの実行をスキップし、リポジトリ内ナレッジベースから朝・昼の臨床知見投稿を生成する",
     )
     parser.add_argument(
         "--skip-cards",
@@ -1337,12 +1578,7 @@ def main() -> None:
     today_str = now_jst.strftime("%Y-%m-%d")
     tomorrow_str = (now_jst + timedelta(days=1)).strftime("%Y-%m-%d")
 
-    picked = select_next_two(state)
-    night_art, morning_art = picked[0], picked[1]
-
-    night_post_path = BASE_DIR / "x_post_night.txt"
-    night_html_path = BASE_DIR / "x_card_night.html"
-    night_png_path = BASE_DIR / "x_card_night.png"
+    night_art = select_next_one(state)
 
     morning_post_path = BASE_DIR / "x_post_morning.txt"
     morning_html_path = BASE_DIR / "x_card_morning.html"
@@ -1351,6 +1587,11 @@ def main() -> None:
     noon_post_path = BASE_DIR / "x_post_noon.txt"
     noon_html_path = BASE_DIR / "x_card_noon.html"
     noon_png_path = BASE_DIR / "x_card_noon.png"
+
+    night_post_path = BASE_DIR / "x_post_night.txt"
+    night_html_path = BASE_DIR / "x_card_night.html"
+    night_png_path = BASE_DIR / "x_card_night.png"
+
     daily_mail_path = BASE_DIR / "x_mail_daily.txt"
 
     # Build rolling 2-post layout avoidance window across x_rotation_state.json & x_noon_history.json
@@ -1358,66 +1599,74 @@ def main() -> None:
     existing_noon_state = load_noon_history(NOON_HISTORY_FILE)
     rolling_layouts = get_recent_layout_ids(state, existing_noon_state, window=layout_window)
 
-    slots = [
-        ("evening", today_str, night_art, night_post_path, night_html_path, night_png_path),
-        ("next_morning", tomorrow_str, morning_art, morning_post_path, morning_html_path, morning_png_path),
-    ]
-
+    # 1. Generate Evening note-intro 2-part post (main post without URL + 1st reply with URL) + 16:9 card (1 post/day)
     paid_keys = load_paid_article_keys(BASE_DIR)
+    night_main_post, night_reply_post = generate_night_post_and_reply(night_art)
+    night_post_path.write_text(
+        f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
+        encoding="utf-8",
+    )
+    night_art_for_card = dict(night_art, post=night_main_post)
+    night_spec = build_x_card_spec_from_article(
+        night_art_for_card,
+        avoid_layouts=rolling_layouts[-layout_window:],
+    )
+    night_card_meta = generate_x_card_files(
+        night_spec,
+        night_html_path,
+        night_png_path,
+        render=not args.skip_cards,
+    )
+    night_flow_rec = evaluate_google_flow_recommendation(
+        image_filename=night_png_path.name,
+        spec=night_spec,
+        title=night_art["title"],
+        post_text=night_main_post,
+        is_paid_article=is_article_paid_or_funnel(night_art, paid_keys),
+        domain=night_art.get("badge", ""),
+        extra_text=" ".join(
+            str(night_art.get(k, ""))
+            for k in ("header_msg", "box1_title", "box2_title", "mid_text", "steps_title")
+        ),
+    )
+    rolling_layouts.append(night_card_meta["layout_id"])
 
-    slot_card_metas: dict[str, dict] = {}
-    slot_flow_recs: dict[str, GoogleFlowRecommendation] = {}
-    for slot_name, _date_str, art, post_path, html_path, png_path in slots:
-        post_path.write_text(art["post"] + "\n", encoding="utf-8")
-        spec = build_x_card_spec_from_article(
-            art,
-            avoid_layouts=rolling_layouts[-layout_window:],
-        )
-        meta = generate_x_card_files(
-            spec,
-            html_path,
-            png_path,
-            render=not args.skip_cards,
-        )
-        slot_card_metas[slot_name] = meta
-        slot_flow_recs[slot_name] = evaluate_google_flow_recommendation(
-            image_filename=png_path.name,
-            spec=spec,
-            title=art["title"],
-            post_text=art["post"],
-            is_paid_article=is_article_paid_or_funnel(art, paid_keys),
-            domain=art.get("badge", ""),
-            extra_text=" ".join(
-                str(art.get(k, ""))
-                for k in ("header_msg", "box1_title", "box2_title", "mid_text", "steps_title")
-            ),
-        )
-        rolling_layouts.append(spec.layout_id)
-
-    # Generate Next Noon post + 16:9 standalone clinical pearl card (No URL / No Promotion)
-    noon_result, noon_state = generate_next_noon_post(
+    # 2 & 3. Generate Next Morning & Next Noon standalone clinical pearl posts + 16:9 cards (No URL / No Promotion)
+    clinical_results, noon_state = generate_next_clinical_posts(
         BASE_DIR,
+        slot_specs=[
+            {
+                "slot": "next_morning",
+                "card_html_path": morning_html_path,
+                "card_png_path": morning_png_path,
+            },
+            {
+                "slot": "next_noon",
+                "card_html_path": noon_html_path,
+                "card_png_path": noon_png_path,
+            },
+        ],
         history_path=NOON_HISTORY_FILE,
         skip_nlm=args.skip_nlm,
         extra_avoid_layouts=rolling_layouts[-layout_window:],
-        card_html_path=noon_html_path,
-        card_png_path=noon_png_path,
         render_card=not args.skip_cards,
     )
+    morning_result, noon_result = clinical_results[0], clinical_results[1]
+    morning_post_path.write_text(morning_result.post + "\n", encoding="utf-8")
     noon_post_path.write_text(noon_result.post + "\n", encoding="utf-8")
 
-    # Build combined daily email body containing 夜用 + 翌朝用 + 【翌日 昼用（リンクなし・臨床知見）】 + Google Flow動画化判定
-    email_subject = f"【X投稿用・夜／翌朝／翌日昼】自動生成ポスト＆図解カード（{today_str}）"
+    # Build combined daily email body: 夜用（リプ欄誘導）→ 翌朝用（臨床知見）→ 翌日昼用（臨床知見）→ Google Flow判定
+    email_subject = f"【X投稿用・夜（note誘導）／翌朝・翌日昼（臨床知見）】自動生成ポスト＆図解カード（{today_str}）"
     email_body = build_daily_email_body(
         today_str=today_str,
         tomorrow_str=tomorrow_str,
-        night_art=night_art,
-        morning_art=morning_art,
+        morning_result=morning_result,
         noon_result=noon_result,
-        night_card_meta=slot_card_metas["evening"],
-        morning_card_meta=slot_card_metas["next_morning"],
-        night_flow_rec=slot_flow_recs["evening"],
-        morning_flow_rec=slot_flow_recs["next_morning"],
+        night_art=night_art,
+        night_main_post=night_main_post,
+        night_reply_post=night_reply_post,
+        night_card_meta=night_card_meta,
+        night_flow_rec=night_flow_rec,
     )
     daily_mail_path.write_text(email_body, encoding="utf-8")
 
@@ -1433,47 +1682,55 @@ def main() -> None:
     delivery_mode = send_email(email_subject, daily_mail_path, attachments)
 
     print(
-        f"[evening] {night_art['key']} | {slot_card_metas['evening']['layout_id']} "
-        f"({slot_card_metas['evening']['palette_id']}) | {night_art['title']} -> {delivery_mode}"
-    )
-    print(
-        f"[next_morning] {morning_art['key']} | {slot_card_metas['next_morning']['layout_id']} "
-        f"({slot_card_metas['next_morning']['palette_id']}) | {morning_art['title']} -> {delivery_mode}"
+        f"[next_morning] {morning_result.candidate.source_id} (cycle {morning_result.cycle}) | "
+        f"{morning_result.layout_id} ({morning_result.palette_id}) | "
+        f"{morning_result.candidate.topic} [{morning_result.generation_method}] -> {delivery_mode}"
     )
     print(
         f"[next_noon] {noon_result.candidate.source_id} (cycle {noon_result.cycle}) | "
         f"{noon_result.layout_id} ({noon_result.palette_id}) | "
         f"{noon_result.candidate.topic} [{noon_result.generation_method}] -> {delivery_mode}"
     )
+    print(
+        f"[evening] {night_art['key']} | {night_card_meta['layout_id']} "
+        f"({night_card_meta['palette_id']}) | {night_art['title']} -> {delivery_mode}"
+    )
 
-    # Update x_rotation_state.json (evening + next_morning) with layout_id & palette_id
+    # Update x_rotation_state.json (evening note-intro 1 post) with layout_id & palette_id
     state["batch_size"] = 3
     state["layout_rotation_window"] = layout_window
     last_rot_layouts = [x for x in state.get("last_layout_ids", []) if x in VALID_LAYOUT_IDS]
-    for slot_name, date_str, art, post_path, _html_path, png_path in slots:
-        meta = slot_card_metas[slot_name]
-        flow_rec = slot_flow_recs[slot_name]
-        last_rot_layouts.append(meta["layout_id"])
-        state.setdefault("history", []).append(
-            {
-                "date": date_str,
-                "slot": slot_name,
-                "key": art["key"],
-                "title": art["title"],
-                "url": art["url"],
-                "layout_id": meta["layout_id"],
-                "palette_id": meta["palette_id"],
-                "google_flow_recommend": "YES" if flow_rec.recommend else "NO",
-                "post_file": str(post_path),
-                "card_file": str(png_path),
-                "email_sent": True,
-                "delivery_mode": delivery_mode,
-            }
-        )
+    last_rot_layouts.append(night_card_meta["layout_id"])
+    state.setdefault("history", []).append(
+        {
+            "date": today_str,
+            "slot": "evening",
+            "key": night_art["key"],
+            "title": night_art["title"],
+            "url": night_art["url"],
+            "layout_id": night_card_meta["layout_id"],
+            "palette_id": night_card_meta["palette_id"],
+            "google_flow_recommend": "YES" if night_flow_rec.recommend else "NO",
+            "post_file": str(night_post_path),
+            "card_file": str(night_png_path),
+            "email_sent": True,
+            "delivery_mode": delivery_mode,
+        }
+    )
     state["last_layout_ids"] = last_rot_layouts[-layout_window:]
     STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Update x_noon_history.json (next_noon) with layout_id, palette_id & card_file
+    # Update x_noon_history.json (next_morning + next_noon clinical pearls) with layout_id, palette_id & card_file
+    record_noon_history(
+        noon_state,
+        morning_result,
+        date_str=tomorrow_str,
+        post_file=str(morning_post_path),
+        card_file=str(morning_png_path),
+        email_sent=True,
+        delivery_mode=delivery_mode,
+        slot="next_morning",
+    )
     record_noon_history(
         noon_state,
         noon_result,
@@ -1482,6 +1739,7 @@ def main() -> None:
         card_file=str(noon_png_path),
         email_sent=True,
         delivery_mode=delivery_mode,
+        slot="next_noon",
     )
     save_noon_history(NOON_HISTORY_FILE, noon_state)
 
@@ -1489,19 +1747,19 @@ def main() -> None:
     home_np = Path("/home/antigravity/note-project")
     if home_np.exists() and home_np.resolve() != BASE_DIR.resolve():
         for fpath in (
-            night_post_path,
-            night_html_path,
             morning_post_path,
             morning_html_path,
             noon_post_path,
             noon_html_path,
+            night_post_path,
+            night_html_path,
             daily_mail_path,
             STATE_FILE,
             NOON_HISTORY_FILE,
         ):
             if fpath.exists():
                 (home_np / fpath.name).write_text(fpath.read_text(encoding="utf-8"), encoding="utf-8")
-        for png in (night_png_path, morning_png_path, noon_png_path):
+        for png in (morning_png_path, noon_png_path, night_png_path):
             if png.exists():
                 (home_np / png.name).write_bytes(png.read_bytes())
 

@@ -505,6 +505,81 @@ MUSCULOSKELETAL_BOOST_TERMS = (
     "meniscus",
 )
 
+# Slot-specific theme scoring keywords for Morning (assessment pitfalls / misconception fixes / 1 action)
+# vs Noon (evidence-based treatment approaches / exercise therapy / clinical decision criteria)
+MORNING_THEME_KEYWORDS = (
+    "評価",
+    "落とし穴",
+    "勘違い",
+    "見落とし",
+    "限界",
+    "鑑別",
+    "テスト",
+    "検査",
+    "測定",
+    "徴候",
+    "スクリーニング",
+    "クラスター",
+    "採点",
+    "条件",
+    "主観",
+    "判定",
+    "解釈",
+    "確認",
+    "wblt",
+    "slr",
+    "wainner",
+    "askling",
+    "crps",
+    "pain-free grip",
+    "codman",
+    "振り子",
+)
+
+NOON_THEME_KEYWORDS = (
+    "治療",
+    "アプローチ",
+    "運動療法",
+    "トレーニング",
+    "筋トレ",
+    "筋力",
+    "強化",
+    "負荷",
+    "遠心性",
+    "高負荷",
+    "ストレッチ",
+    "スプリント",
+    "介入",
+    "調整",
+    "基準",
+    "判断軸",
+    "復帰",
+    "rts",
+    "層別化",
+    "圧迫回避",
+    "動作修正",
+    "協調",
+    "バランス訓練",
+    "保存",
+    "刺激性",
+    "windlass",
+    "1rm",
+    "１ｒｍ",
+)
+
+SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
+    "next_morning": (
+        "【朝用ポストのテーマ方針】\n"
+        "- 通勤中の理学療法士・学生が『今日の臨床で意識してみよう』と思える内容にすること。\n"
+        "- 評価の落とし穴・よくある勘違いの修正・今日すぐ試せる実践的な1アクションを明確に提示すること。"
+    ),
+    "next_noon": (
+        "【昼用ポストのテーマ方針】\n"
+        "- 昼休みに思わず保存（ブックマーク）したくなる内容にすること。\n"
+        "- 文献ベースの具体的な治療アプローチや運動療法・負荷設定や介入の判断軸を明確に提示すること。"
+    ),
+}
+
 
 @dataclass
 class NoonCandidate:
@@ -529,6 +604,7 @@ class NoonResult:
     was_reset: bool
     source_origin_label: str
     generation_method: str
+    slot: str = "next_noon"
     layout_id: str = ""
     palette_id: str = ""
     card_file: str = ""
@@ -1368,12 +1444,14 @@ def query_nlm_for_noon_post(
     nlm_bin: str,
     candidate: NoonCandidate,
     *,
+    slot: str = "next_noon",
     avoid_theme: str = "",
     correction_feedback: str = "",
     previous_draft: str = "",
 ) -> str:
     """Use `nlm notebook query` to generate a strict standalone clinical X post from one source."""
     assert candidate.notebook_id is not None
+    slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
     spinoff_instruction = ""
     if avoid_theme:
         spinoff_instruction = (
@@ -1395,6 +1473,7 @@ def query_nlm_for_noon_post(
         f"以下の特定ソース（文献名: {candidate.topic} / ID: {candidate.source_id}）の記載内容のみを根拠に、"
         "運動器領域の理学療法士が経験年数を問わず『明日の臨床でそのまま使える』と感じる"
         "評価・治療のワンポイントまたは文献知見を、X（旧Twitter）単体で完結する投稿文として1つだけ作成してください。\n\n"
+        f"{slot_directive}\n\n"
         f"{spinoff_instruction}"
         f"{retry_instruction}"
         "【厳守ルール（違反不可）】\n"
@@ -1466,6 +1545,7 @@ def query_nlm_for_spinoff_pair(
 def generate_noon_post_via_llm(
     candidate: NoonCandidate,
     *,
+    slot: str = "next_noon",
     previous_post_preview: str = "",
     validation_feedback: str = "",
     avoid_theme: str = "",
@@ -1475,11 +1555,13 @@ def generate_noon_post_via_llm(
     if not gemini_key and not openai_key:
         return None
 
+    slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
     system_prompt = (
         "あなたは運動器領域に精通した中堅〜ベテラン理学療法士です。"
         "提供された一次文献・知見メモのみを根拠に、経験年数を問わず理学療法士が"
-        "『明日の臨床でそのまま使える』と感じる評価・治療のワンポイントを、"
+        "『臨床でそのまま使える』と感じる評価・治療のワンポイントを、"
         "X（旧Twitter）単体で完結する投稿文として作成してください。\n"
+        f"{slot_directive}\n"
         "【絶対禁止事項】\n"
         "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『👇』という語句・誘導表現は理由を問わず絶対に使用しないこと。\n"
         "- ソースに記載のない数値・論文名・基準の捏造は禁止。\n"
@@ -1571,6 +1653,7 @@ def ensure_valid_noon_post(
     raw_text: str,
     candidate: NoonCandidate,
     *,
+    slot: str = "next_noon",
     nlm_bin: str | None = None,
     avoid_theme: str = "",
     max_weighted_len: int = 280,
@@ -1600,6 +1683,7 @@ def ensure_valid_noon_post(
             reference=candidate.reference,
             summary=current,
         ),
+        slot=slot,
         validation_feedback="; ".join(errs),
         avoid_theme=avoid_theme,
     )
@@ -1615,6 +1699,7 @@ def ensure_valid_noon_post(
             retried = query_nlm_for_noon_post(
                 nlm_bin,
                 candidate,
+                slot=slot,
                 avoid_theme=avoid_theme,
                 correction_feedback="; ".join(errs),
                 previous_draft=current,
@@ -1719,7 +1804,7 @@ def load_noon_history(history_path: Path) -> dict[str, Any]:
         data.setdefault("reset_log", [])
         return data
     return {
-        "description": "翌日昼用X投稿（リンク・宣伝なし／臨床知見）の使用済みソースID・トピック・図解レイアウト履歴台帳",
+        "description": "翌朝用・翌日昼用X投稿（リンク・宣伝なし／臨床知見）の使用済みソースID・トピック・図解レイアウト履歴台帳",
         "timezone": "Asia/Tokyo",
         "cycle": 1,
         "layout_rotation_window": 2,
@@ -1756,16 +1841,64 @@ def _musculoskeletal_score(candidate: NoonCandidate) -> int:
     return score
 
 
+def _slot_theme_score(candidate: NoonCandidate, slot: str) -> int:
+    """Score how well a candidate aligns with Morning (assessment pitfalls / 1 action)
+    vs Noon (evidence-based treatment / exercise therapy / decision criteria)."""
+    text = f"{candidate.topic} {candidate.domain} {' '.join(candidate.keywords)} {candidate.summary}".lower()
+    if slot == "next_morning":
+        pos = sum(1 for kw in MORNING_THEME_KEYWORDS if kw in text)
+        neg = sum(1 for kw in NOON_THEME_KEYWORDS if kw in text)
+        return pos * 2 - neg
+    if slot == "next_noon":
+        pos = sum(1 for kw in NOON_THEME_KEYWORDS if kw in text)
+        neg = sum(1 for kw in MORNING_THEME_KEYWORDS if kw in text)
+        return pos * 2 - neg
+    return 0
+
+
+def _is_topic_duplicate_with_selected(
+    candidate: NoonCandidate,
+    selected_candidates: list[NoonCandidate],
+) -> bool:
+    """Ensure Morning and Noon posts in the same run do not cover the same or overlapping topic."""
+    if not selected_candidates:
+        return False
+    cand_norm = normalize_text(candidate.topic)
+    cand_tokens = _extract_tokens(f"{candidate.topic} {' '.join(candidate.keywords)}")
+    cand_trigrams = _char_trigrams(cand_norm)
+    for sel in selected_candidates:
+        if candidate.source_id == sel.source_id:
+            return True
+        sel_norm = normalize_text(sel.topic)
+        if cand_norm == sel_norm or (len(cand_norm) >= 8 and (cand_norm in sel_norm or sel_norm in cand_norm)):
+            return True
+        sel_tokens = _extract_tokens(f"{sel.topic} {' '.join(sel.keywords)}")
+        if len(cand_tokens & sel_tokens) >= 2:
+            return True
+        sel_trigrams = _char_trigrams(sel_norm)
+        if cand_trigrams and sel_trigrams:
+            jaccard = len(cand_trigrams & sel_trigrams) / max(1, len(cand_trigrams | sel_trigrams))
+            if jaccard >= 0.35:
+                return True
+    return False
+
+
 def select_candidate_with_rotation(
     candidates: list[NoonCandidate],
     existing_ctx: dict[str, Any],
     history_state: dict[str, Any],
+    *,
+    slot: str = "next_noon",
+    exclude_source_ids: set[str] | None = None,
+    exclude_candidates: list[NoonCandidate] | None = None,
 ) -> tuple[NoonCandidate, bool]:
     """
     Filter out candidates overlapping past_articles.md / note-themes.txt,
-    then pick the next unused candidate for the current cycle.
+    then pick the next unused candidate for the current cycle matching the slot theme.
     If all eligible candidates are exhausted, automatically reset cycle history and enter Cycle N+1.
     """
+    excl_ids = set(exclude_source_ids or set())
+    excl_cands = list(exclude_candidates or [])
     eligible: list[NoonCandidate] = []
     excluded_count = 0
     for cand in candidates:
@@ -1812,11 +1945,17 @@ def select_candidate_with_rotation(
 
     if not eligible:
         raise RuntimeError(
-            "昼用X投稿の候補が0件です（全候補が past_articles.md / note-themes.txt と重複、"
+            "臨床知見X投稿の候補が0件です（全候補が past_articles.md / note-themes.txt と重複、"
             "またはナレッジベースが空です）。knowledge/noon_clinical_kb.md を確認してください。"
         )
 
-    unused = [c for c in eligible if not is_used_in_current_cycle(c, history_state)[0]]
+    unused = [
+        c
+        for c in eligible
+        if c.source_id not in excl_ids
+        and not _is_topic_duplicate_with_selected(c, excl_cands)
+        and not is_used_in_current_cycle(c, history_state)[0]
+    ]
     was_reset = False
 
     if not unused:
@@ -1844,14 +1983,31 @@ def select_candidate_with_rotation(
             f"[noon][rotation] All {prev_used_count} eligible items exhausted. "
             f"Resetting history -> entering Cycle {history_state['cycle']}."
         )
-        # Avoid repeating the immediately preceding day's item at cycle boundary if possible
-        unused = [c for c in eligible if c.source_id != last_source_id] or eligible
+        # Avoid repeating the immediately preceding item or same-run selected items at cycle boundary if possible
+        unused = (
+            [
+                c
+                for c in eligible
+                if c.source_id not in excl_ids
+                and not _is_topic_duplicate_with_selected(c, excl_cands)
+                and c.source_id != last_source_id
+            ]
+            or [
+                c
+                for c in eligible
+                if c.source_id not in excl_ids and not _is_topic_duplicate_with_selected(c, excl_cands)
+            ]
+            or [c for c in eligible if c.source_id not in excl_ids]
+            or [c for c in eligible if c.source_id != last_source_id]
+            or eligible
+        )
 
-    # Prioritize live nlm sources, then musculoskeletal relevance, while preserving stable catalog order
+    # Prioritize live nlm sources, then slot theme alignment, then musculoskeletal relevance
     unused_sorted = sorted(
         enumerate(unused),
         key=lambda pair: (
             0 if pair[1].origin == "nlm" else 1,
+            -_slot_theme_score(pair[1], slot),
             -_musculoskeletal_score(pair[1]) if pair[1].origin == "nlm" else 0,
             pair[0],
         ),
@@ -1866,19 +2022,163 @@ def _find_previous_preview(history_state: dict[str, Any], source_id: str) -> str
     return ""
 
 
-def generate_next_noon_post(
-    base_dir: Path,
+def _generate_single_clinical_post(
     *,
-    history_path: Path | None = None,
-    skip_nlm: bool = False,
-    extra_avoid_layouts: list[str] | None = None,
+    slot: str = "next_noon",
+    all_candidates: list[NoonCandidate],
+    repo_candidates: list[NoonCandidate],
+    existing_ctx: dict[str, Any],
+    history_state: dict[str, Any],
+    nlm_bin: str | None,
+    avoid_layouts: list[str],
+    exclude_source_ids: set[str],
+    exclude_candidates: list[NoonCandidate] | None = None,
     card_html_path: Path | None = None,
     card_png_path: Path | None = None,
     render_card: bool = False,
-) -> tuple[NoonResult, dict[str, Any]]:
+) -> NoonResult:
+    """Select one non-overlapping clinical source, generate post text, and build its 16:9 card."""
+    picked, was_reset = select_candidate_with_rotation(
+        all_candidates,
+        existing_ctx,
+        history_state,
+        slot=slot,
+        exclude_source_ids=exclude_source_ids,
+        exclude_candidates=exclude_candidates,
+    )
+    cycle = int(history_state.get("cycle", 1))
+
+    post_text = ""
+    generation_method = ""
+
+    # Generate post text depending on origin
+    if picked.origin == "nlm" and nlm_bin:
+        try:
+            raw_post = query_nlm_for_noon_post(nlm_bin, picked, slot=slot)
+            final_post, ok, errs = ensure_valid_noon_post(
+                raw_post, picked, slot=slot, nlm_bin=nlm_bin
+            )
+            if ok:
+                post_text = final_post
+                generation_method = "nlm_cli_query"
+            else:
+                print(f"[noon][nlm] Query output remained invalid after retry/trim ({errs}); falling back to KB.")
+        except Exception as e:
+            print(f"[noon][nlm] Live query failed ({e}); falling back to repository KB.")
+
+        # If live nlm generation failed, re-select from repository KB cleanly
+        if not post_text:
+            picked, was_reset = select_candidate_with_rotation(
+                repo_candidates,
+                existing_ctx,
+                history_state,
+                slot=slot,
+                exclude_source_ids=exclude_source_ids,
+                exclude_candidates=exclude_candidates,
+            )
+            cycle = int(history_state.get("cycle", 1))
+
+    if not post_text:
+        rewrite_flag = os.environ.get("X_NOON_REWRITE_WITH_LLM", "").strip() == "1"
+        # For next_morning, optimize angle via LLM if an API key is available (falls back to curated post cleanly)
+        needs_llm = (not picked.post) or (cycle >= 2) or rewrite_flag or (slot == "next_morning")
+        if needs_llm:
+            prev_preview = _find_previous_preview(history_state, picked.source_id)
+            llm_post = generate_noon_post_via_llm(
+                picked,
+                slot=slot,
+                previous_post_preview=prev_preview,
+                avoid_theme=picked.parent_theme,
+            )
+            if llm_post:
+                final_post, ok, errs = ensure_valid_noon_post(
+                    llm_post,
+                    picked,
+                    slot=slot,
+                    avoid_theme=picked.parent_theme,
+                )
+                if ok:
+                    post_text = final_post
+                    generation_method = "kb_plus_llm_api"
+                else:
+                    print(f"[noon][llm] Generated post invalid even after trim: {errs}")
+
+    if not post_text and picked.post:
+        final_post, ok, errs = ensure_valid_noon_post(picked.post, picked, slot=slot)
+        if not ok:
+            raise RuntimeError(f"KB entry '{picked.source_id}' failed validation: {errs}")
+        post_text = final_post
+        generation_method = "knowledge_base_curated"
+
+    if not post_text:
+        raise RuntimeError(
+            f"候補 '{picked.source_id}' ({picked.topic}) の投稿文を生成できませんでした。"
+            "knowledge/*.md に post を記載するか GEMINI_API_KEY を設定してください。"
+        )
+
+    origin_labels = {
+        "nlm": "NotebookLM（nlm CLIリアルタイム抽出）",
+        "nlm_spinoff": "NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）",
+        "knowledge_base": "リポジトリ内ナレッジベース（knowledge/）",
+        "drafts_nlm_export": "リポジトリ内NotebookLM書き出し（drafts/）",
+    }
+
+    card_spec = build_x_card_spec_from_noon(
+        topic=picked.topic,
+        post=post_text,
+        domain=picked.domain,
+        reference=picked.reference,
+        summary=picked.summary,
+        avoid_layouts=avoid_layouts,
+    )
+    rendered_card_path = ""
+    if card_html_path and card_png_path:
+        generate_x_card_files(card_spec, card_html_path, card_png_path, render=render_card)
+        rendered_card_path = str(card_png_path)
+
+    image_name = card_png_path.name if card_png_path else ("x_card_morning.png" if slot == "next_morning" else "x_card_noon.png")
+    flow_rec = evaluate_google_flow_recommendation(
+        image_filename=image_name,
+        spec=card_spec,
+        title=picked.topic,
+        post_text=post_text,
+        is_paid_article=False,
+        domain=picked.domain,
+        extra_text=picked.summary,
+    )
+
+    return NoonResult(
+        candidate=picked,
+        post=post_text,
+        cycle=cycle,
+        was_reset=was_reset,
+        source_origin_label=origin_labels.get(picked.origin, picked.origin),
+        generation_method=generation_method,
+        slot=slot,
+        layout_id=card_spec.layout_id,
+        palette_id=card_spec.palette_id,
+        card_file=rendered_card_path,
+        flow_recommendation=flow_rec,
+    )
+
+
+def generate_next_clinical_posts(
+    base_dir: Path,
+    *,
+    slot_specs: list[dict[str, Any]],
+    history_path: Path | None = None,
+    skip_nlm: bool = False,
+    extra_avoid_layouts: list[str] | None = None,
+    render_card: bool = False,
+) -> tuple[list[NoonResult], dict[str, Any]]:
     """
-    Main entry point to select a non-overlapping clinical source and generate the noon X post.
-    Returns (NoonResult, updated_history_state) — caller decides whether to persist (supports --dry-run).
+    Generate multiple non-overlapping standalone clinical pearl X posts (e.g. morning & noon)
+    in a single run without duplicate themes or duplicate card layouts.
+    Each item in `slot_specs` may contain:
+      - `slot`: "next_morning" | "next_noon"
+      - `card_html_path`: Path | None
+      - `card_png_path`: Path | None
+    Returns (list[NoonResult], updated_history_state) — caller decides whether to persist.
     """
     hist_file = history_path or (base_dir / "x_noon_history.json")
     past_articles_path = base_dir / "past_articles.md"
@@ -1887,7 +2187,7 @@ def generate_next_noon_post(
     history_state = load_noon_history(hist_file)
     existing_ctx = extract_existing_note_context(past_articles_path, note_themes_path)
 
-    # Tier 1: Try live `nlm` CLI first
+    # Tier 1: Try live `nlm` CLI first (once per run)
     nlm_bin: str | None = None
     nlm_candidates: list[NoonCandidate] = []
     if not skip_nlm and os.environ.get("X_NOON_SKIP_NLM", "").strip() != "1":
@@ -1912,114 +2212,67 @@ def generate_next_noon_post(
         c for c in repo_candidates if c.source_id not in {nc.source_id for nc in nlm_candidates}
     ]
 
-    picked, was_reset = select_candidate_with_rotation(all_candidates, existing_ctx, history_state)
-    cycle = int(history_state.get("cycle", 1))
-
-    post_text = ""
-    generation_method = ""
-
-    # Generate post text depending on origin
-    if picked.origin == "nlm" and nlm_bin:
-        try:
-            raw_post = query_nlm_for_noon_post(nlm_bin, picked)
-            final_post, ok, errs = ensure_valid_noon_post(raw_post, picked, nlm_bin=nlm_bin)
-            if ok:
-                post_text = final_post
-                generation_method = "nlm_cli_query"
-            else:
-                print(f"[noon][nlm] Query output remained invalid after retry/trim ({errs}); falling back to KB.")
-        except Exception as e:
-            print(f"[noon][nlm] Live query failed ({e}); falling back to repository KB.")
-
-        # If live nlm generation failed, re-select from repository KB cleanly
-        if not post_text:
-            picked, was_reset = select_candidate_with_rotation(repo_candidates, existing_ctx, history_state)
-            cycle = int(history_state.get("cycle", 1))
-
-    if not post_text:
-        rewrite_flag = os.environ.get("X_NOON_REWRITE_WITH_LLM", "").strip() == "1"
-        needs_llm = (not picked.post) or (cycle >= 2) or rewrite_flag
-        if needs_llm:
-            prev_preview = _find_previous_preview(history_state, picked.source_id)
-            llm_post = generate_noon_post_via_llm(
-                picked,
-                previous_post_preview=prev_preview,
-                avoid_theme=picked.parent_theme,
-            )
-            if llm_post:
-                final_post, ok, errs = ensure_valid_noon_post(
-                    llm_post,
-                    picked,
-                    avoid_theme=picked.parent_theme,
-                )
-                if ok:
-                    post_text = final_post
-                    generation_method = "kb_plus_llm_api"
-                else:
-                    print(f"[noon][llm] Generated post invalid even after trim: {errs}")
-
-    if not post_text and picked.post:
-        final_post, ok, errs = ensure_valid_noon_post(picked.post, picked)
-        if not ok:
-            raise RuntimeError(f"KB entry '{picked.source_id}' failed validation: {errs}")
-        post_text = final_post
-        generation_method = "knowledge_base_curated"
-
-    if not post_text:
-        raise RuntimeError(
-            f"候補 '{picked.source_id}' ({picked.topic}) の投稿文を生成できませんでした。"
-            "knowledge/*.md に post を記載するか GEMINI_API_KEY を設定してください。"
-        )
-
-    origin_labels = {
-        "nlm": "NotebookLM（nlm CLIリアルタイム抽出）",
-        "nlm_spinoff": "NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）",
-        "knowledge_base": "リポジトリ内ナレッジベース（knowledge/）",
-        "drafts_nlm_export": "リポジトリ内NotebookLM書き出し（drafts/）",
-    }
-
-    # Select non-repeating X diagram layout (avoiding last 2 layouts from history + caller window)
     window = int(history_state.get("layout_rotation_window", 2))
     recent_noon_layouts = get_recent_layout_ids(history_state, window=window)
-    combined_avoid = list(dict.fromkeys(recent_noon_layouts + list(extra_avoid_layouts or [])))[-window:]
+    rolling_avoid = list(dict.fromkeys(recent_noon_layouts + list(extra_avoid_layouts or [])))
 
-    card_spec = build_x_card_spec_from_noon(
-        topic=picked.topic,
-        post=post_text,
-        domain=picked.domain,
-        reference=picked.reference,
-        summary=picked.summary,
-        avoid_layouts=combined_avoid,
-    )
-    rendered_card_path = ""
-    if card_html_path and card_png_path:
-        generate_x_card_files(card_spec, card_html_path, card_png_path, render=render_card)
-        rendered_card_path = str(card_png_path)
+    selected_source_ids: set[str] = set()
+    selected_candidates: list[NoonCandidate] = []
+    results: list[NoonResult] = []
+    for slot_spec in slot_specs:
+        slot_name = str(slot_spec.get("slot") or "next_noon")
+        result = _generate_single_clinical_post(
+            slot=slot_name,
+            all_candidates=all_candidates,
+            repo_candidates=repo_candidates,
+            existing_ctx=existing_ctx,
+            history_state=history_state,
+            nlm_bin=nlm_bin,
+            avoid_layouts=rolling_avoid[-window:] if window > 0 else [],
+            exclude_source_ids=selected_source_ids,
+            exclude_candidates=selected_candidates,
+            card_html_path=slot_spec.get("card_html_path"),
+            card_png_path=slot_spec.get("card_png_path"),
+            render_card=render_card,
+        )
+        results.append(result)
 
-    noon_image_name = card_png_path.name if card_png_path else "x_card_noon.png"
-    flow_rec = evaluate_google_flow_recommendation(
-        image_filename=noon_image_name,
-        spec=card_spec,
-        title=picked.topic,
-        post_text=post_text,
-        is_paid_article=False,
-        domain=picked.domain,
-        extra_text=picked.summary,
-    )
+        # Mark picked source/topic in-memory so subsequent posts in the same run never duplicate
+        selected_source_ids.add(result.candidate.source_id)
+        selected_candidates.append(result.candidate)
+        if result.candidate.source_id not in history_state.setdefault("used_source_ids", []):
+            history_state["used_source_ids"].append(result.candidate.source_id)
+        if result.candidate.topic not in history_state.setdefault("used_topics", []):
+            history_state["used_topics"].append(result.candidate.topic)
+        if result.layout_id in VALID_LAYOUT_IDS:
+            rolling_avoid.append(result.layout_id)
 
-    result = NoonResult(
-        candidate=picked,
-        post=post_text,
-        cycle=cycle,
-        was_reset=was_reset,
-        source_origin_label=origin_labels.get(picked.origin, picked.origin),
-        generation_method=generation_method,
-        layout_id=card_spec.layout_id,
-        palette_id=card_spec.palette_id,
-        card_file=rendered_card_path,
-        flow_recommendation=flow_rec,
+    return results, history_state
+
+
+def generate_next_noon_post(
+    base_dir: Path,
+    *,
+    history_path: Path | None = None,
+    skip_nlm: bool = False,
+    extra_avoid_layouts: list[str] | None = None,
+    card_html_path: Path | None = None,
+    card_png_path: Path | None = None,
+    render_card: bool = False,
+) -> tuple[NoonResult, dict[str, Any]]:
+    """
+    Backward-compatible entry point to select one non-overlapping clinical source and generate a post.
+    Returns (NoonResult, updated_history_state) — caller decides whether to persist (supports --dry-run).
+    """
+    results, history_state = generate_next_clinical_posts(
+        base_dir,
+        slot_specs=[{"card_html_path": card_html_path, "card_png_path": card_png_path}],
+        history_path=history_path,
+        skip_nlm=skip_nlm,
+        extra_avoid_layouts=extra_avoid_layouts,
+        render_card=render_card,
     )
-    return result, history_state
+    return results[0], history_state
 
 
 def record_noon_history(
@@ -2031,6 +2284,7 @@ def record_noon_history(
     email_sent: bool,
     delivery_mode: str,
     card_file: str = "",
+    slot: str = "next_noon",
 ) -> dict[str, Any]:
     cand = result.candidate
     if cand.source_id not in history_state.setdefault("used_source_ids", []):
@@ -2049,7 +2303,7 @@ def record_noon_history(
     history_state.setdefault("history", []).append(
         {
             "date": date_str,
-            "slot": "next_noon",
+            "slot": slot,
             "cycle": result.cycle,
             "source_id": cand.source_id,
             "source_origin": cand.origin,
