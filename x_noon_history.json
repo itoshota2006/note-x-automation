@@ -4,8 +4,8 @@
   "cycle": 1,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_timeline",
-    "layout_hero"
+    "layout_flow",
+    "layout_matrix"
   ],
   "used_source_ids": [
     "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
@@ -15,7 +15,9 @@
     "f47d985e-cdde-4364-a871-e129eb020265__spinoff",
     "kb-pfps-hip-knee",
     "kb-achilles-insertional-vs-midportion",
-    "kb-plantar-heel-windlass"
+    "kb-plantar-heel-windlass",
+    "kb-cervical-radiculopathy-wainner",
+    "kb-degenerative-meniscus-fidelity"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -25,7 +27,9 @@
     "術後早期のTUG測定不能を予後不良と判断しない評価の視点",
     "膝蓋大腿関節痛における股関節外転・外旋筋強化の併用効果",
     "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由",
-    "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング"
+    "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング",
+    "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
+    "変性半月板断裂（ロッキングなし）における運動療法の位置づけ"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -194,8 +198,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-02",
+      "slot": "next_morning",
+      "cycle": 1,
+      "source_id": "kb-cervical-radiculopathy-wainner",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
+      "domain": "運動器・頚部",
+      "reference": "Wainner et al., Spine 2003 (Reliability and diagnostic accuracy of the clinical examination for cervical radiculopathy)",
+      "layout_id": "layout_flow",
+      "palette_id": "pain_neuro",
+      "google_flow_recommend": "YES",
+      "post_preview": "上肢のしびれ・放散痛に対し、Spurlingテスト単独で頚椎神経根症を判断していませんか？\n①ULTT-A陽性 ②患側回旋<60° ③牽引で軽減 ④Spurling陽性の「Wainner4項目」のうち3項目以上そろうと臨床推論の精度が大きく高まります。\n単発検査よりクラスターで統合すると臨床推論で迷いにくくなります。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-02",
+      "slot": "next_noon",
+      "cycle": 1,
+      "source_id": "kb-degenerative-meniscus-fidelity",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "変性半月板断裂（ロッキングなし）における運動療法の位置づけ",
+      "domain": "運動器・膝関節",
+      "reference": "Sihvonen et al., N Engl J Med 2013 / Ann Rheum Dis 2020 (FIDELITY trial); Kise et al., BMJ 2016",
+      "layout_id": "layout_matrix",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "中高年の変性半月板断裂で「手術しかない」と不安を抱える方は多いです。\n実はロッキングがない変性断裂では、監視下運動療法と部分切除術で中長期の疼痛・機能に大差がないと複数のRCTで示されています。\n不安を整理し、荷重下の膝制御と段階的筋力強化を組み立てる視点が軸になります。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-11-30T20:43:08+09:00"
+  "last_updated_jst": "2026-12-01T21:54:34+09:00"
 }

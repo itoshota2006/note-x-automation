@@ -1,61 +1,71 @@
-毎日19:45 JST 自動生成X投稿まとめ（2026-11-30 配信）
+毎日19:45 JST 自動生成X投稿まとめ（2026-12-01 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
-※翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
+※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-11-30 夜｜添付図解：x_card_night.png）
-対象記事：アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本
-図解レイアウト：layout_grid（3段・構造整理型）
+【夜用】（2026-12-01 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論
+図解レイアウト：layout_timeline（タイムライン・段階進行型）
 図解配色：評価・臨床推論（スレートグレー×シアン）
+文字数チェック：本投稿 X換算 223/280（全角約 111.5 字）｜リプ欄1つ目 X換算 105/280
 ============================================================
-「Alb低値＝すぐ低栄養」と判断していませんか？
-実はAlbは炎症（CRP）や水分バランスで大きく変動し、GLIM基準の診断項目にも含まれません。
-明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/n1a173ea83924
+【夜用・本投稿】
+採血データの「Hb低値」だけでリハの中止や負荷を機械的に決めていませんか？
+Hb単一値ではなく「急性か慢性か」「労作時症状とバイタル反応」「追加検査値」の統合が不可欠です。安全に負荷調整するための判断基準をリプ欄にまとめました👇
+
+【夜用・リプ欄1つ目】
+Hb低値で一律中止にしないための経過・症状・バイタル統合チェック
+https://note.com/benita_pt/n/n5410547d1ede
 
 ============================================================
-【翌朝用】（2026-12-01 朝｜添付図解：x_card_morning.png）
-対象記事：片脚立位時間をどう評価する？測定方法・結果の解釈から考えるバランス能力と転倒リスク｜新人理学療法士が押さえたい評価の基本
+【翌朝用（リンクなし・臨床知見）】（2026-12-02 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-cervical-radiculopathy-wainner）
+トピック：頚椎神経根症におけるWainnerの4項目テストクラスター活用
+図解レイアウト：layout_flow（3ステップ・フロー型）
+図解配色：疼痛・神経系（ディープグリーン×イエロー）
+参考根拠：Wainner et al., Spine 2003 (Reliability and diagnostic accuracy of the clinical examination for cervical radiculopathy)
+文字数チェック：X換算 279/280（全角約 139.5 字）
+============================================================
+上肢のしびれ・放散痛に対し、Spurlingテスト単独で頚椎神経根症を判断していませんか？
+①ULTT-A陽性 ②患側回旋<60° ③牽引で軽減 ④Spurling陽性の「Wainner4項目」のうち3項目以上そろうと臨床推論の精度が大きく高まります。
+単発検査よりクラスターで統合すると臨床推論で迷いにくくなります。
+
+============================================================
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-02 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-degenerative-meniscus-fidelity）
+トピック：変性半月板断裂（ロッキングなし）における運動療法の位置づけ
 図解レイアウト：layout_matrix（対比型（× vs ◎））
-図解配色：評価・臨床推論（スレートグレー×シアン）
-============================================================
-片脚立位を「何秒できたか」の記録だけで終わらせていませんか？
-実は「10秒（CDCタンデム立位）」と「15秒（反復転倒リスク研究）」では対象も検査も別物です。
-明日の臨床で迷わないための具体策はこちら👇
-https://note.com/benita_pt/n/n9868e711433d
-
-============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-01 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-plantar-heel-windlass）
-トピック：足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング
-図解レイアウト：layout_hero（結論＋3根拠カード型）
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Rathleff et al., Scand J Med Sci Sports 2015; Koc et al., JOSPT CPG 2023
-文字数チェック：X換算 273/280（全角約 136.5 字）
+参考根拠：Sihvonen et al., N Engl J Med 2013 / Ann Rheum Dis 2020 (FIDELITY trial); Kise et al., BMJ 2016
+文字数チェック：X換算 267/280（全角約 133.5 字）
 ============================================================
-足底腱膜炎にストレッチだけで伸び悩む時は、段階的な高負荷筋力トレも選択肢になります。
-タオルを足趾下に敷き母趾伸展位（Windlass機構）で行うゆっくりしたカーフレイズは、ストレッチ単独より3か月時の改善が優れる報告があります。
-翌朝一歩目の痛み推移が、負荷調整の判断軸になります。
+中高年の変性半月板断裂で「手術しかない」と不安を抱える方は多いです。
+実はロッキングがない変性断裂では、監視下運動療法と部分切除術で中長期の疼痛・機能に大差がないと複数のRCTで示されています。
+不安を整理し、荷重下の膝制御と段階的筋力強化を組み立てる視点が軸になります。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+- 対象画像ファイル名：x_card_night.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Calm locked-off step-by-step motion graphics animation: softly highlight each numbered card in order from left to right while subtle glowing cues flow across the connecting arrows, finishing with a gentle pulse on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Subtle locked-off motion graphics animation: gently pulse the left incorrect markers, smoothly animate the directional arrows flowing left to right to illuminate the right clinical panels in sequence, and finish with a soft light sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Smooth locked-off sequential motion graphics animation: gently illuminate each numbered stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Subtle locked-off editorial motion graphics animation: gently highlight the top banner, then softly illuminate the three cards one by one from left to right with subtle border glows, finishing with a smooth shimmer across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Subtle locked-off motion graphics animation: gently pulse the left incorrect markers, smoothly animate the directional arrows flowing left to right to illuminate the right clinical panels in sequence, and finish with a soft light sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
