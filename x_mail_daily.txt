@@ -1,58 +1,59 @@
-毎日19:45 JST 自動生成X投稿まとめ（2026-12-01 配信）
+毎日19:45 JST 自動生成X投稿まとめ（2026-12-02 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-01 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論
-図解レイアウト：layout_timeline（タイムライン・段階進行型）
+【夜用】（2026-12-02 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：BBS（Berg Balance Scale）とは？14項目の評価方法・採点基準と臨床で押さえたいポイント
+図解レイアウト：layout_grid（3段・構造整理型）
 図解配色：評価・臨床推論（スレートグレー×シアン）
-文字数チェック：本投稿 X換算 223/280（全角約 111.5 字）｜リプ欄1つ目 X換算 105/280
+文字数チェック：本投稿 X換算 220/280（全角約 110.0 字）｜リプ欄1つ目 X換算 104/280
 ============================================================
 【夜用・本投稿】
-採血データの「Hb低値」だけでリハの中止や負荷を機械的に決めていませんか？
-Hb単一値ではなく「急性か慢性か」「労作時症状とバイタル反応」「追加検査値」の統合が不可欠です。安全に負荷調整するための判断基準をリプ欄にまとめました👇
+BBS（Berg Balance Scale）を「合計何点か」だけで解釈していませんか？
+「45点カットオフ」の盲点や天井・床効果を押さえ、減点項目の質から原因仮説を立てる読み方に変えると介入が一気に明確になります。詳細はリプ欄にまとめました👇
 
 【夜用・リプ欄1つ目】
-Hb低値で一律中止にしないための経過・症状・バイタル統合チェック
-https://note.com/benita_pt/n/n5410547d1ede
+BBS全14項目の採点ポイントと「合計点だけで読まない」解釈の整理
+https://note.com/benita_pt/n/na93d0615726c
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-02 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-cervical-radiculopathy-wainner）
-トピック：頚椎神経根症におけるWainnerの4項目テストクラスター活用
+【翌朝用（リンクなし・臨床知見）】（2026-12-03 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-lumbar-radiculopathy-slr）
+トピック：腰椎椎間板ヘルニア評価におけるSLRとCrossed SLRの感度・特異度
 図解レイアウト：layout_flow（3ステップ・フロー型）
 図解配色：疼痛・神経系（ディープグリーン×イエロー）
-参考根拠：Wainner et al., Spine 2003 (Reliability and diagnostic accuracy of the clinical examination for cervical radiculopathy)
-文字数チェック：X換算 279/280（全角約 139.5 字）
+参考根拠：Devillé et al., Spine 2000; van der Windt et al., Cochrane Database Syst Rev 2010
+文字数チェック：X換算 277/280（全角約 138.5 字）
 ============================================================
-上肢のしびれ・放散痛に対し、Spurlingテスト単独で頚椎神経根症を判断していませんか？
-①ULTT-A陽性 ②患側回旋<60° ③牽引で軽減 ④Spurling陽性の「Wainner4項目」のうち3項目以上そろうと臨床推論の精度が大きく高まります。
-単発検査よりクラスターで統合すると臨床推論で迷いにくくなります。
+腰椎神経根症の評価で、SLRとCrossed SLRの役割を混同していませんか？
+SLRは感度が高くスクリーニング向きですが特異度は低め。
+一方、健側挙上で患側下肢痛が出るCrossed SLRは特異度が非常に高く陽性時の確度が高いです。
+単独所見で決めず筋力・感覚・反射と統合して読む視点が重要になります。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-02 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-degenerative-meniscus-fidelity）
-トピック：変性半月板断裂（ロッキングなし）における運動療法の位置づけ
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-03 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-hip-fai-movement-mod）
+トピック：股関節インピンジメント（FAI）の挟み込み回避と日常動作修正
 図解レイアウト：layout_matrix（対比型（× vs ◎））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Sihvonen et al., N Engl J Med 2013 / Ann Rheum Dis 2020 (FIDELITY trial); Kise et al., BMJ 2016
-文字数チェック：X換算 267/280（全角約 133.5 字）
+参考根拠：Griffin et al., Br J Sports Med 2016 (Warwick Agreement on femoroacetabular impingement syndrome)
+文字数チェック：X換算 274/280（全角約 137.0 字）
 ============================================================
-中高年の変性半月板断裂で「手術しかない」と不安を抱える方は多いです。
-実はロッキングがない変性断裂では、監視下運動療法と部分切除術で中長期の疼痛・機能に大差がないと複数のRCTで示されています。
-不安を整理し、荷重下の膝制御と段階的筋力強化を組み立てる視点が軸になります。
+鼠径部痛（FAI）に対し、「硬いから」と股関節の深屈曲・内旋ストレッチを繰り返していませんか？
+骨形態の挟み込みを煽り、かえって滑膜や関節唇の痛みを強めることがあります。
+FADIR肢位を避ける椅子高さやしゃがみ方（軽度外旋位）の修正と、股外旋・体幹制御の強化から組む流れが有効です。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Calm locked-off step-by-step motion graphics animation: softly highlight each numbered card in order from left to right while subtle glowing cues flow across the connecting arrows, finishing with a gentle pulse on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Gentle locked-off row-by-row motion graphics animation: subtly illuminate each row from top to bottom as soft light pulses glide left to right along the directional arrows, ending with a calm glow along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）

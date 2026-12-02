@@ -17,7 +17,9 @@
     "kb-achilles-insertional-vs-midportion",
     "kb-plantar-heel-windlass",
     "kb-cervical-radiculopathy-wainner",
-    "kb-degenerative-meniscus-fidelity"
+    "kb-degenerative-meniscus-fidelity",
+    "kb-lumbar-radiculopathy-slr",
+    "kb-hip-fai-movement-mod"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -29,7 +31,9 @@
     "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由",
     "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング",
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
-    "変性半月板断裂（ロッキングなし）における運動療法の位置づけ"
+    "変性半月板断裂（ロッキングなし）における運動療法の位置づけ",
+    "腰椎椎間板ヘルニア評価におけるSLRとCrossed SLRの感度・特異度",
+    "股関節インピンジメント（FAI）の挟み込み回避と日常動作修正"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -238,8 +242,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-03",
+      "slot": "next_morning",
+      "cycle": 1,
+      "source_id": "kb-lumbar-radiculopathy-slr",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "腰椎椎間板ヘルニア評価におけるSLRとCrossed SLRの感度・特異度",
+      "domain": "運動器・腰部",
+      "reference": "Devillé et al., Spine 2000; van der Windt et al., Cochrane Database Syst Rev 2010",
+      "layout_id": "layout_flow",
+      "palette_id": "pain_neuro",
+      "google_flow_recommend": "YES",
+      "post_preview": "腰椎神経根症の評価で、SLRとCrossed SLRの役割を混同していませんか？\nSLRは感度が高くスクリーニング向きですが特異度は低め。\n一方、健側挙上で患側下肢痛が出るCrossed SLRは特異度が非常に高く陽性時の確度が高いです。\n単独所見で決めず筋力・感覚・反射と統合して読む視点が重要になります。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-03",
+      "slot": "next_noon",
+      "cycle": 1,
+      "source_id": "kb-hip-fai-movement-mod",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "股関節インピンジメント（FAI）の挟み込み回避と日常動作修正",
+      "domain": "運動器・股関節",
+      "reference": "Griffin et al., Br J Sports Med 2016 (Warwick Agreement on femoroacetabular impingement syndrome)",
+      "layout_id": "layout_matrix",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "鼠径部痛（FAI）に対し、「硬いから」と股関節の深屈曲・内旋ストレッチを繰り返していませんか？\n骨形態の挟み込みを煽り、かえって滑膜や関節唇の痛みを強めることがあります。\nFADIR肢位を避ける椅子高さやしゃがみ方（軽度外旋位）の修正と、股外旋・体幹制御の強化から組む流れが有効です。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-12-01T21:54:34+09:00"
+  "last_updated_jst": "2026-12-02T21:47:43+09:00"
 }
