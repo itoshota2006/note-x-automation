@@ -1931,6 +1931,13 @@ def select_candidate_with_rotation(
             if refusals:
                 print(f"[noon][filter] Skipped refusal post '{cand.source_id}': {refusals}")
                 continue
+        elif cand.origin != "nlm":
+            has_llm_key = bool(
+                os.environ.get("GEMINI_API_KEY", "").strip()
+                or os.environ.get("OPENAI_API_KEY", "").strip()
+            )
+            if not has_llm_key:
+                continue
 
         # 4. Overlap check against past_articles.md & note-themes.txt
         overlaps, reason = is_overlapping_with_existing_notes(cand, existing_ctx)
