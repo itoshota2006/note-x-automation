@@ -4,8 +4,8 @@
   "cycle": 1,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_timeline",
-    "layout_flow"
+    "layout_flow",
+    "layout_matrix"
   ],
   "used_source_ids": [
     "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
@@ -19,9 +19,7 @@
     "kb-cervical-radiculopathy-wainner",
     "kb-degenerative-meniscus-fidelity",
     "kb-lumbar-radiculopathy-slr",
-    "kb-hip-fai-movement-mod",
-    "kb-drf-forearm-crps",
-    "kb-hamstring-strain-askling"
+    "kb-hip-fai-movement-mod"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -35,9 +33,7 @@
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
     "変性半月板断裂（ロッキングなし）における運動療法の位置づけ",
     "腰椎椎間板ヘルニア評価におけるSLRとCrossed SLRの感度・特異度",
-    "股関節インピンジメント（FAI）の挟み込み回避と日常動作修正",
-    "橈骨遠位端骨折術後の前腕回外・手指屈曲とCRPS早期評価",
-    "ハムストリングス肉離れのAskling H-testと再発予防"
+    "股関節インピンジメント（FAI）の挟み込み回避と日常動作修正"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -286,48 +282,8 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
-    },
-    {
-      "date": "2026-12-05",
-      "slot": "next_morning",
-      "cycle": 1,
-      "source_id": "kb-drf-forearm-crps",
-      "source_origin": "knowledge_base",
-      "generation_method": "knowledge_base_curated",
-      "notebook_id": null,
-      "topic": "橈骨遠位端骨折術後の前腕回外・手指屈曲とCRPS早期評価",
-      "domain": "運動器・手関節",
-      "reference": "Quadlbauer et al., Arch Orthop Trauma Surg 2017; Harden et al., Pain Med 2010 (Budapest criteria)",
-      "layout_id": "layout_timeline",
-      "palette_id": "musculoskeletal",
-      "google_flow_recommend": "NO",
-      "post_preview": "橈骨遠位端骨折術後、手関節の背屈角度ばかり追っていませんか？\n洗顔や茶碗保持など日常動作の満足度に直結するのは「前腕回外」と「手指の浮腫管理・完全屈曲」です。\nあわせて皮膚温・色調差や過敏痛などCRPS初期徴候を毎回チェックし、異変時は早期に医師へ共有する流れが安全管理の軸になります。",
-      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
-      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
-      "email_sent": true,
-      "delivery_mode": "sent_via_smtp_ssl"
-    },
-    {
-      "date": "2026-12-05",
-      "slot": "next_noon",
-      "cycle": 1,
-      "source_id": "kb-hamstring-strain-askling",
-      "source_origin": "knowledge_base",
-      "generation_method": "knowledge_base_curated",
-      "notebook_id": null,
-      "topic": "ハムストリングス肉離れのAskling H-testと再発予防",
-      "domain": "運動器・大腿",
-      "reference": "Askling et al., Br J Sports Med 2010; van Dyk et al., Br J Sports Med 2019",
-      "layout_id": "layout_flow",
-      "palette_id": "musculoskeletal",
-      "google_flow_recommend": "YES",
-      "post_preview": "ハムストリングス肉離れで静的ストレッチ痛や圧痛が消えても、すぐ全力走に戻すのは危険です。\n背臥位で膝伸展のまま素早く脚を振り上げる「Askling H-test」で不安感が残る間は再発リスクが高め。\n段階的な遠心性負荷（ノルディック等）とセットで復帰準備を見極めることが判断の軸になります。",
-      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
-      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
-      "email_sent": true,
-      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-12-04T06:00:30+09:00"
+  "last_updated_jst": "2026-12-02T21:47:43+09:00"
 }
