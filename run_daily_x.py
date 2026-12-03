@@ -88,7 +88,7 @@ ARTICLES = [
             ("POINT 2", "基本動作を分解して評価", "起き上がり・端座位・立位・移乗に分解。基本動作自立までは<strong>CAS</strong>、独歩可能になれば<strong>TUG・歩行速度</strong>へ。"),
             ("POINT 3", "制限因子と前後反応の確認", "筋力だけでなく<strong>疼痛・起立性低血圧・疲労・せん妄</strong>を確認し、反応を見て負荷を調整。"),
         ],
-        "footer_sub": "NICE CG124・Jia et al. 2021・JOSPT CPG 2021の解説掲載（@benita_pt）",
+        "footer_sub": "NICE CG124・Jia et al. 2021・JOSPT CPG 2021の解説掲載（@pt110pt）",
     },
     {
         "key": "n1a173ea83924",
@@ -126,7 +126,7 @@ ARTICLES = [
             ("STEP 4", "複数仮説の立案", "栄養不足・炎症・廃用・疼痛など複数要因を整理し多職種連携。"),
             ("STEP 5", "介入後の再評価", "検査値と動作改善のタイムラグを考慮し生活機能で再評価。"),
         ],
-        "footer_sub": "GLIM基準の具体項目・仮想症例・チェックリスト掲載（@benita_pt）",
+        "footer_sub": "GLIM基準の具体項目・仮想症例・チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n9868e711433d",
@@ -164,7 +164,7 @@ ARTICLES = [
             ("PATTERN 4", "足部の動揺が顕著", "背屈ROM・アライメント・足底感覚・足趾把持反応を評価。"),
             ("PATTERN 5", "片脚は良好で歩行不安定", "静的と動的バランスの乖離。<strong>TUG・方向転換・歩行速度</strong>へ。"),
         ],
-        "footer_sub": "測定条件の記録テンプレート・追加評価の組み合わせ表・チェックリスト掲載（@benita_pt）",
+        "footer_sub": "測定条件の記録テンプレート・追加評価の組み合わせ表・チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n5410547d1ede",
@@ -200,21 +200,44 @@ ARTICLES = [
             ("STEP 2", "安静・起立時の反応", "バイタルと自覚症状（めまい・動悸・倦怠感）を体位変換ごとに確認。"),
             ("STEP 3", "分割負荷とペーシング", "連続負荷を避け、<strong>休憩を挟んだ短時間・低〜中等度運動</strong>で反応を見る。"),
         ],
-        "footer_sub": "臨床判断フロー・追加データの見方・チェックリスト掲載（@benita_pt）",
+        "footer_sub": "臨床判断フロー・追加データの見方・チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "na93d0615726c",
-        "title": "BBS（Berg Balance Scale）とは？14項目の評価方法・採点基準と臨床で押さえたいポイント",
+        "title": "BBS（Berg Balance Scale）完全実践ガイド｜姿勢別の効率的な実施順・採点グレーゾーン・MDC/MICと減点パターンの解釈",
         "url": "https://note.com/benita_pt/n/na93d0615726c",
         "post": (
-            "BBS（Berg Balance Scale）を「合計何点か」だけで解釈していませんか？\n"
-            "「45点カットオフ」の盲点や天井・床効果を押さえ、減点項目の質から原因仮説を立てる読み方に変えると介入が一気に明確になります。詳細はリプ欄にまとめました👇"
+            "「BBS 46点だから転倒リスク低め」と判断してヒヤッとした経験、ありませんか？\n"
+            "合計点だけ見ていると天井効果や歩行中の動的バランスを見落とします。静的保持か重心移動か、減点項目の内訳で切り分ける視点が軸になります。\n"
+            "詳細な評価手順と臨床での使い分けはリプ欄にまとめました👇"
         ),
         "reply": (
-            "BBS全14項目の採点ポイントと「合計点だけで読まない」解釈の整理\n"
+            "▼明日の評価からすぐ使える「減点パターン別の原因仮説」と全14項目の採点基準はこちら（無料公開中）\n"
             "https://note.com/benita_pt/n/na93d0615726c"
         ),
         "badge": "バランス評価の基礎と限界｜理学療法士の整理カード",
+        "x_card": {
+            "conclusion_title": "BBSは「合計点＋減点内訳」で読む",
+            "relation_type": "flow",
+            "elements": [
+                {
+                    "symbol": "①",
+                    "focus": "45点カットオフの盲点",
+                    "interpretation": "天井効果と動的バランス未評価に注意",
+                },
+                {
+                    "symbol": "②",
+                    "focus": "減点パターンの切り分け",
+                    "interpretation": "静的保持か重心移動・狭小面かを特定",
+                },
+                {
+                    "symbol": "③",
+                    "focus": "他尺度との補完選択",
+                    "interpretation": "歩行・反応制御はTUG等で補完",
+                },
+            ],
+            "takeaway": "合計点だけで安心せず減点項目の内訳で介入軸を決める",
+        },
         "header_title": "BBS（Berg Balance Scale）<span>14項目の評価と解釈の鉄則</span>",
         "header_sub": "臨床で押さえておきたい鉄則",
         "header_msg": "「合計点（56点満点）＋ 減点項目の内訳」で読む",
@@ -236,18 +259,19 @@ ARTICLES = [
             ("ITEM 11-12", "360度回転・踏み台足載せ", "連続的な<strong>重心移動・方向転換時のステップ制御と単脚支持移行</strong>を確認。"),
             ("ITEM 13-14", "タンデム立位・片脚立位", "支持基底面が狭い条件での<strong>側方安定性と足部・骨盤制御</strong>を確認。"),
         ],
-        "footer_sub": "全14項目の採点基準表・信頼性と妥当性・他尺度との比較表掲載（@benita_pt）",
+        "footer_sub": "全14項目の採点基準表・信頼性と妥当性・他尺度との比較表掲載（@pt110pt）",
     },
     {
         "key": "nd63402d2c47d",
-        "title": "【BBS臨床実践編】低得点の原因をどう考える？7項目から導く臨床推論と具体的な治療アプローチ",
+        "title": "【BBS臨床実践編】減点7項目から原因を絞り込む臨床推論｜動作分析・ベッドサイド鑑別・原因別アプローチの組み立て方",
         "url": "https://note.com/benita_pt/n/nd63402d2c47d",
         "post": (
-            "BBSで点数が低い項目を、そのまま反復練習するだけになっていませんか？\n"
-            "減点されやすい後半7項目ごとに「なぜ崩れるのか」の機能仮説と追加評価・治療の選び方を整理すると、狙った介入が組めます。手順はリプ欄にまとめました👇"
+            "BBSが50点台なのに歩行が不安定な患者さん、減点項目を見ると「ある共通点」が浮かびます。\n"
+            "同じ減点でも踵の浮き・骨盤後退など崩れ方で原因は真逆。課題の反復前に追加評価で主因を絞るのが鍵です。\n"
+            "詳細な評価手順と臨床での使い分けはリプ欄にまとめました👇"
         ),
         "reply": (
-            "BBS後半7項目の減点原因別：追加評価と治療アプローチの組み立て方\n"
+            "▼明日の介入設計にすぐ使える「後半7項目の減点原因別マトリクス」と追加評価・治療の選び方はこちら（有料記事）\n"
             "https://note.com/benita_pt/n/nd63402d2c47d"
         ),
         "badge": "BBS臨床実践編｜減点項目から導く臨床推論カード",
@@ -272,7 +296,7 @@ ARTICLES = [
             ("STEP 2", "追加評価による絞り込み", "ROM・MMT・感覚検査およびTUG/FRT/Mini-BESTestで主因を特定。"),
             ("STEP 3", "難易度調整と4視点の再評価", "課題難易度を段階調整し、<strong>点数・動作の質・条件・ADL変化</strong>の4視点で再評価。"),
         ],
-        "footer_sub": "主要7項目の機能仮説マトリクス・仮想3症例・実践チェックリスト掲載（@benita_pt）",
+        "footer_sub": "主要7項目の機能仮説マトリクス・仮想3症例・実践チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "nc0c1f372623b",
@@ -308,7 +332,7 @@ ARTICLES = [
             ("STEP 2", "画像3種の役割別チェック", "X線（形態）、MRI（新鮮度・活動性）、CT（後壁損傷・不安定性）を整理。"),
             ("STEP 3", "身体所見との一致度検証", "疼痛高位・寝返り/起立時痛・神経症状を照合し、安全な動作評価範囲を決定。"),
         ],
-        "footer_sub": "画像と身体所見の統合整理表・臨床チェックポイント掲載（@benita_pt）",
+        "footer_sub": "画像と身体所見の統合整理表・臨床チェックポイント掲載（@pt110pt）",
     },
     {
         "key": "nca0f8968a0a9",
@@ -344,7 +368,7 @@ ARTICLES = [
             ("STEP 2", "4パターン別の介入選択", "疼痛回避の起居動作練習、段階的な背筋持久力強化、活動量・バランス練習を選択。"),
             ("STEP 3", "翌日反応を含む再評価", "疼痛推移・基本動作自立度・歩行距離・姿勢変化から負荷量を微調整。"),
         ],
-        "footer_sub": "保存/術後の確認項目表・4パターン別アプローチ・症例推論とチェックリスト掲載（@benita_pt）",
+        "footer_sub": "保存/術後の確認項目表・4パターン別アプローチ・症例推論とチェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n56af6f20b16d",
@@ -380,7 +404,7 @@ ARTICLES = [
             ("STEP 2", "AROM/PROMと局所所見の統合", "疼痛部位、腫脹、熱感、防御性収縮の有無とAROM/PROM差を比較。"),
             ("STEP 3", "基本動作・歩行との照合", "端座位・起立・歩行での骨盤代償とROM測定値が一致するか検証。"),
         ],
-        "footer_sub": "Garden分類と術式整理・AROM/PROM比較表・臨床チェックリスト掲載（@benita_pt）",
+        "footer_sub": "Garden分類と術式整理・AROM/PROM比較表・臨床チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n2c76e4749845",
@@ -416,7 +440,7 @@ ARTICLES = [
             ("STEP 2", "現在の移動段階に合う尺度選択", "介助要否に応じてCASからTUG・歩行速度へ段階的に評価を移行。"),
             ("STEP 3", "測定条件の固定とMDC解釈", "歩行補助具・履物・指示速度を記録し、MDCと動作の質から効果判定。"),
         ],
-        "footer_sub": "NICE/AAOS/JOSPTガイドライン整理・CAS採点表・文献一覧掲載（@benita_pt）",
+        "footer_sub": "NICE/AAOS/JOSPTガイドライン整理・CAS採点表・文献一覧掲載（@pt110pt）",
     },
     {
         "key": "nce441e061c12",
@@ -452,7 +476,7 @@ ARTICLES = [
             ("STEP 2", "肢位別ROM・筋力・片脚課題で検証", "屈曲位/伸展位の回旋ROM、外旋・外転筋力、片脚支持課題で原因仮説を検証。"),
             ("STEP 3", "4パターン別の治療と歩行再評価", "筋出力・可動域・運動制御から介入を選択し、歩行時の回旋と歩幅を再評価。"),
         ],
-        "footer_sub": "歩行周期の回旋動態・4パターン別推論図・治療選択マトリクス掲載（@benita_pt）",
+        "footer_sub": "歩行周期の回旋動態・4パターン別推論図・治療選択マトリクス掲載（@pt110pt）",
     },
     {
         "key": "nb9577b1fc277",
@@ -488,7 +512,7 @@ ARTICLES = [
             ("PHASE 2", "回復期（ROM拡大と支持性向上）", "自動/他動ROM差やExtension lagを評価し、屈曲・伸展ROMとCKC課題へ段階移行。"),
             ("PHASE 3", "生活期（実用歩行とADL獲得）", "歩容（立脚期膝伸展・遊脚期クリアランス）・階段昇降・持久力を再評価し退院支援。"),
         ],
-        "footer_sub": "術後時期別の確認ポイント表・5大評価の整理・負荷調整ガイド掲載（@benita_pt）",
+        "footer_sub": "術後時期別の確認ポイント表・5大評価の整理・負荷調整ガイド掲載（@pt110pt）",
     },
     {
         "key": "nf37a082323b3",
@@ -524,7 +548,7 @@ ARTICLES = [
             ("STEP 2", "ターゲット別の治療手技選択", "モビライゼーション、ヒールスライド、踵支持伸展、Quad setting/NMES、OKC/CKCを選択。"),
             ("STEP 3", "起立・歩行への統合と再評価", "対称的起立・立脚期膝制御・バランス練習へつなぎ、動作の質と翌日反応で再評価。"),
         ],
-        "footer_sub": "屈曲/伸展制限の仮説表・OKC/CKC使い分け・4つの症例検討掲載（@benita_pt）",
+        "footer_sub": "屈曲/伸展制限の仮説表・OKC/CKC使い分け・4つの症例検討掲載（@pt110pt）",
     },
     {
         "key": "n409a2c44fbc8",
@@ -560,7 +584,7 @@ ARTICLES = [
             ("STEP 2", "動作観察とOARSIテスト・PROM", "起立・歩行（スラスト等）・階段動作の観察と、30CST/TUGおよびWOMAC/KOOSを記録。"),
             ("STEP 3", "運動療法の選択と再評価", "疼痛を増悪させない負荷で運動を開始し、数値と生活上の困り感の変化を再評価。"),
         ],
-        "footer_sub": "KL分類・OARSI推奨テスト一覧・WOMAC/KOOS比較・チェックリスト掲載（@benita_pt）",
+        "footer_sub": "KL分類・OARSI推奨テスト一覧・WOMAC/KOOS比較・チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "nb4c8e0930085",
@@ -596,7 +620,7 @@ ARTICLES = [
             ("STEP 2", "優先順位に基づく運動選択", "なぜその運動が必要かを明確にし、疼痛に応じた肢位（非荷重→部分荷重→CKC）を選択。"),
             ("STEP 3", "翌日反応と動作の質による再評価", "翌日までの疼痛/腫脹推移と動作変化から「負荷を増やす・維持・減らす」を判断。"),
         ],
-        "footer_sub": "問題点と介入方向性の整理表・負荷増減基準・仮想症例推論掲載（@benita_pt）",
+        "footer_sub": "問題点と介入方向性の整理表・負荷増減基準・仮想症例推論掲載（@pt110pt）",
     },
     {
         "key": "nea41e4ec71d3",
@@ -632,7 +656,7 @@ ARTICLES = [
             ("STEP 2", "4パターン別の原因仮説立案", "股関節屈曲ROM、足関節背屈ROM、下肢伸展筋力、疼痛回避のどれが主因か仮説を立てる。"),
             ("STEP 3", "関節機能評価と5xSTS/30CSTで検証", "仮説に対応するROM/MMTと反復起立テストを組み合わせ、治療ターゲットを決定。"),
         ],
-        "footer_sub": "起立動作の相分け表・前傾と前方移動の比較図・4パターン仮説一覧掲載（@benita_pt）",
+        "footer_sub": "起立動作の相分け表・前傾と前方移動の比較図・4パターン仮説一覧掲載（@pt110pt）",
     },
     {
         "key": "n197f06a537c9",
@@ -668,7 +692,7 @@ ARTICLES = [
             ("STEP 2", "機能アプローチ＋環境調整STS", "ROM/筋出力への局所介入と、座面高・足位置を調整した課題指向型STSを組み合わせる。"),
             ("STEP 3", "動作の質と定量テストでの再評価", "代償動作（骨盤偏位・反動）の減少、最小起立可能座面高、5xSTS/30CSTで再評価。"),
         ],
-        "footer_sub": "治療選択マトリクス・5つの仮想症例推論・実践チェックリスト掲載（@benita_pt）",
+        "footer_sub": "治療選択マトリクス・5つの仮想症例推論・実践チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n36d525b76c75",
@@ -704,7 +728,7 @@ ARTICLES = [
             ("STEP 2", "栄養状態に見合った運動処方", "エネルギー充足度と炎症に応じて、機能維持・動作練習と筋力増強の比重を調整。"),
             ("STEP 3", "体重・疲労・身体機能の複合再評価", "筋力・歩行速度だけでなく、<strong>体重減少が進行していないか・翌日疲労がないか</strong>を再評価。"),
         ],
-        "footer_sub": "低栄養/サルコペニア/フレイル比較表・負荷調整チェックリスト掲載（@benita_pt）",
+        "footer_sub": "低栄養/サルコペニア/フレイル比較表・負荷調整チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "ndf9668ff07c2",
@@ -740,7 +764,7 @@ ARTICLES = [
             ("STEP 2", "パターン別の運動選択と負荷調整", "筋力・起立練習（症例A）、重心移動・方向転換（症例B）、疼痛・安心感確保（症例C）。"),
             ("STEP 3", "4ステップ再評価による方針修正", "補助具条件を揃え、数値（TUG/10m歩行/CAS）と動作の質（患側荷重・歩幅）を再評価。"),
         ],
-        "footer_sub": "3つの仮想症例・再評価4ステップ・臨床推論シート＆チェックリスト掲載（@benita_pt）",
+        "footer_sub": "3つの仮想症例・再評価4ステップ・臨床推論シート＆チェックリスト掲載（@pt110pt）",
     },
     {
         "key": "n3b63663ba585",
@@ -776,7 +800,7 @@ ARTICLES = [
             ("PILLAR 2", "CAS・TUG・歩行速度の使い分け", "患者の移動自立度に合わせて評価尺度を選択し、経時的な回復を客観化する。"),
             ("PILLAR 3", "根拠が残るカルテ記載と再評価", "介入内容だけでなく「制限因子の仮説・反応・次回への修正点」を言語化して記録。"),
         ],
-        "footer_sub": "術後早期のSTEP 1〜4確認表・症例検討・カルテ記録例・チェックリスト掲載（@benita_pt）",
+        "footer_sub": "術後早期のSTEP 1〜4確認表・症例検討・カルテ記録例・チェックリスト掲載（@pt110pt）",
     },
 ]
 
@@ -1265,10 +1289,25 @@ BANNED_NIGHT_TEMPLATE_PHRASES = (
     "続きはこちら👇",
 )
 
+BANNED_NIGHT_HOOK_PATTERNS = (
+    re.compile(r"だけで解釈していませんか"),
+    re.compile(r"だけで(?:決めて|終わらせて|判断して)いませんか"),
+    re.compile(r"について解説(?:します|しました)"),
+    re.compile(r"を解説(?:します|しました)"),
+    re.compile(r"とは[？?]"),
+)
+
 _URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
 
 
-def _validate_night_two_part_post(main_post: str, reply_post: str, expected_url: str) -> list[str]:
+def _validate_night_two_part_post(
+    main_post: str,
+    reply_post: str,
+    expected_url: str,
+    *,
+    article_title: str = "",
+    expected_status: str = "",
+) -> list[str]:
     errs: list[str] = []
     if not main_post.strip():
         errs.append("本投稿が空です")
@@ -1279,13 +1318,30 @@ def _validate_night_two_part_post(main_post: str, reply_post: str, expected_url:
     for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
         if banned in main_post or banned in reply_post:
             errs.append(f"禁止定型文を検出: {banned}")
+    main_lines = [ln.strip() for ln in main_post.splitlines() if ln.strip()]
+    if main_lines:
+        first_line = main_lines[0]
+        for pat in BANNED_NIGHT_HOOK_PATTERNS:
+            if pat.search(first_line):
+                errs.append(f"1行目に禁止フックパターンを検出: {pat.pattern}")
     if "リプ" not in main_post and "返信" not in main_post:
         errs.append("本投稿にリプ欄への誘導がありません")
     if expected_url not in reply_post:
         errs.append("リプ欄1つ目に記事URLが含まれていません")
     reply_lines = [ln.strip() for ln in reply_post.splitlines() if ln.strip()]
     if len(reply_lines) < 2 or reply_lines[0] == expected_url:
-        errs.append("リプ欄1つ目に核心フック1行が不足しています")
+        errs.append("リプ欄1つ目にベネフィット文言が不足しています")
+    else:
+        reply_hook_line = reply_lines[0]
+        norm_title = re.sub(r"[\s｜|「」『』【】]+", "", article_title or "")
+        norm_hook = re.sub(r"[\s｜|「」『』【】▼]+", "", reply_hook_line)
+        if norm_title and (norm_title == norm_hook or norm_title in norm_hook):
+            errs.append("リプ欄1つ目が記事タイトルのコピペになっています")
+        if expected_status:
+            if expected_status not in reply_hook_line:
+                errs.append(f"リプ欄1つ目にステータス表記『{expected_status}』がありません")
+        elif "無料公開中" not in reply_hook_line and "有料記事" not in reply_hook_line:
+            errs.append("リプ欄1つ目に『無料公開中』または『有料記事』の表記がありません")
     if x_weighted_length(reply_post) > 280:
         errs.append(f"リプ欄1つ目が280ウェイト超過({x_weighted_length(reply_post)})")
     return errs
@@ -1307,15 +1363,19 @@ def _extract_json_dict(raw: str) -> dict | None:
         return None
 
 
-def generate_night_post_and_reply(art: dict) -> tuple[str, str]:
+def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[str, str]:
     """
-    Generate original 2-part Night X post (no URL in main post + core hook & URL in 1st reply).
+    Generate original 2-part Night X post (no URL in main post + benefit/status & URL in 1st reply).
     Uses LLM API when available to tailor the reader benefit to the article content;
     falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate).
     """
     url = str(art["url"]).strip()
+    status_label = "有料記事" if is_paid else "無料公開中"
     fallback_main = str(art.get("post") or "").strip()
-    fallback_reply = str(art.get("reply") or f"{art.get('header_msg', art['title'])}\n{url}").strip()
+    fallback_reply = str(
+        art.get("reply")
+        or f"▼明日の臨床でそのまま使える評価と介入の整理はこちら（{status_label}）\n{url}"
+    ).strip()
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -1332,18 +1392,21 @@ def generate_night_post_and_reply(art: dict) -> tuple[str, str]:
         "対象note記事のX夜用告知を、インプレッション低下を防ぐ2パーツ形式（本投稿＋リプ欄1つ目）でJSON出力してください。\n"
         "【厳守ルール】\n"
         "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』など）は絶対禁止。\n"
-        "2. 対象記事の内容に合わせて『この記事を読むと現場で何がどう解決するのか（読むメリット）』を毎回オリジナルで書くこと。\n"
-        "3. `main_post`（夜用・本投稿）:\n"
+        "2. `main_post`（夜用・本投稿／親ポスト）:\n"
         "   - URL・note.comは絶対に含めない。\n"
-        "   - 必ず全角105〜130字以内（X換算260以下、最大280厳守）。\n"
-        "   - 2〜3行で読みやすく構成し、末尾は『〜はリプ欄にまとめました👇』『〜はリプ欄へ👇』等で自然に繋ぐ。\n"
+        "   - 1行目（フック）の禁止パターン：『〇〇を「〜」だけで解釈していませんか？』『〇〇について解説します』といった教科書的・総論的な問いかけは絶対禁止。\n"
+        "   - 1行目（フック）の必須パターン：臨床現場での『違和感』『ヒヤリハット』『判断に迷う瞬間』から入ること（例：『「BBS 46点だから転倒リスク低め」と判断してヒヤッとした経験、ありませんか？』）。\n"
+        "   - 本文構成：結論や現場での具体的な切り分けポイントを2〜3行で簡潔に提示し、最後に『詳細な評価手順と臨床での使い分けはリプ欄にまとめました👇』と繋げる。\n"
+        "   - 文字数：全120〜140文字程度に凝縮（X換算280ウェイト以内厳守）。\n"
         "   - 『若手』『新人』『初心者』など経験年数限定の語や、指示口調（〜してください／〜しましょう／〜すべきです）は使わない。\n"
-        "4. `reply_hook`（夜用・リプ欄1つ目のフック1行）:\n"
-        "   - 記事の核心に触れる短い1行（全角20〜42字程度、URLは含めない。コード側で改行＋URLを付与する）。\n"
-        "5. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
+        "3. `reply_hook`（夜用・リプ欄1つ目の文言／URLは含めない。コード側で改行＋URLを付与する）:\n"
+        "   - 禁止パターン：記事タイトルをそのままコピー＆ペーストすること。\n"
+        f"   - 必須パターン：記事を読むことで『明日の臨床で何ができるようになるか（ベネフィット）』とステータス『（{status_label}）』を必ず明記すること（例：『▼明日の評価からすぐ使える「減点パターン別の原因仮説」と全14項目の採点基準はこちら（{status_label}）』）。\n"
+        "4. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
     )
     user_prompt = (
         f"記事タイトル: {art.get('title', '')}\n"
+        f"記事ステータス: {status_label}\n"
         f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
         f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_point', ''))}\n"
         f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_point', ''))}\n"
@@ -1412,7 +1475,13 @@ def generate_night_post_and_reply(art: dict) -> tuple[str, str]:
     reply_hook = _URL_IN_TEXT_RE.sub("", reply_hook).strip()
     reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
 
-    errs = _validate_night_two_part_post(main_post, reply_post, url)
+    errs = _validate_night_two_part_post(
+        main_post,
+        reply_post,
+        url,
+        article_title=str(art.get("title") or ""),
+        expected_status=status_label,
+    )
     if errs:
         print(f"[night][llm] Generated post failed validation ({errs}), using curated original post.")
         return fallback_main, fallback_reply
@@ -1601,7 +1670,8 @@ def main() -> None:
 
     # 1. Generate Evening note-intro 2-part post (main post without URL + 1st reply with URL) + 16:9 card (1 post/day)
     paid_keys = load_paid_article_keys(BASE_DIR)
-    night_main_post, night_reply_post = generate_night_post_and_reply(night_art)
+    night_is_paid = is_article_paid_or_funnel(night_art, paid_keys)
+    night_main_post, night_reply_post = generate_night_post_and_reply(night_art, is_paid=night_is_paid)
     night_post_path.write_text(
         f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
         encoding="utf-8",

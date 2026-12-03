@@ -33,6 +33,7 @@ from typing import Any
 
 CARD_WIDTH = 1200
 CARD_HEIGHT = 675
+DEFAULT_X_HANDLE = "@pt110pt"
 
 MAX_TITLE_CHARS = 28
 MAX_FOCUS_CHARS = 20
@@ -71,6 +72,9 @@ PALETTES: dict[str, dict[str, str]] = {
         "accent_dark": "#9A3412",
         "accent_soft": "#FFF3EB",
         "accent_text_on_dark": "#FDBA74",
+        "badge_bg": "#FFF3EB",
+        "badge_text": "#7C2D12",
+        "badge_border": "#FB923C",
         "neg_bg": "#FEF2F2",
         "neg_border": "#EF4444",
         "neg_text": "#991B1B",
@@ -94,6 +98,9 @@ PALETTES: dict[str, dict[str, str]] = {
         "accent_dark": "#854D0E",
         "accent_soft": "#FEF9C3",
         "accent_text_on_dark": "#FDE047",
+        "badge_bg": "#FEF9C3",
+        "badge_text": "#422006",
+        "badge_border": "#FACC15",
         "neg_bg": "#FEF2F2",
         "neg_border": "#DC2626",
         "neg_text": "#991B1B",
@@ -117,6 +124,9 @@ PALETTES: dict[str, dict[str, str]] = {
         "accent_dark": "#155E75",
         "accent_soft": "#E0F7FA",
         "accent_text_on_dark": "#67E8F9",
+        "badge_bg": "#E0F2FE",
+        "badge_text": "#0C4A6E",
+        "badge_border": "#38BDF8",
         "neg_bg": "#FEF2F2",
         "neg_border": "#DC2626",
         "neg_text": "#991B1B",
@@ -193,7 +203,7 @@ class XCardSpec:
     takeaway: str                        # Layer 3: <= 30 chars, 1 sentence
     relation_type: str = "flow"          # "flow" | "contrast"
     mode: str = "note_intro"             # "note_intro" | "noon_pearl"
-    footer_right: str = "@benita_pt"
+    footer_right: str = DEFAULT_X_HANDLE
     layout_id: str = "layout_flow"
     palette_id: str = "eval_reasoning"
     extra_meta: dict[str, Any] = field(default_factory=dict)
@@ -677,7 +687,7 @@ def build_x_card_spec_from_structured(
     *,
     badge: str = "臨床の視点",
     mode: str = "note_intro",
-    footer_right: str = "@benita_pt",
+    footer_right: str = DEFAULT_X_HANDLE,
     layout_id: str | None = None,
     palette_id: str | None = None,
     avoid_layouts: list[str] | None = None,
@@ -865,7 +875,7 @@ def build_x_card_spec_from_article(
         takeaway=takeaway,
         relation_type=pref_rel,
         mode="note_intro",
-        footer_right="@benita_pt",
+        footer_right=DEFAULT_X_HANDLE,
         layout_id=layout_id,
         palette_id=palette_id,
         extra_meta={"article_key": art.get("key", ""), "source": "fallback"},
@@ -918,7 +928,7 @@ def build_x_card_spec_from_noon(
                 llm_data,
                 badge=clean_badge,
                 mode="noon_pearl",
-                footer_right="@benita_pt",
+                footer_right=DEFAULT_X_HANDLE,
                 layout_id=forced_layout or layout_id,
                 palette_id=palette_id,
                 avoid_layouts=avoid_layouts,
@@ -973,7 +983,7 @@ def build_x_card_spec_from_noon(
         takeaway=takeaway or "測定条件を揃えて反応を再評価する",
         relation_type=pref_rel,
         mode="noon_pearl",
-        footer_right="@benita_pt",
+        footer_right=DEFAULT_X_HANDLE,
         layout_id=layout_id,
         palette_id=palette_id,
         extra_meta={"source": "fallback"},
@@ -1216,17 +1226,20 @@ def build_x_card_html(spec: XCardSpec) -> str:
   }}
   .hdr-badge {{
     display: inline-block;
-    background: {p["accent"]};
-    color: #FFFFFF;
-    font-size: 22px;
-    font-weight: 800;
-    padding: 3px 16px;
+    background: {p["badge_bg"]};
+    color: {p["badge_text"]};
+    border: 2px solid {p["badge_border"]};
+    font-size: 25px;
+    font-weight: 900;
+    padding: 5px 20px;
     border-radius: 999px;
-    line-height: 1.25;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
   }}
   .hdr-handle {{
-    font-size: 22px;
-    font-weight: 700;
+    font-size: 23px;
+    font-weight: 800;
     color: {p["accent_text_on_dark"]};
     line-height: 1.25;
   }}
