@@ -206,7 +206,9 @@ def call_llm_json(
         if not candidates:
             raise RuntimeError(f"Gemini returned no candidates: {resp}")
         parts = candidates[0].get("content", {}).get("parts", [])
-        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+        text = "".join(
+            p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+        )
         if not text.strip():
             raise RuntimeError(f"Gemini returned empty text: {resp}")
         return _extract_json_object(text)
@@ -454,7 +456,7 @@ def plan_search_queries(theme: str) -> dict[str, Any]:
 - PubMed検索で0件にならないよう、AND条件を詰め込みすぎず主要なMeSH/英語キーワードを2〜4語程度に絞ること。
 - 必ず英語で作成すること。
 """
-    return call_llm_json(system_prompt, user_prompt, temperature=0.1, max_output_tokens=1024)
+    return call_llm_json(system_prompt, user_prompt, temperature=0.1, max_output_tokens=4096)
 
 
 def search_primary_literature(theme: str) -> tuple[str, list[str], list[dict[str, Any]]]:

@@ -16,6 +16,11 @@ on:
         required: false
         default: false
         type: boolean
+      force_send:
+        description: '同日配信済みガードをバイパスして強制送信（手動テスト時のみ使用）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -55,6 +60,7 @@ jobs:
           NLM_NOTEBOOK_ID: ${{ vars.NLM_NOTEBOOK_ID || '' }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_SKIP_NLM: ${{ inputs.skip_nlm }}
+          INPUT_FORCE_SEND: ${{ inputs.force_send }}
         run: |
           ARGS=()
           if [ "${INPUT_DRY_RUN}" = "true" ]; then
@@ -62,6 +68,9 @@ jobs:
           fi
           if [ "${INPUT_SKIP_NLM}" = "true" ]; then
             ARGS+=(--skip-nlm)
+          fi
+          if [ "${INPUT_FORCE_SEND}" = "true" ]; then
+            ARGS+=(--force)
           fi
           python3 run_daily_x.py "${ARGS[@]}"
 

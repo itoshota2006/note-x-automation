@@ -43,6 +43,11 @@ from x_card_renderer import (
     generate_x_card_files,
     get_recent_layout_ids,
 )
+from theme_cooldown import (
+    DEFAULT_COOLDOWN_DAYS,
+    collect_recent_theme_tags,
+    extract_theme_tags,
+)
 
 JST = timezone(timedelta(hours=9))
 UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -570,13 +575,15 @@ NOON_THEME_KEYWORDS = (
 SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
     "next_morning": (
         "【朝用ポストのテーマ方針】\n"
-        "- 通勤中の理学療法士・学生が『今日の臨床で意識してみよう』と思える内容にすること。\n"
-        "- 評価の落とし穴・よくある勘違いの修正・今日すぐ試せる実践的な1アクションを明確に提示すること。"
+        "- 通勤中の理学療法士・学生が『今日の臨床でまさにそれ確認しよう』と手が止まる内容にすること。\n"
+        "- 1行目は臨床現場のリアルな違和感・見落とし・数字のギャップから入り（『〜していませんか？』は禁止）、"
+        "空行のあとに短い箇条書き（・〜）で評価の落とし穴と修正点を端的に示すこと。"
     ),
     "next_noon": (
         "【昼用ポストのテーマ方針】\n"
-        "- 昼休みに思わず保存（ブックマーク）したくなる内容にすること。\n"
-        "- 文献ベースの具体的な治療アプローチや運動療法・負荷設定や介入の判断軸を明確に提示すること。"
+        "- 昼休みに思わず保存（ブックマーク）し、添付の図解カードを拡大したくなる内容にすること。\n"
+        "- 1行目は現場の失敗あるある・常識とのズレから入り（『〜していませんか？』は禁止）、"
+        "空行のあとに短い箇条書き（・〜）で文献ベースの治療・負荷設定の核心を端的に示し、詳細は図解に譲ること。"
     ),
 }
 
@@ -671,10 +678,19 @@ def clean_generated_post(raw: str) -> str:
     # Neutralize accidental NotebookLM self-references ("このノートでは", "ノートブック内")
     for pat, repl in NLM_META_REPLACEMENTS:
         text = pat.sub(repl, text)
-    # Collapse excessive blank lines
+    # Collapse excessive blank lines while preserving intentional single blank lines (\n\n)
     lines = [line.strip() for line in text.splitlines()]
-    lines = [line for line in lines if line]
-    return "\n".join(lines).strip()
+    normalized: list[str] = []
+    prev_blank = False
+    for ln in lines:
+        if not ln:
+            if normalized and not prev_blank:
+                normalized.append("")
+            prev_blank = True
+        else:
+            normalized.append(ln)
+            prev_blank = False
+    return "\n".join(normalized).strip()
 
 
 def trim_post_to_x_limit(text: str, max_weighted_len: int = 280) -> str:
@@ -852,6 +868,10 @@ def validate_noon_post(text: str, max_weighted_len: int = 280) -> tuple[bool, li
     for directive in FORBIDDEN_DIRECTIVE_PHRASES:
         if directive in cleaned:
             errors.append(f"指示的・指導的な言い回し検出: {directive}")
+
+    first_line = next((ln.strip() for ln in cleaned.splitlines() if ln.strip()), "")
+    if re.search(r"(?:していませんか|いませんか[？?]?)$", first_line):
+        errors.append("1行目に禁止フック『〜していませんか？』を検出")
 
     return len(errors) == 0, errors
 
@@ -1557,20 +1577,24 @@ def generate_noon_post_via_llm(
 
     slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
     system_prompt = (
-        "あなたは運動器領域に精通した中堅〜ベテラン理学療法士です。"
-        "提供された一次文献・知見メモのみを根拠に、経験年数を問わず理学療法士が"
-        "『臨床でそのまま使える』と感じる評価・治療のワンポイントを、"
-        "X（旧Twitter）単体で完結する投稿文として作成してください。\n"
+        "あなたは臨床10年目の運動器・リハビリテーション理学療法士です。"
+        "提供された一次文献・知見メモのみを根拠に、現場の同僚に要点と判断を端的に共有する"
+        "X（旧Twitter）単体完結の投稿文を作成してください。\n"
         f"{slot_directive}\n"
+        "【1行目（フック）と改行・余白の必須ルール】\n"
+        "- 『〜していませんか？』『〜いませんか？』という教科書的な問いかけは絶対禁止。\n"
+        "- 1行目は臨床現場での『リアルな違和感・失敗あるある・数字のギャップ・見落としやすい落とし穴』から言い切りで入る（例：『手首の背屈は出たのに満足度が低いケース、原因はだいたい2つです』）。\n"
+        "- 1行目のフックのあとに必ず空行（改行2つ）を入れ、中盤は短い箇条書き（・〜）や短文でリズムよく視線を下に滑らせる（ベタ打ち禁止）。\n"
+        "- 語尾の『〜が重要です』『〜が判断の軸になります』『〜という視点が大切』といった評論口調の定型文を避け、臨床家同士で端的に伝えるトーンにする。\n"
+        "- 本文だけで全要素を言い切らず、具体的な比較・数値・判断フローは添付の図解カードを見たくなる一言（例：『切り分けは図解にまとめました』）で締める。\n"
         "【絶対禁止事項】\n"
         "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『👇』という語句・誘導表現は理由を問わず絶対に使用しないこと。\n"
         "- ソースに記載のない数値・論文名・基準の捏造は禁止。\n"
         "- Markdown記号（**、#等）、引用番号（[1]）、前置き解説は禁止。投稿本文のみ出力すること。\n"
-        "【文体・文字数】\n"
+        "【文字数・表現制約】\n"
         "- **必ず全角110〜130文字以内**（半角1・全角2換算で260以下、最大280厳守）。\n"
-        "- 丁寧な『です・ます』調、2〜3段落（改行あり）で読みやすく完結させる。\n"
         "- 『若手』『新人』『初心者』『〇年目』など経験年数を限定する語は禁止。\n"
-        "- 『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は禁止し、臨床家同士で視点を共有するフラットな文体にする。"
+        "- 『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は禁止。"
     )
 
     extra_note = ""
@@ -1614,7 +1638,9 @@ def generate_noon_post_via_llm(
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+            text = "".join(
+                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+            )
             return clean_generated_post(text) if text.strip() else None
 
         if openai_key:
@@ -1891,14 +1917,18 @@ def select_candidate_with_rotation(
     slot: str = "next_noon",
     exclude_source_ids: set[str] | None = None,
     exclude_candidates: list[NoonCandidate] | None = None,
+    cooldown_theme_tags: set[str] | None = None,
 ) -> tuple[NoonCandidate, bool]:
     """
     Filter out candidates overlapping past_articles.md / note-themes.txt,
+    avoid candidates sharing canonical theme/disease/scale tags with the last 7 days
+    (across both x_rotation_state.json and x_noon_history.json),
     then pick the next unused candidate for the current cycle matching the slot theme.
     If all eligible candidates are exhausted, automatically reset cycle history and enter Cycle N+1.
     """
     excl_ids = set(exclude_source_ids or set())
     excl_cands = list(exclude_candidates or [])
+    cooldown_tags = set(cooldown_theme_tags or set())
     eligible: list[NoonCandidate] = []
     excluded_count = 0
     for cand in candidates:
@@ -1956,13 +1986,34 @@ def select_candidate_with_rotation(
             "またはナレッジベースが空です）。knowledge/noon_clinical_kb.md を確認してください。"
         )
 
+    def _hits_theme_cooldown(cand: NoonCandidate) -> bool:
+        if not cooldown_tags:
+            return False
+        cand_tags = extract_theme_tags(
+            cand.topic,
+            cand.domain,
+            " ".join(cand.keywords),
+            cand.reference,
+        )
+        return bool(cand_tags & cooldown_tags)
+
     unused = [
         c
         for c in eligible
         if c.source_id not in excl_ids
         and not _is_topic_duplicate_with_selected(c, excl_cands)
         and not is_used_in_current_cycle(c, history_state)[0]
+        and not _hits_theme_cooldown(c)
     ]
+    if not unused and cooldown_tags:
+        # Relax only if every unused candidate is inside cooldown (never block pipeline)
+        unused = [
+            c
+            for c in eligible
+            if c.source_id not in excl_ids
+            and not _is_topic_duplicate_with_selected(c, excl_cands)
+            and not is_used_in_current_cycle(c, history_state)[0]
+        ]
     was_reset = False
 
     if not unused:
@@ -1990,9 +2041,17 @@ def select_candidate_with_rotation(
             f"[noon][rotation] All {prev_used_count} eligible items exhausted. "
             f"Resetting history -> entering Cycle {history_state['cycle']}."
         )
-        # Avoid repeating the immediately preceding item or same-run selected items at cycle boundary if possible
+        # Avoid repeating the immediately preceding item, same-run items, or 7-day cooldown themes
         unused = (
             [
+                c
+                for c in eligible
+                if c.source_id not in excl_ids
+                and not _is_topic_duplicate_with_selected(c, excl_cands)
+                and not _hits_theme_cooldown(c)
+                and c.source_id != last_source_id
+            ]
+            or [
                 c
                 for c in eligible
                 if c.source_id not in excl_ids
@@ -2040,6 +2099,7 @@ def _generate_single_clinical_post(
     avoid_layouts: list[str],
     exclude_source_ids: set[str],
     exclude_candidates: list[NoonCandidate] | None = None,
+    cooldown_theme_tags: set[str] | None = None,
     card_html_path: Path | None = None,
     card_png_path: Path | None = None,
     render_card: bool = False,
@@ -2052,6 +2112,7 @@ def _generate_single_clinical_post(
         slot=slot,
         exclude_source_ids=exclude_source_ids,
         exclude_candidates=exclude_candidates,
+        cooldown_theme_tags=cooldown_theme_tags,
     )
     cycle = int(history_state.get("cycle", 1))
 
@@ -2082,6 +2143,7 @@ def _generate_single_clinical_post(
                 slot=slot,
                 exclude_source_ids=exclude_source_ids,
                 exclude_candidates=exclude_candidates,
+                cooldown_theme_tags=cooldown_theme_tags,
             )
             cycle = int(history_state.get("cycle", 1))
 
@@ -2176,6 +2238,10 @@ def generate_next_clinical_posts(
     history_path: Path | None = None,
     skip_nlm: bool = False,
     extra_avoid_layouts: list[str] | None = None,
+    rotation_state: dict[str, Any] | None = None,
+    extra_cooldown_theme_tags: set[str] | None = None,
+    cooldown_days: int = DEFAULT_COOLDOWN_DAYS,
+    today_str: str | None = None,
     render_card: bool = False,
 ) -> tuple[list[NoonResult], dict[str, Any]]:
     """
@@ -2223,6 +2289,16 @@ def generate_next_clinical_posts(
     recent_noon_layouts = get_recent_layout_ids(history_state, window=window)
     rolling_avoid = list(dict.fromkeys(recent_noon_layouts + list(extra_avoid_layouts or [])))
 
+    # 7-day cross-slot theme/disease/scale cooldown (across rotation_state + noon_history + current run)
+    rolling_cooldown_tags = collect_recent_theme_tags(
+        rotation_state,
+        history_state,
+        today_str=today_str,
+        days=cooldown_days,
+    )
+    if extra_cooldown_theme_tags:
+        rolling_cooldown_tags.update(extra_cooldown_theme_tags)
+
     selected_source_ids: set[str] = set()
     selected_candidates: list[NoonCandidate] = []
     results: list[NoonResult] = []
@@ -2238,15 +2314,24 @@ def generate_next_clinical_posts(
             avoid_layouts=rolling_avoid[-window:] if window > 0 else [],
             exclude_source_ids=selected_source_ids,
             exclude_candidates=selected_candidates,
+            cooldown_theme_tags=rolling_cooldown_tags,
             card_html_path=slot_spec.get("card_html_path"),
             card_png_path=slot_spec.get("card_png_path"),
             render_card=render_card,
         )
         results.append(result)
 
-        # Mark picked source/topic in-memory so subsequent posts in the same run never duplicate
+        # Mark picked source/topic/theme in-memory so subsequent posts in the same run never duplicate
         selected_source_ids.add(result.candidate.source_id)
         selected_candidates.append(result.candidate)
+        rolling_cooldown_tags.update(
+            extract_theme_tags(
+                result.candidate.topic,
+                result.candidate.domain,
+                " ".join(result.candidate.keywords),
+                result.candidate.reference,
+            )
+        )
         if result.candidate.source_id not in history_state.setdefault("used_source_ids", []):
             history_state["used_source_ids"].append(result.candidate.source_id)
         if result.candidate.topic not in history_state.setdefault("used_topics", []):

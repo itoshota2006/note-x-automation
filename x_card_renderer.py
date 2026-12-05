@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """
 X (Twitter) 16:9 (1200x675px) Clinical Diagram Card Renderer
-3-Layer Standalone Clinical Diagram Architecture:
-  1. Conclusion Title (<= 28 chars, declarative)
-  2. Evidence / Comparison / Steps (max 3 elements, each: focus <= 20 chars & interpretation <= 20 chars)
-  3. Clinical Takeaway for Tomorrow (1 sentence, <= 30 chars)
+High-Impact 5-Archetype Standalone Clinical Diagram Architecture:
+  1. layout_matrix   : 誤解 vs 正解（左右スプリット型）
+  2. layout_hero     : 数値・カットオフ値（ビッグナンバー＋ゲージ型）
+  3. layout_flow     : 評価手順・鑑別フロー（☑＋YES/NO診断フローチャート型）
+  4. layout_grid     : 危険サイン・リスク管理（⚠ 3大アラート型）
+  5. layout_timeline : 運動連鎖・メカニズム（原因→現象→結果 因果ステップ図）
+
+Design Principles:
+  - Ultra-concise copy (<= 15-18 chars per block; keywords + numbers only, zero truncation)
+  - Subtle dot-grid & geometric editorial background texture (no flat solid slides)
+  - Extreme typographic hierarchy (40-46px title, 72-86px big numbers, 24-28px headings, 15-17px micro-tags)
 
 Shared by:
-- run_daily_x.py (Night + Next Morning note-intro cards & Next Noon clinical pearl card)
-- noon_post_generator.py (Noon standalone clinical pearl card + layout history tracking)
+- run_daily_x.py (Night note-intro card & Next Morning / Next Noon clinical pearl cards)
+- noon_post_generator.py (Clinical pearl cards + layout history tracking)
 """
 
 from __future__ import annotations
@@ -28,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
-# Constants: 5 Layouts & 3 Theme Color Palettes (16:9 / 1200x675px)
+# Constants: 5 Distinct Visual Archetypes & 3 Theme Color Palettes (1200x675px)
 # ---------------------------------------------------------------------------
 
 CARD_WIDTH = 1200
@@ -36,151 +43,163 @@ CARD_HEIGHT = 675
 DEFAULT_X_HANDLE = "@pt110pt"
 
 MAX_TITLE_CHARS = 28
-MAX_FOCUS_CHARS = 20
-MAX_INTERP_CHARS = 20
-MAX_TAKEAWAY_CHARS = 30
+MAX_FOCUS_CHARS = 16
+MAX_INTERP_CHARS = 22
+MAX_TAKEAWAY_CHARS = 28
 MAX_ELEMENTS = 3
 
 VALID_LAYOUT_IDS: tuple[str, ...] = (
-    "layout_matrix",    # 対比型（× vs ◎）
-    "layout_flow",      # 3ステップ・フロー型（①→②→③）
-    "layout_grid",      # 3段・構造整理型（見るべき点 → 臨床解釈）
-    "layout_hero",      # 結論＋3根拠カード型
-    "layout_timeline",  # タイムライン・段階進行型（①→②→③）
+    "layout_matrix",    # 誤解 vs 正解（左右スプリット型）
+    "layout_hero",      # 数値・カットオフ値（ビッグナンバー型）
+    "layout_flow",      # 評価手順・鑑別フロー（診断フローチャート型）
+    "layout_grid",      # 危険サイン・リスク管理（アラート型）
+    "layout_timeline",  # 運動連鎖・メカニズム（因果ステップ図）
 )
 
 # Internal labels for logs/email metadata ONLY — NEVER rendered inside the PNG image.
 LAYOUT_LABELS: dict[str, str] = {
-    "layout_matrix": "対比型（× vs ◎）",
-    "layout_flow": "3ステップ・フロー型",
-    "layout_grid": "3段・構造整理型",
-    "layout_hero": "結論＋3根拠カード型",
-    "layout_timeline": "タイムライン・段階進行型",
+    "layout_matrix": "誤解 vs 正解（左右スプリット型）",
+    "layout_hero": "数値・カットオフ値（ビッグナンバー型）",
+    "layout_flow": "評価手順・鑑別フロー（診断フローチャート型）",
+    "layout_grid": "危険サイン・リスク管理（アラート型）",
+    "layout_timeline": "運動連鎖・メカニズム（因果ステップ図）",
 }
 
 PALETTES: dict[str, dict[str, str]] = {
     "musculoskeletal": {
         "id": "musculoskeletal",
         "label": "運動器・バイオメカニクス（ネイビー×オレンジ）",
-        "bg": "#F4F6FA",
+        "bg": "#F4F6FB",
+        "bg_dot": "rgba(16, 42, 76, 0.085)",
         "surface": "#FFFFFF",
-        "surface_alt": "#EEF2F7",
-        "primary": "#102A4C",
+        "surface_alt": "#EEF2F9",
+        "primary": "#0F294A",
         "primary_mid": "#1D4473",
         "primary_soft": "#E6EEF8",
         "accent": "#EA580C",
         "accent_dark": "#9A3412",
-        "accent_soft": "#FFF3EB",
+        "accent_soft": "#FFF2E8",
         "accent_text_on_dark": "#FDBA74",
-        "badge_bg": "#FFF3EB",
-        "badge_text": "#7C2D12",
-        "badge_border": "#FB923C",
+        "badge_bg": "#EA580C",
+        "badge_text": "#FFFFFF",
         "neg_bg": "#FEF2F2",
         "neg_border": "#EF4444",
+        "neg_strong": "#DC2626",
         "neg_text": "#991B1B",
         "pos_bg": "#ECFDF5",
         "pos_border": "#059669",
+        "pos_strong": "#059669",
         "pos_text": "#065F46",
+        "warn_bg": "#FFFBEB",
+        "warn_border": "#D97706",
+        "warn_strong": "#B45309",
         "border": "#CBD5E1",
         "text": "#0F172A",
-        "muted": "#334155",
+        "muted": "#475569",
     },
     "pain_neuro": {
         "id": "pain_neuro",
-        "label": "疼痛・神経系（ディープグリーン×イエロー）",
-        "bg": "#F3F8F6",
+        "label": "疼痛・神経系（ディープグリーン×アンバー）",
+        "bg": "#F2F8F5",
+        "bg_dot": "rgba(15, 61, 51, 0.085)",
         "surface": "#FFFFFF",
-        "surface_alt": "#EBF4F0",
-        "primary": "#0F3D33",
+        "surface_alt": "#E9F4EF",
+        "primary": "#0D3B31",
         "primary_mid": "#17594A",
-        "primary_soft": "#E2F2EC",
-        "accent": "#CA8A04",
-        "accent_dark": "#854D0E",
-        "accent_soft": "#FEF9C3",
+        "primary_soft": "#E1F2EC",
+        "accent": "#D97706",
+        "accent_dark": "#92400E",
+        "accent_soft": "#FEF3C7",
         "accent_text_on_dark": "#FDE047",
-        "badge_bg": "#FEF9C3",
-        "badge_text": "#422006",
-        "badge_border": "#FACC15",
+        "badge_bg": "#D97706",
+        "badge_text": "#FFFFFF",
         "neg_bg": "#FEF2F2",
         "neg_border": "#DC2626",
+        "neg_strong": "#DC2626",
         "neg_text": "#991B1B",
         "pos_bg": "#ECFDF5",
         "pos_border": "#059669",
+        "pos_strong": "#047857",
         "pos_text": "#065F46",
-        "border": "#C5DDD5",
+        "warn_bg": "#FFFBEB",
+        "warn_border": "#D97706",
+        "warn_strong": "#B45309",
+        "border": "#C2DBD2",
         "text": "#0F172A",
-        "muted": "#334155",
+        "muted": "#475569",
     },
     "eval_reasoning": {
         "id": "eval_reasoning",
-        "label": "評価・臨床推論（スレートグレー×シアン）",
-        "bg": "#F5F7FA",
+        "label": "評価・臨床推論（スレートネイビー×シアン）",
+        "bg": "#F3F6FA",
+        "bg_dot": "rgba(30, 41, 59, 0.085)",
         "surface": "#FFFFFF",
-        "surface_alt": "#EDF2F7",
-        "primary": "#1E293B",
-        "primary_mid": "#334155",
-        "primary_soft": "#E2E8F0",
-        "accent": "#0891B2",
-        "accent_dark": "#155E75",
-        "accent_soft": "#E0F7FA",
-        "accent_text_on_dark": "#67E8F9",
-        "badge_bg": "#E0F2FE",
-        "badge_text": "#0C4A6E",
-        "badge_border": "#38BDF8",
+        "surface_alt": "#EBF0F6",
+        "primary": "#162438",
+        "primary_mid": "#2A3E59",
+        "primary_soft": "#E2EAF4",
+        "accent": "#0284C7",
+        "accent_dark": "#075985",
+        "accent_soft": "#E0F2FE",
+        "accent_text_on_dark": "#7DD3FC",
+        "badge_bg": "#0284C7",
+        "badge_text": "#FFFFFF",
         "neg_bg": "#FEF2F2",
         "neg_border": "#DC2626",
+        "neg_strong": "#DC2626",
         "neg_text": "#991B1B",
         "pos_bg": "#ECFDF5",
         "pos_border": "#059669",
+        "pos_strong": "#059669",
         "pos_text": "#065F46",
+        "warn_bg": "#FFFBEB",
+        "warn_border": "#D97706",
+        "warn_strong": "#B45309",
         "border": "#CBD5E1",
         "text": "#0F172A",
-        "muted": "#334155",
+        "muted": "#475569",
     },
 }
 
 # ---------------------------------------------------------------------------
-# LLM Summarization Prompt (3-Layer Standalone Clinical Diagram)
+# LLM Summarization Prompt (Ultra-Concise 5-Archetype Clinical Infographic)
 # ---------------------------------------------------------------------------
 
-X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは運動器・リハビリテーション領域に精通した理学療法士であり、医療図解の編集者です。
-提供された記事・臨床知見をもとに、記事の目次を抜き出すのではなく、「画像1枚だけで明日の臨床のヒントが完結する図解」のテキスト設計をJSONで作成してください。
+X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床図解アートディレクターです。
+提供された臨床記事・知見から、Xのタイムラインで「0.5秒で目が止まる」極限まで文字数を絞ったインフォグラフィック設計JSONを作成してください。
 
-【必須の3層構成】
-1. conclusion_title（①結論タイトル）
-   - 必ず28文字以内。
-   - 疑問形や目次風タイトル（「〜とは？」「〜の基本」等）は避け、臨床の結論を端的に言い切る。
-2. elements（②根拠・比較・ステップ）
-   - 必ず3要素の配列にする（最大3要素）。
-   - 各要素は次の3キーを持つオブジェクト：
-     - symbol: 対比型（relation_type="contrast"）の場合は "×" または "◎"、フロー・根拠型の場合は "①", "②", "③"
-     - focus: 「見るべき点」（必ず20文字以内・体言止めまたは言い切りで完結）
-     - interpretation: 「臨床解釈」（必ず20文字以内・体言止めまたは言い切りで完結）
-3. takeaway（③明日からのClinical Takeaway）
-   - 必ず1文・30文字以内。
-   - 明日ベッドサイドで実践できる具体的な行動指針を完結文で書く。
-4. relation_type
-   - "contrast"（× vs ◎ の対比が適するとき）または "flow"（→ の手順・因果の流れが適するとき）。
+【最重要デザインルール（文字数は従来の半分以下！）】
+- 長い説明文は絶対禁止。1ブロックあたり「見出し（15字以内）＋キーワード/数値（18字以内）」の体言止めだけに絞る。
+- テキストの途中切れ（「〜で」「〜を」「〜に」「〜し」「〜に対」「…」等）は絶対禁止。
+- テーマの性質に最も合うレイアウト `layout_id` を以下5種から1つ選ぶ：
+  1. "layout_matrix"   : 誤解 vs 正解（NG行動 vs OK行動の左右スプリット対比）
+  2. "layout_hero"     : 数値・カットオフ値（45点、38%、10秒 vs 15秒 等を特大表示するビッグナンバー型）
+  3. "layout_flow"     : 評価手順・鑑別フロー（☑チェック＋YES/NO分岐の診断フローチャート型）
+  4. "layout_grid"     : 危険サイン・リスク管理（⚠見逃せない3大サインのアラート型）
+  5. "layout_timeline" : 運動連鎖・メカニズム（原因→現象→結果の因果ステップ図）
+
+【出力JSONスキーマ（厳守）】
+{
+  "layout_id": "layout_matrix | layout_hero | layout_flow | layout_grid | layout_timeline",
+  "conclusion_title": "24字以内の言い切り見出し（疑問形禁止）",
+  "relation_type": "contrast または flow",
+  "big_number": "layout_hero時のみ特大表示する数値・基準（例: '45点', '38%', '<60°', '3/4項目'。該当なしは空文字）",
+  "big_number_label": "big_numberの短い補足（14字以内。例: '転倒カットオフの目安'）",
+  "gauge_pct": 65,
+  "elements": [
+    {"symbol": "× または ① または ☑", "focus": "15字以内の超短見出し", "interpretation": "18字以内のキーワード/数値/分岐"},
+    {"symbol": "◎ または ② または ☑", "focus": "15字以内の超短見出し", "interpretation": "18字以内のキーワード/数値/分岐"},
+    {"symbol": "◎ または ③ または ☑", "focus": "15字以内の超短見出し", "interpretation": "18字以内のキーワード/数値/分岐"}
+  ],
+  "takeaway": "26字以内の現場アクション1文"
+}
 
 【絶対禁止事項】
-- 文字の途中切れ（「〜で」「〜と」「〜し」「〜を」「〜に」「〜が」「〜は」「〜の」「…」など）を絶対に起こさないこと。すべての項目を単体で意味が通る完結フレーズにすること。
-- 「1メッセージ強調」「結論ファースト型」「CONCLUSION FIRST」「3ステップ・フロー型」「STEP 1」「POINT 1」などのテンプレート名・開発用ラベル・英語メタラベルを一切含めないこと。
 - 「若手」「新人」「初心者」「〇年目」などの経験年数表記は禁止。
-- 「〜してください」「〜すべきです」などの強い指示口調は避け、臨床家同士で視点を共有する簡潔な表現にすること。
-- 根拠にない数値や研究結果の捏造は禁止。
-- JSONオブジェクトのみを出力し、Markdownのコードフェンスや前置き解説は付けないこと。
-
-【出力JSONスキーマ】
-{
-  "conclusion_title": "28字以内の言い切り結論タイトル",
-  "relation_type": "flow または contrast",
-  "elements": [
-    {"symbol": "①", "focus": "見るべき点（20字以内）", "interpretation": "臨床解釈（20字以内）"},
-    {"symbol": "②", "focus": "見るべき点（20字以内）", "interpretation": "臨床解釈（20字以内）"},
-    {"symbol": "③", "focus": "見るべき点（20字以内）", "interpretation": "臨床解釈（20字以内）"}
-  ],
-  "takeaway": "明日からの実践1文（30字以内）"
-}
+- 「〜してください」「〜すべきです」などの強い指示口調は禁止。
+- 「CONCLUSION FIRST」「STEP 1」「POINT 1」「1メッセージ強調」等のテンプレート名・英語メタラベル禁止。
+- 根拠にない数値や研究結果の捏造禁止。
+- JSONオブジェクトのみを出力すること（コードフェンスや解説文なし）。
 """
 
 # ---------------------------------------------------------------------------
@@ -190,22 +209,25 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは運動器・リハビリテーシ�
 
 @dataclass
 class XCardElement:
-    focus: str           # 見るべき点 (<= 20 chars, complete phrase)
-    interpretation: str  # 臨床解釈 (<= 20 chars, complete phrase)
-    symbol: str = ""     # "①", "②", "③", "×", "◎"
+    focus: str           # 超短見出し (<= 15 chars, complete phrase)
+    interpretation: str  # キーワード/数値/分岐 (<= 18 chars, complete phrase)
+    symbol: str = ""     # "×", "◎", "①", "②", "③", "☑", "⚠"
 
 
 @dataclass
 class XCardSpec:
     badge: str
-    conclusion_title: str                # Layer 1: <= 28 chars, declarative
-    elements: list[XCardElement]         # Layer 2: max 3 elements
-    takeaway: str                        # Layer 3: <= 30 chars, 1 sentence
+    conclusion_title: str                # <= 24 chars, punchy declarative
+    elements: list[XCardElement]         # 3 concise elements
+    takeaway: str                        # <= 26 chars, 1 crisp line
     relation_type: str = "flow"          # "flow" | "contrast"
     mode: str = "note_intro"             # "note_intro" | "noon_pearl"
     footer_right: str = DEFAULT_X_HANDLE
     layout_id: str = "layout_flow"
     palette_id: str = "eval_reasoning"
+    big_number: str = ""                 # Highlight stat for layout_hero (e.g. "45点", "38%")
+    big_number_label: str = ""           # Short label under big_number (<= 14 chars)
+    gauge_pct: int = 65                  # 10..95 gauge fill for layout_hero
     extra_meta: dict[str, Any] = field(default_factory=dict)
 
 
@@ -220,7 +242,7 @@ URL_RE = re.compile(r"https?://\S+")
 # Endings that indicate a broken / mid-sentence fragment
 INCOMPLETE_END_RE = re.compile(
     r"(?:[のをにがはでとしやへ、・…,.(\[（【]|"
-    r"して|から|ため|ので|つつ|ながら|および|または|により|に対し|において)$"
+    r"して|から|ため|ので|つつ|ながら|および|または|により|に対し|に対|において|における|による|について)$"
 )
 
 FORBIDDEN_DEV_LABELS: tuple[str, ...] = (
@@ -258,167 +280,188 @@ def strip_html(text: str) -> str:
 
 def _strip_prefixes(text: str) -> str:
     s = strip_html(text)
-    s = URL_RE.sub("", s).strip()
-    s = re.sub(
-        r"^(?:[・●◆■①②③④⑤]+|(?:STEP|POINT|PILLAR|PATTERN|PHASE)\s*\d+[:：.\s]*|\d+[.)．:]\s+|-\s+)",
-        "",
-        s,
-        flags=re.IGNORECASE,
-    ).strip()
-    return s
+    s = re.sub(r"^[①②③④⑤⑥⑦⑧⑨⑩\d]+[\.．、\)\s]+", "", s)
+    s = re.sub(r"^(?:POINT|STEP|Check|CHECK)\s*\d*[:：.\s]*", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"^[■●▲▼▶▷◆◇・\-]+\s*", "", s)
+    s = re.sub(r"^【[^】]{1,14}】\s*", "", s)
+    s = re.sub(r"^(?:実は|まず|まずは|なお|一方、|一方で、)\s*", "", s)
+    return s.strip()
 
 
 def _has_incomplete_ending(text: str) -> bool:
     s = (text or "").strip()
     if not s:
         return True
-    if "…" in s or "..." in s:
+    if s.endswith(("...", "…")):
         return True
     return bool(INCOMPLETE_END_RE.search(s))
 
 
-def complete_clinical_phrase(text: str, max_chars: int, fallback: str = "評価と反応を再確認") -> str:
+def _visual_len(text: str) -> float:
+    """Visual CJK-equivalent width (ASCII=0.55, full-width=1.0) for accurate Japanese+English sizing."""
+    return sum(0.55 if ord(ch) <= 0x7F else 1.0 for ch in (text or ""))
+
+
+def complete_clinical_phrase(text: str, max_chars: int, fallback: str) -> str:
     """
-    Produce a grammatically complete concise phrase within `max_chars`.
-    NEVER appends '…' and NEVER leaves a dangling particle or mid-sentence cut.
+    Condense text into a crisp, self-contained clinical phrase <= max_chars (visual CJK width)
+    without EVER producing mid-sentence truncation or dangling particles.
     """
     s = _strip_prefixes(text)
+    s = re.sub(r"[。．!?！？]+$", "", s).strip()
     if not s:
-        return fallback[:max_chars]
+        return fallback
 
-    # Remove trailing polite fluff or punctuation that wastes characters
-    s = re.sub(r"[。！？!?]+$", "", s).strip()
+    # Strip parenthetical glosses if over limit
+    if _visual_len(s) > max_chars:
+        s_no_paren = re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", s).strip()
+        if 3 <= _visual_len(s_no_paren) <= max_chars and not _has_incomplete_ending(s_no_paren):
+            return s_no_paren
+        if s_no_paren:
+            s = s_no_paren
 
-    # If already within limit and clean, return it
-    if len(s) <= max_chars and not _has_incomplete_ending(s):
-        return s
+    # Try splitting into clauses / sentences and pick the cleanest self-contained chunk
+    if _visual_len(s) > max_chars:
+        chunks = [
+            c.strip(" 、，,。．・：:｜|「」『』")
+            for c in re.split(r"[。！？!?｜|／/\n]+", s)
+            if c.strip()
+        ]
+        for chunk in chunks:
+            if 4 <= _visual_len(chunk) <= max_chars and not _has_incomplete_ending(chunk):
+                return chunk
 
-    # Step 1: Drop parenthetical explanations （...） / (...)
-    no_paren = re.sub(r"[（(][^）)]*[）)]", "", s).strip()
-    no_paren = re.sub(r"\s+", " ", no_paren).strip()
-    if 4 <= len(no_paren) <= max_chars and not _has_incomplete_ending(no_paren):
-        return no_paren
+        # Split on comma / colon / middot
+        sub_chunks = [
+            c.strip(" 、，,：:「」『』")
+            for c in re.split(r"[、，,：:]+", s)
+            if c.strip()
+        ]
+        # Prefer the longest clean sub-chunk within budget
+        valid_subs = [
+            c for c in sub_chunks
+            if 4 <= _visual_len(c) <= max_chars and not _has_incomplete_ending(c)
+        ]
+        if valid_subs:
+            return max(valid_subs, key=_visual_len)
 
-    # Step 2: Check clean sentence/clause candidates split by sentence punctuation
-    candidates: list[str] = []
-    for base in (no_paren, s):
-        if not base:
-            continue
-        for part in re.split(r"[。！？!?｜:：]", base):
-            part = part.strip(" ・、")
-            if 4 <= len(part) <= max_chars and not _has_incomplete_ending(part):
-                candidates.append(part)
+        # Try stripping common verbose predicate endings to make it a crisp noun phrase
+        compact = re.sub(
+            r"(?:することが重要です|することが大切です|が判断の軸になります|が重要です|が有効です|につながります|を確認します|を見極めます|を意識します|を切り分けます|を評価します|を避けます|を防ぎます)$",
+            "",
+            s,
+        ).strip(" 、，,をにがはでと")
+        if 4 <= _visual_len(compact) <= max_chars and not _has_incomplete_ending(compact):
+            return compact
 
-    if candidates:
-        # Prefer the longest complete candidate within max_chars
-        candidates.sort(key=len, reverse=True)
-        return candidates[0]
+        # Try stripping common leading context prefixes (e.g. "〇〇における", "〇〇に対する")
+        short_lead = re.sub(r"^[^、，,]{2,14}(?:における|に対する|での|による)", "", s).strip()
+        if 4 <= _visual_len(short_lead) <= max_chars and not _has_incomplete_ending(short_lead):
+            return short_lead
 
-    # Step 3: Split by comma and pick a complete clause, trimming trailing incomplete connectors
-    for base in (no_paren, s):
-        clauses = [c.strip(" ・") for c in base.split("、") if c.strip(" ・")]
-        # Prefer later clauses if they carry the conclusion, or earlier if complete
-        for clause in reversed(clauses):
-            cleaned = re.sub(
-                r"(?:して|しながら|つつ|から|ため|ので|により)$",
-                "",
-                clause,
-            ).strip()
-            cleaned = re.sub(r"[のをにがはでとしやへ、・]+$", "", cleaned).strip()
-            if 4 <= len(cleaned) <= max_chars and not _has_incomplete_ending(cleaned):
-                return cleaned
+        # Try extracting a clean quoted phrase if present
+        quoted = re.findall(r"「([^」]{4,})」", s)
+        for q in quoted:
+            if _visual_len(q) <= max_chars and not _has_incomplete_ending(q):
+                return q
 
-    # Step 4: Last-resort trim to last clean noun/verb boundary without '…'
-    base = no_paren or s
-    # Split on middle dot '・' and accumulate complete tokens within max_chars
-    if "・" in base:
-        tokens = [t.strip() for t in base.split("・") if t.strip()]
-        acc = ""
-        for tok in tokens:
-            nxt = f"{acc}・{tok}" if acc else tok
-            if len(nxt) <= max_chars:
-                acc = nxt
-            else:
-                break
-        if len(acc) >= 4 and not _has_incomplete_ending(acc):
-            return acc
+        return fallback
 
-    # Trim dangling particles from prefix up to max_chars
-    trimmed = base[:max_chars].strip()
-    while len(trimmed) > 4 and _has_incomplete_ending(trimmed):
-        trimmed = trimmed[:-1].strip()
-    if len(trimmed) >= 4 and not _has_incomplete_ending(trimmed):
-        return trimmed
-    return fallback[:max_chars]
+    if _has_incomplete_ending(s):
+        trimmed = re.sub(INCOMPLETE_END_RE, "", s).strip(" 、，,")
+        if 4 <= _visual_len(trimmed) <= max_chars and not _has_incomplete_ending(trimmed):
+            return trimmed
+        return fallback
+
+    return s
+
+
+def _extract_big_number(text: str) -> tuple[str, str, int]:
+    """
+    Extract a real, prominent clinical number / cutoff / ratio from text
+    for the Big Number layout (`layout_hero`), returning (big_number, label, gauge_pct).
+    """
+    clean = strip_html(URL_RE.sub("", text or ""))
+    patterns: list[tuple[re.Pattern[str], str, int]] = [
+        # e.g. 45点, 56点満点
+        (re.compile(r"(\d{1,3}\s*点)"), "臨床カットオフ目安", 76),
+        # e.g. 38%, 90%以上
+        (re.compile(r"(\d{1,3}(?:\.\d+)?\s*%)"), "臨床データの指標", 62),
+        # e.g. 10秒, 13.5秒, 5秒
+        (re.compile(r"(\d{1,2}(?:\.\d+)?\s*秒)"), "時間カットオフ目安", 68),
+        # e.g. <60°, 90°, 120度
+        (re.compile(r"([<＜>＞]?\s*\d{1,3}\s*[°度])"), "関節角度の目安", 60),
+        # e.g. 3/4項目, 4項目, 14項目, 7項目
+        (re.compile(r"(\d{1,2}(?:/\d{1,2})?\s*項目)"), "評価・鑑別項目数", 72),
+        # e.g. 3か月, 12週, 7日間, 5日目
+        (re.compile(r"(\d{1,2}\s*(?:か月|ヶ月|週間?|日間?|日目))"), "経過・再評価の目安", 58),
+        # e.g. 1RM, 5回
+        (re.compile(r"(\d{1,2}\s*(?:RM|回))"), "負荷・試技の基準", 64),
+    ]
+    for pat, default_lbl, pct in patterns:
+        m = pat.search(clean)
+        if m:
+            num_str = re.sub(r"\s+", "", m.group(1))
+            if len(num_str) <= 8:
+                return num_str, default_lbl, pct
+    return "3軸", "現場で見るべき指標", 70
 
 
 def validate_x_card_dict(data: dict[str, Any], *, mode: str = "note_intro") -> list[str]:
-    """Validate structured 3-layer card content against all strict rules."""
     errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["JSONオブジェクトではありません"]
+
     title = str(data.get("conclusion_title") or "").strip()
     takeaway = str(data.get("takeaway") or "").strip()
     elements = data.get("elements")
 
     if not title:
         errors.append("conclusion_titleが空です")
-    elif len(title) > MAX_TITLE_CHARS:
-        errors.append(f"conclusion_titleが{len(title)}文字で上限{MAX_TITLE_CHARS}文字を超えています")
+    elif len(title) > MAX_TITLE_CHARS + 4:
+        errors.append(f"conclusion_titleが長すぎます({len(title)}字)")
     elif _has_incomplete_ending(title):
-        errors.append(f"conclusion_titleが途中切れしています: {title}")
-
-    if not takeaway:
-        errors.append("takeawayが空です")
-    elif len(takeaway) > MAX_TAKEAWAY_CHARS:
-        errors.append(f"takeawayが{len(takeaway)}文字で上限{MAX_TAKEAWAY_CHARS}文字を超えています")
-    elif _has_incomplete_ending(takeaway):
-        errors.append(f"takeawayが途中切れしています: {takeaway}")
+        errors.append(f"conclusion_titleが途中切れです: {title}")
 
     if not isinstance(elements, list) or not (2 <= len(elements) <= MAX_ELEMENTS):
-        errors.append(f"elementsは2〜{MAX_ELEMENTS}要素の配列にしてください")
+        errors.append("elementsは2〜3要素の配列である必要があります")
     else:
-        for idx, el in enumerate(elements, start=1):
+        for i, el in enumerate(elements, start=1):
             if not isinstance(el, dict):
-                errors.append(f"elements[{idx}]が辞書ではありません")
+                errors.append(f"elements[{i}]がオブジェクトではありません")
                 continue
             focus = str(el.get("focus") or "").strip()
             interp = str(el.get("interpretation") or "").strip()
-            if not focus:
-                errors.append(f"elements[{idx}].focusが空です")
-            elif len(focus) > MAX_FOCUS_CHARS:
-                errors.append(f"elements[{idx}].focusが{len(focus)}文字で上限{MAX_FOCUS_CHARS}文字超過: {focus}")
-            elif _has_incomplete_ending(focus):
-                errors.append(f"elements[{idx}].focusが途中切れしています: {focus}")
+            if not focus or len(focus) > MAX_FOCUS_CHARS + 3 or _has_incomplete_ending(focus):
+                errors.append(f"elements[{i}].focus不正: {focus}")
+            if not interp or len(interp) > MAX_INTERP_CHARS + 4 or _has_incomplete_ending(interp):
+                errors.append(f"elements[{i}].interpretation不正: {interp}")
 
-            if not interp:
-                errors.append(f"elements[{idx}].interpretationが空です")
-            elif len(interp) > MAX_INTERP_CHARS:
-                errors.append(
-                    f"elements[{idx}].interpretationが{len(interp)}文字で上限{MAX_INTERP_CHARS}文字超過: {interp}"
-                )
-            elif _has_incomplete_ending(interp):
-                errors.append(f"elements[{idx}].interpretationが途中切れしています: {interp}")
+    if not takeaway:
+        errors.append("takeawayが空です")
+    elif len(takeaway) > MAX_TAKEAWAY_CHARS + 4:
+        errors.append(f"takeawayが長すぎます({len(takeaway)}字)")
+    elif _has_incomplete_ending(takeaway):
+        errors.append(f"takeawayが途中切れです: {takeaway}")
 
-    # Check forbidden dev labels & experience-year expressions across all text
-    all_text = " ".join(
+    joined = " ".join(
         [title, takeaway]
         + [
-            f"{el.get('focus', '')} {el.get('interpretation', '')}"
-            for el in (elements if isinstance(elements, list) else [])
-            if isinstance(el, dict)
+            f"{e.get('focus', '')} {e.get('interpretation', '')}"
+            for e in (elements or [])
+            if isinstance(e, dict)
         ]
     )
     for bad in FORBIDDEN_DEV_LABELS:
-        if bad.lower() in all_text.lower():
-            errors.append(f"開発用ラベル '{bad}' が含まれています")
-
-    for bad_exp in ("若手", "新人", "初心者"):
-        if bad_exp in all_text:
-            errors.append(f"経験年数表記 '{bad_exp}' は禁止です")
-
+        if bad.lower() in joined.lower():
+            errors.append(f"禁止メタラベル混入: {bad}")
+    for exp_word in ("若手", "新人", "初心者", "新卒"):
+        if exp_word in joined:
+            errors.append(f"経験年数表記混入: {exp_word}")
     if mode == "noon_pearl":
         for bad in FORBIDDEN_NOON_WORDS:
-            if bad.lower() in all_text.lower():
-                errors.append(f"昼用カードに禁止語 '{bad}' が含まれています")
+            if bad.lower() in joined.lower():
+                errors.append(f"昼用禁止語混入: {bad}")
 
     return errors
 
@@ -432,7 +475,6 @@ def _extract_json_object(raw: str) -> dict[str, Any] | None:
     text = (raw or "").strip()
     if not text:
         return None
-    # Strip markdown code fences if present
     text = re.sub(r"^```(?:json)?\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
     start = text.find("{")
@@ -465,7 +507,7 @@ def _call_llm_text(system_prompt: str, user_prompt: str) -> str | None:
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                 "generationConfig": {
                     "temperature": 0.2,
-                    "maxOutputTokens": 1024,
+                    "maxOutputTokens": 2048,
                     "responseMimeType": "application/json",
                 },
             }
@@ -478,7 +520,9 @@ def _call_llm_text(system_prompt: str, user_prompt: str) -> str | None:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            return "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+            return "".join(
+                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+            ).strip()
 
         if openai_key:
             model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
@@ -516,22 +560,21 @@ def summarize_for_x_card_via_llm(
     *,
     mode: str = "note_intro",
     preferred_relation: str = "",
+    preferred_layout: str = "",
 ) -> dict[str, Any] | None:
-    """
-    Call Gemini / OpenAI with X_CARD_SUMMARY_SYSTEM_PROMPT to produce a validated
-    3-layer clinical diagram JSON. Retries once on validation failure.
-    """
     extra_rules = ""
     if mode == "noon_pearl":
         extra_rules += (
-            "\n※これは昼用の単体完結ポスト画像です。"
+            "\n※これはURLなしの単体完結ポスト画像です。"
             "『note』『ノート』『記事』『URL』『リンク』の語句は絶対に使用しないでください。\n"
         )
+    if preferred_layout in VALID_LAYOUT_IDS:
+        extra_rules += f'\n※layout_id は可能なら "{preferred_layout}" を採用してください。\n'
     if preferred_relation in ("flow", "contrast"):
-        extra_rules += f"\n※relation_type は可能なら \"{preferred_relation}\" を選んでください。\n"
+        extra_rules += f'\n※relation_type は可能なら "{preferred_relation}" を選んでください。\n'
 
     base_user_prompt = (
-        f"以下の臨床記事・知見データから、画像1枚で臨床のヒントが完結する3層図解JSONを作成してください。\n"
+        f"以下の臨床記事・知見データから、文字数を極限まで絞ったインフォグラフィックJSONを作成してください。\n"
         f"{extra_rules}\n"
         f"【元データ】\n{source_text[:6000]}"
     )
@@ -558,7 +601,7 @@ def summarize_for_x_card_via_llm(
 
 
 # ---------------------------------------------------------------------------
-# Automatic Palette & Layout Selection + Consecutive Duplicate Avoidance
+# Automatic Palette & 5-Archetype Layout Selection + Duplicate Avoidance
 # ---------------------------------------------------------------------------
 
 
@@ -576,6 +619,7 @@ def detect_palette_id(text: str, domain: str = "") -> str:
         "大腿骨", "筋力", "筋活動", "重心", "起立", "座位", "回旋", "rom",
         "可動域", "荷重", "離床", "体幹", "筋電図", "床反力", "アライメント", "肩",
         "足関節", "伸展", "屈曲", "後傾", "前傾", "中臀筋", "中殿筋", "腹圧", "tfl",
+        "アキレス", "足底", "半月板", "acl", "ハムストリング", "外側上顆", "手根管",
     )
     eval_kw = (
         "評価", "臨床推論", "カットオフ", "mcid", "mdc", "bbs", "tug", "spwt",
@@ -622,26 +666,62 @@ def select_layout_id(
     avoid_layouts: list[str] | None = None,
     preferred_layout: str | None = None,
 ) -> str:
+    """
+    Match the clinical theme to one of the 5 visually distinct archetypes:
+      - layout_matrix   : Misconception vs Correct (NG vs OK split)
+      - layout_hero     : Numbers / Cutoffs / Ratios (Big Number + Gauge)
+      - layout_flow     : Assessment / Differential Flow (Checkboxes + YES/NO)
+      - layout_grid     : Red Flags / Risk Management (Alert 3-sign banner)
+      - layout_timeline : Kinetic Chain / Biomechanics / Mechanism (Cause -> Effect)
+    """
     avoid_set = {lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS}
     if preferred_layout in VALID_LAYOUT_IDS and preferred_layout not in avoid_set:
         return preferred_layout
 
-    t = text.lower()
+    t = (text or "").lower()
     scores: dict[str, int] = {lid: 0 for lid in VALID_LAYOUT_IDS}
 
-    for kw in ("vs", "違い", "別物", "比較", "ではない", "≠", "使い分け", "対比", "思い込み", "決めつけ"):
+    # 1. Misconception vs Correct -> layout_matrix (Split NG vs OK)
+    for kw in (
+        "vs", "誤解", "別物", "違う", "違い", "ではなく", "≠", "使い分け",
+        "対比", "決めつけ", "逆効果", "落とし穴", "避ける", "サボる",
+    ):
         if kw in t:
             scores["layout_matrix"] += 2
-    for kw in ("ステップ", "step", "手順", "フロー", "順番", "プロセス", "推論", "流れ", "進め方", "セット"):
+
+    # 2. Numbers / Cutoffs / Stats -> layout_hero (ONLY when real clinical numbers exist)
+    has_real_num = bool(re.search(r"\d{1,3}(?:\.\d+)?\s*(?:点|%|秒|°|度|cm|項目|週|か月|ヶ月|RM|回)", t, re.I))
+    if has_real_num:
+        scores["layout_hero"] += 4
+        for kw in ("カットオフ", "mcid", "mdc", "感度", "特異度", "合格率", "割合", "満点", "基準値", "lsi"):
+            if kw in t:
+                scores["layout_hero"] += 2
+    else:
+        scores["layout_hero"] = -5
+
+    # 3. Assessment / Differential Flow -> layout_flow (Diagnostic Flowchart)
+    for kw in (
+        "鑑別", "手順", "フロー", "クラスター", "テスト", "チェック",
+        "slr", "wainner", "wblt", "start back", "spurling", "確認順", "切り分け",
+    ):
         if kw in t:
             scores["layout_flow"] += 2
-    for kw in ("チェック", "鑑別", "視点", "ポイント", "要因", "原因", "観察所見", "触診"):
+
+    # 4. Danger Signs / Risk Management -> layout_grid (Alert 3-sign)
+    for kw in (
+        "危険", "レッドフラッグ", "リスク", "見逃", "悪化", "中止基準", "安全管理",
+        "禁忌", "要注意", "crps", "脊髄症", "貧血", "hb低値", "疲労骨折", "圧迫骨折",
+        "夜間痛", "高刺激",
+    ):
         if kw in t:
-            scores["layout_grid"] += 2
-    for kw in ("実は", "本当", "要注意", "なぜ", "だけ", "mcid", "mdc", "カットオフ", "数値"):
-        if kw in t:
-            scores["layout_hero"] += 2
-    for kw in ("術後", "翌日", "早期", "病期", "急性期", "回復期", "経過", "プロトコル", "段階", "時期別"):
+            scores["layout_grid"] += 3
+
+    # 5. Biomechanics / Kinetic Chain / Mechanism -> layout_timeline (Causal Step)
+    for kw in (
+        "運動連鎖", "メカニズム", "動態", "重心", "回旋", "伸展", "屈曲",
+        "筋活動", "歩行", "起立", "荷重", "離床", "段階", "windlass", "遠心性",
+        "挟み込み", "圧迫ストレス", "代償",
+    ):
         if kw in t:
             scores["layout_timeline"] += 2
 
@@ -657,26 +737,35 @@ def select_layout_id(
 
 
 # ---------------------------------------------------------------------------
-# Spec Builders (Note-Intro Cards, Noon Pearl Cards, & Direct Dict/Markdown)
+# Spec Builders (Structured, Article, & Clinical Pearl)
 # ---------------------------------------------------------------------------
 
 
-def _elements_from_validated_dict(
-    data: dict[str, Any],
-    *,
-    relation_type: str,
-) -> list[XCardElement]:
+def _elements_from_validated_dict(data: dict[str, Any], relation_type: str) -> list[XCardElement]:
     default_syms = ("×", "◎", "◎") if relation_type == "contrast" else ("①", "②", "③")
     out: list[XCardElement] = []
-    for idx, raw in enumerate(data.get("elements", [])[:MAX_ELEMENTS]):
-        sym = str(raw.get("symbol") or "").strip()
-        if sym not in ("①", "②", "③", "×", "◎", "1", "2", "3"):
-            sym = default_syms[idx] if idx < len(default_syms) else f"{idx + 1}"
+    for idx, item in enumerate((data.get("elements") or [])[:MAX_ELEMENTS]):
+        sym = str(item.get("symbol") or default_syms[idx]).strip()
+        if sym not in ("×", "◎", "①", "②", "③", "☑", "⚠"):
+            sym = default_syms[idx]
+        focus = complete_clinical_phrase(
+            str(item.get("focus") or ""),
+            max_chars=MAX_FOCUS_CHARS,
+            fallback=f"確認ポイント{idx + 1}",
+        )
+        interp = complete_clinical_phrase(
+            str(item.get("interpretation") or ""),
+            max_chars=MAX_INTERP_CHARS,
+            fallback="動作反応を再評価",
+        )
+        out.append(XCardElement(focus=focus, interpretation=interp, symbol=sym))
+    while len(out) < 3:
+        idx = len(out)
         out.append(
             XCardElement(
-                focus=str(raw["focus"]).strip(),
-                interpretation=str(raw["interpretation"]).strip(),
-                symbol=sym,
+                focus=f"確認軸{idx + 1}",
+                interpretation="前後反応で再評価",
+                symbol=default_syms[idx],
             )
         )
     return out
@@ -685,7 +774,7 @@ def _elements_from_validated_dict(
 def build_x_card_spec_from_structured(
     data: dict[str, Any],
     *,
-    badge: str = "臨床の視点",
+    badge: str,
     mode: str = "note_intro",
     footer_right: str = DEFAULT_X_HANDLE,
     layout_id: str | None = None,
@@ -693,50 +782,63 @@ def build_x_card_spec_from_structured(
     avoid_layouts: list[str] | None = None,
     extra_meta: dict[str, Any] | None = None,
 ) -> XCardSpec:
-    """Build XCardSpec directly from a pre-validated 3-layer dict."""
-    errs = validate_x_card_dict(data, mode=mode)
-    if errs:
-        raise ValueError(f"Invalid X card structured spec: {errs}")
-
-    relation_type = str(data.get("relation_type") or "flow").strip()
+    relation_type = str(data.get("relation_type") or "flow").strip().lower()
     if relation_type not in ("flow", "contrast"):
         relation_type = "flow"
 
-    combined = " ".join(
-        [
-            badge,
-            data["conclusion_title"],
-            data["takeaway"],
-            *(f"{e['focus']} {e['interpretation']}" for e in data["elements"]),
-        ]
+    title = complete_clinical_phrase(
+        str(data.get("conclusion_title") or ""),
+        max_chars=MAX_TITLE_CHARS,
+        fallback="臨床判断の3つの確認軸",
     )
-    preferred = "layout_matrix" if relation_type == "contrast" else None
-    resolved_layout = (
+    takeaway = complete_clinical_phrase(
+        str(data.get("takeaway") or ""),
+        max_chars=MAX_TAKEAWAY_CHARS,
+        fallback="評価と動作反応をセットで確認",
+    )
+    elements = _elements_from_validated_dict(data, relation_type)
+
+    combined_text = " ".join([badge, title, takeaway] + [f"{e.focus} {e.interpretation}" for e in elements])
+    llm_layout = str(data.get("layout_id") or "").strip()
+    preferred = (
         layout_id
         if layout_id in VALID_LAYOUT_IDS
-        else select_layout_id(combined, avoid_layouts=avoid_layouts, preferred_layout=preferred)
+        else (llm_layout if llm_layout in VALID_LAYOUT_IDS else ("layout_matrix" if relation_type == "contrast" else None))
     )
-    resolved_palette = (
-        palette_id if palette_id in PALETTES else detect_palette_id(combined, domain=badge)
+    chosen_layout = select_layout_id(
+        combined_text,
+        avoid_layouts=avoid_layouts,
+        preferred_layout=preferred,
+    )
+    chosen_palette = (
+        palette_id
+        if palette_id in PALETTES
+        else detect_palette_id(combined_text, domain=badge)
     )
 
-    clean_badge = complete_clinical_phrase(badge.split("｜")[0], max_chars=14, fallback="臨床メモ")
-    if mode == "noon_pearl":
-        for bad in FORBIDDEN_NOON_WORDS:
-            clean_badge = re.sub(re.escape(bad), "", clean_badge, flags=re.IGNORECASE).strip()
-        if not clean_badge:
-            clean_badge = "臨床メモ"
+    big_num = str(data.get("big_number") or "").strip()
+    big_lbl = str(data.get("big_number_label") or "").strip()
+    try:
+        gauge_pct = max(12, min(92, int(data.get("gauge_pct") or 65)))
+    except (TypeError, ValueError):
+        gauge_pct = 65
+
+    if chosen_layout == "layout_hero" and not big_num:
+        big_num, big_lbl, gauge_pct = _extract_big_number(combined_text)
 
     return XCardSpec(
-        badge=clean_badge,
-        conclusion_title=str(data["conclusion_title"]).strip(),
-        elements=_elements_from_validated_dict(data, relation_type=relation_type),
-        takeaway=str(data["takeaway"]).strip(),
-        relation_type=relation_type,
+        badge=complete_clinical_phrase(badge, max_chars=14, fallback="臨床メモ"),
+        conclusion_title=title,
+        elements=elements,
+        takeaway=takeaway,
+        relation_type="contrast" if chosen_layout == "layout_matrix" else relation_type,
         mode=mode,
-        footer_right=footer_right,
-        layout_id=resolved_layout,
-        palette_id=resolved_palette,
+        footer_right=footer_right or DEFAULT_X_HANDLE,
+        layout_id=chosen_layout,
+        palette_id=chosen_palette,
+        big_number=big_num[:10],
+        big_number_label=complete_clinical_phrase(big_lbl, max_chars=14, fallback="臨床の目安") if big_lbl else "",
+        gauge_pct=gauge_pct,
         extra_meta=extra_meta or {},
     )
 
@@ -749,13 +851,6 @@ def build_x_card_spec_from_article(
     forced_palette: str | None = None,
     use_llm: bool = True,
 ) -> XCardSpec:
-    """
-    Distill an article entry into a standalone 3-layer 16:9 X clinical diagram card.
-    Priority:
-      1. Explicit curated `art["x_card"]` dict (if valid)
-      2. LLM structured summarization via `X_CARD_SUMMARY_SYSTEM_PROMPT` (if API key available)
-      3. Strict non-truncating deterministic fallback
-    """
     badge_raw = str(art.get("badge") or "臨床メモ").split("｜")[0]
     badge = complete_clinical_phrase(badge_raw, max_chars=14, fallback="臨床メモ")
 
@@ -779,9 +874,9 @@ def build_x_card_spec_from_article(
                 f"記事タイトル: {art.get('title', '')}",
                 f"核心メッセージ: {strip_html(art.get('header_msg', ''))}",
                 f"投稿文: {art.get('post', '')}",
-                f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_desc', ''))} / {strip_html(art.get('box1_point', ''))}",
-                f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_desc', ''))} / {strip_html(art.get('box2_point', ''))}",
-                f"臨床推論: {strip_html(art.get('mid_text', ''))} / {strip_html(art.get('mid_note', ''))}",
+                f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_tag', ''))}",
+                f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_tag', ''))}",
+                f"臨床推論: {strip_html(art.get('mid_text', ''))}",
                 "ステップ:\n"
                 + "\n".join(
                     f"- {strip_html(st[1])}: {strip_html(st[2])}"
@@ -810,6 +905,7 @@ def build_x_card_spec_from_article(
             combined,
             mode="note_intro",
             preferred_relation=pref_rel,
+            preferred_layout=layout_id,
         )
         if llm_data:
             return build_x_card_spec_from_structured(
@@ -822,11 +918,11 @@ def build_x_card_spec_from_article(
                 extra_meta={"article_key": art.get("key", ""), "source": "llm"},
             )
 
-    # 3. Deterministic non-truncating fallback
+    # 3. Deterministic ultra-concise fallback (zero truncation)
     conclusion_title = complete_clinical_phrase(
         art.get("header_msg") or art.get("header_title") or art.get("title", ""),
         max_chars=MAX_TITLE_CHARS,
-        fallback="局所と動作を統合して評価する",
+        fallback="局所と動作を統合して判断する",
     )
 
     elements: list[XCardElement] = []
@@ -836,12 +932,12 @@ def build_x_card_spec_from_article(
         lbl = complete_clinical_phrase(
             step[1] if len(step) > 1 else "",
             max_chars=MAX_FOCUS_CHARS,
-            fallback=f"確認ポイント{idx + 1}",
+            fallback=f"確認軸{idx + 1}",
         )
         interp = complete_clinical_phrase(
             step[2] if len(step) > 2 else "",
             max_chars=MAX_INTERP_CHARS,
-            fallback="動作と反応で再評価",
+            fallback="動作反応で再評価",
         )
         elements.append(XCardElement(focus=lbl, interpretation=interp, symbol=default_syms[idx]))
 
@@ -863,10 +959,14 @@ def build_x_card_spec_from_article(
             )
 
     takeaway = complete_clinical_phrase(
-        art.get("mid_text") or art.get("header_msg") or "局所所見と動作反応をセットで再評価する",
+        art.get("mid_text") or art.get("header_msg") or "局所所見と動作反応をセットで確認",
         max_chars=MAX_TAKEAWAY_CHARS,
-        fallback="局所所見と動作反応をセットで再評価する",
+        fallback="局所所見と動作反応をセットで確認",
     )
+
+    big_num, big_lbl, gauge_pct = ("", "", 65)
+    if layout_id == "layout_hero":
+        big_num, big_lbl, gauge_pct = _extract_big_number(combined)
 
     return XCardSpec(
         badge=badge,
@@ -878,6 +978,9 @@ def build_x_card_spec_from_article(
         footer_right=DEFAULT_X_HANDLE,
         layout_id=layout_id,
         palette_id=palette_id,
+        big_number=big_num,
+        big_number_label=big_lbl,
+        gauge_pct=gauge_pct,
         extra_meta={"article_key": art.get("key", ""), "source": "fallback"},
     )
 
@@ -895,7 +998,7 @@ def build_x_card_spec_from_noon(
     use_llm: bool = True,
 ) -> XCardSpec:
     """
-    Build a standalone 3-layer 16:9 X card spec for a noon clinical pearl post.
+    Build a standalone ultra-concise 16:9 X card spec for a clinical pearl post.
     Strictly link-free & zero-promotion (no 'note' or URL text anywhere on the card).
     """
     combined = f"領域: {domain}\nトピック: {topic}\n要約: {summary}\n投稿文:\n{post}\n参考: {reference}"
@@ -922,6 +1025,7 @@ def build_x_card_spec_from_noon(
             combined,
             mode="noon_pearl",
             preferred_relation=pref_rel,
+            preferred_layout=layout_id,
         )
         if llm_data:
             return build_x_card_spec_from_structured(
@@ -935,68 +1039,113 @@ def build_x_card_spec_from_noon(
                 extra_meta={"source": "llm"},
             )
 
-    # Deterministic non-truncating fallback
-    sentences = [
-        s.strip()
-        for s in re.split(r"[\n。！？!?]+", strip_html(URL_RE.sub("", post)))
-        if len(s.strip()) >= 6
+    # Deterministic ultra-concise fallback (split raw lines BEFORE strip_html so bullets are preserved!)
+    raw_post_no_url = URL_RE.sub("", post or "")
+    clean_summary = strip_html(summary or "")
+    if clean_summary.startswith("記事テーマ『"):
+        clean_summary = ""
+
+    bullet_lines = [
+        _strip_prefixes(ln)
+        for ln in raw_post_no_url.splitlines()
+        if ln.strip().startswith(("・", "-", "●", "①", "②", "③"))
     ]
+    raw_lines = [
+        _strip_prefixes(s)
+        for ln in raw_post_no_url.splitlines()
+        for s in re.split(r"[。！？!?]+", ln)
+        if len(s.strip()) >= 5 and "図解" not in s and "画像" not in s
+    ]
+    summary_chunks = [
+        _strip_prefixes(s)
+        for s in re.split(r"[\n。！？!?]+", clean_summary)
+        if len(s.strip()) >= 5
+    ]
+
+    candidate_phrases = bullet_lines + summary_chunks + raw_lines
+
     conclusion_title = complete_clinical_phrase(
         topic,
         max_chars=MAX_TITLE_CHARS,
-        fallback="評価の条件統一が臨床判断の軸",
+        fallback="臨床で見るべき3つの判断軸",
     )
-    default_syms = ("×", "◎", "◎") if pref_rel == "contrast" else ("①", "②", "③")
-    default_focuses = (
-        ("従来の見方", "見るべき評価軸", "次の一手")
-        if pref_rel == "contrast"
-        else ("確認すべき前提", "評価の見極め", "介入の調整")
-    )
+
+    if layout_id == "layout_matrix":
+        default_syms = ("×", "◎", "◎")
+        default_focuses = ("よくある誤解", "現場の正解", "次の一手")
+    elif layout_id == "layout_grid":
+        default_syms = ("⚠", "⚠", "⚠")
+        default_focuses = ("見逃せないサイン①", "見逃せないサイン②", "即確認すべき項目")
+    elif layout_id == "layout_flow":
+        default_syms = ("☑", "☑", "☑")
+        default_focuses = ("確認① 前提チェック", "確認② 鑑別ポイント", "確認③ 負荷・介入")
+    elif layout_id == "layout_timeline":
+        default_syms = ("①", "②", "③")
+        default_focuses = ("原因・起点", "起きる現象", "現場の介入")
+    else:
+        default_syms = ("①", "②", "③")
+        default_focuses = ("見るべき指標", "臨床での意味", "明日の一手")
+
     elements: list[XCardElement] = []
     for idx in range(MAX_ELEMENTS):
-        raw_sent = sentences[idx] if idx < len(sentences) else topic
+        raw_item = candidate_phrases[idx] if idx < len(candidate_phrases) else topic
+        # If bullet has "見出し：内容" or "見出し→内容", split cleanly into focus & interpretation!
+        split_m = re.split(r"[：:→]+", raw_item, maxsplit=1)
+        if len(split_m) == 2 and len(split_m[0].strip()) >= 3 and len(split_m[1].strip()) >= 3:
+            f_txt = complete_clinical_phrase(split_m[0], MAX_FOCUS_CHARS, default_focuses[idx])
+            i_txt = complete_clinical_phrase(split_m[1], MAX_INTERP_CHARS, "反応を確認し調整")
+        else:
+            f_txt = default_focuses[idx]
+            i_txt = complete_clinical_phrase(raw_item, MAX_INTERP_CHARS, "条件を揃え反応確認")
+
+        for bad in FORBIDDEN_NOON_WORDS:
+            f_txt = re.sub(re.escape(bad), "", f_txt, flags=re.IGNORECASE).strip()
+            i_txt = re.sub(re.escape(bad), "", i_txt, flags=re.IGNORECASE).strip()
+
         elements.append(
             XCardElement(
-                focus=default_focuses[idx],
-                interpretation=complete_clinical_phrase(
-                    raw_sent,
-                    max_chars=MAX_INTERP_CHARS,
-                    fallback="条件を揃え反応を確認",
-                ),
+                focus=f_txt or default_focuses[idx],
+                interpretation=i_txt or "条件を揃え反応確認",
                 symbol=default_syms[idx],
             )
         )
 
-    takeaway_src = sentences[-1] if sentences else topic
+    takeaway_src = (
+        bullet_lines[-1]
+        if bullet_lines
+        else (summary_chunks[-1] if summary_chunks else (raw_lines[-1] if raw_lines else topic))
+    )
     takeaway = complete_clinical_phrase(
         takeaway_src,
         max_chars=MAX_TAKEAWAY_CHARS,
-        fallback="測定条件を揃えて反応を再評価する",
+        fallback="評価条件を揃えて反応を再評価",
     )
     for bad in FORBIDDEN_NOON_WORDS:
         takeaway = re.sub(re.escape(bad), "", takeaway, flags=re.IGNORECASE).strip()
+
+    big_num, big_lbl, gauge_pct = ("", "", 65)
+    if layout_id == "layout_hero":
+        big_num, big_lbl, gauge_pct = _extract_big_number(combined)
 
     return XCardSpec(
         badge=clean_badge,
         conclusion_title=conclusion_title,
         elements=elements,
-        takeaway=takeaway or "測定条件を揃えて反応を再評価する",
+        takeaway=takeaway or "評価条件を揃えて反応を再評価",
         relation_type=pref_rel,
         mode="noon_pearl",
         footer_right=DEFAULT_X_HANDLE,
         layout_id=layout_id,
         palette_id=palette_id,
+        big_number=big_num,
+        big_number_label=big_lbl,
+        gauge_pct=gauge_pct,
         extra_meta={"source": "fallback"},
     )
 
 
 # ---------------------------------------------------------------------------
-# 3-Layer High-Legibility 1200x675px (16:9) HTML/CSS Templates
-# Rules enforced:
-# - ZERO layout names or English meta labels (no "CONCLUSION FIRST", no "STEP")
-# - Minimum font size >= 22px across EVERY element (Title 38-44px)
-# - Large expanded 3-element diagram area (no giant 1-line center box)
-# - Explicit visual relation symbols (→, ↓, × vs ◎)
+# 5 Distinct High-Impact 1200x675px (16:9) HTML/CSS Templates
 # ---------------------------------------------------------------------------
 
 
@@ -1005,166 +1154,233 @@ def _esc(s: str) -> str:
 
 
 def _title_font_size(title: str) -> int:
-    """Choose 38-44px so <= 28 chars fits cleanly without awkward 1-char wraps."""
-    n = len(title)
+    n = _visual_len(title)
+    if n <= 16:
+        return 46
     if n <= 20:
-        return 44
-    if n <= 23:
-        return 42
-    if n <= 26:
-        return 40
-    return 38
+        return 43
+    if n <= 24:
+        return 39
+    return 35
 
 
-def _symbol_variant_class(sym: str) -> str:
-    if sym in ("×", "✕", "✖"):
-        return "is-neg"
-    if sym in ("◎", "○", "◯"):
-        return "is-pos"
-    return "is-num"
-
-
-def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
-    """3 large side-by-side cards connected by bold '→' arrows."""
-    cards: list[str] = []
-    elems = spec.elements[:MAX_ELEMENTS]
-    for idx, el in enumerate(elems, start=1):
-        sym = el.symbol or ("①", "②", "③")[idx - 1]
-        sym_cls = _symbol_variant_class(sym)
-        cards.append(
-            f"""
-            <div class="col-card {sym_cls}">
-              <div class="col-top">
-                <span class="sym-badge {sym_cls}">{_esc(sym)}</span>
-                <span class="role-tag">見るべき点</span>
-              </div>
-              <div class="focus-txt">{_esc(el.focus)}</div>
-              <div class="down-arrow">↓</div>
-              <div class="interp-box {sym_cls}">
-                <div class="interp-tag">臨床解釈</div>
-                <div class="interp-txt">{_esc(el.interpretation)}</div>
-              </div>
-            </div>
-            """
-        )
-        if idx < len(elems):
-            cards.append('<div class="between-arrow">→</div>')
-    return f'<div class="flow-stage">{"".join(cards)}</div>'
+def _big_num_font_size(num_str: str) -> int:
+    n = len(num_str)
+    if n <= 3:
+        return 84
+    if n <= 5:
+        return 72
+    if n <= 7:
+        return 60
+    return 50
 
 
 def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
-    """Contrast layout highlighting × vs ◎ with bold '→' causal arrows."""
+    """
+    1. 誤解 vs 正解（左右スプリット型）
+    Left: Red-accented NG panel | Center: Giant VS/→ circle | Right: Green-accented OK panel
+    """
     elems = spec.elements[:MAX_ELEMENTS]
-    rows: list[str] = []
-    for idx, el in enumerate(elems):
-        sym = el.symbol if el.symbol in ("×", "◎") else ("×" if idx == 0 else "◎")
-        sym_cls = _symbol_variant_class(sym)
-        role_lbl = "陥りがちな見方" if sym == "×" else "臨床で見るべき軸"
-        rows.append(
-            f"""
-            <div class="row-card {sym_cls}">
-              <div class="row-left">
-                <span class="sym-badge lg {sym_cls}">{_esc(sym)}</span>
-                <div class="row-focus-wrap">
-                  <div class="role-tag inline {sym_cls}">{_esc(role_lbl)}</div>
-                  <div class="row-focus-txt">{_esc(el.focus)}</div>
-                </div>
-              </div>
-              <div class="row-arrow {sym_cls}">→</div>
-              <div class="row-right {sym_cls}">
-                <div class="interp-tag inline">臨床解釈</div>
-                <div class="row-interp-txt">{_esc(el.interpretation)}</div>
-              </div>
-            </div>
-            """
-        )
-    return f'<div class="rows-stage">{"".join(rows)}</div>'
+    neg_items = [e for e in elems if e.symbol in ("×", "✕", "✖")]
+    pos_items = [e for e in elems if e.symbol not in ("×", "✕", "✖")]
+    if not neg_items and elems:
+        neg_items = [elems[0]]
+        pos_items = elems[1:]
+    if not pos_items and len(elems) >= 2:
+        pos_items = [elems[-1]]
+        neg_items = elems[:-1]
 
+    ng_html = "".join(
+        f"""
+        <div class="split-item is-ng">
+          <div class="split-icon is-ng">×</div>
+          <div class="split-txt">
+            <div class="split-head">{_esc(el.focus)}</div>
+            <div class="split-sub">{_esc(el.interpretation)}</div>
+          </div>
+        </div>
+        """
+        for el in neg_items
+    )
+    ok_html = "".join(
+        f"""
+        <div class="split-item is-ok">
+          <div class="split-icon is-ok">◎</div>
+          <div class="split-txt">
+            <div class="split-head">{_esc(el.focus)}</div>
+            <div class="split-sub">{_esc(el.interpretation)}</div>
+          </div>
+        </div>
+        """
+        for el in pos_items
+    )
 
-def _render_body_grid(spec: XCardSpec, p: dict[str, str]) -> str:
-    """3 full-width horizontal structured rows: [① 見るべき点] → [臨床解釈]."""
-    elems = spec.elements[:MAX_ELEMENTS]
-    rows: list[str] = []
-    for idx, el in enumerate(elems, start=1):
-        sym = el.symbol or ("①", "②", "③")[idx - 1]
-        sym_cls = _symbol_variant_class(sym)
-        rows.append(
-            f"""
-            <div class="row-card {sym_cls}">
-              <div class="row-left">
-                <span class="sym-badge lg {sym_cls}">{_esc(sym)}</span>
-                <div class="row-focus-wrap">
-                  <div class="role-tag inline">見るべき点</div>
-                  <div class="row-focus-txt">{_esc(el.focus)}</div>
-                </div>
-              </div>
-              <div class="row-arrow">→</div>
-              <div class="row-right {sym_cls}">
-                <div class="interp-tag inline">臨床解釈</div>
-                <div class="row-interp-txt">{_esc(el.interpretation)}</div>
-              </div>
-            </div>
-            """
-        )
-    return f'<div class="rows-stage">{"".join(rows)}</div>'
+    return f"""
+    <div class="split-stage">
+      <div class="split-panel panel-ng">
+        <div class="panel-header ng-head">
+          <span class="pill-tag ng-pill">NG</span>
+          <span>よくある誤解・落とし穴</span>
+        </div>
+        <div class="split-list">{ng_html}</div>
+      </div>
+
+      <div class="vs-bridge">
+        <div class="vs-circle">VS</div>
+        <div class="vs-arrow">→</div>
+      </div>
+
+      <div class="split-panel panel-ok">
+        <div class="panel-header ok-head">
+          <span class="pill-tag ok-pill">OK</span>
+          <span>現場で押さえる正解</span>
+        </div>
+        <div class="split-list">{ok_html}</div>
+      </div>
+    </div>
+    """
 
 
 def _render_body_hero(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    Expanded 3-element evidence layout (replaces the old huge 1-line conclusion box).
-    Uses full central area for 3 bold evidence cards with ×/◎ or ①②③ & ↓ arrows.
+    2. 数値・カットオフ値（ビッグナンバー＋ゲージ型）
+    Left ~39%: Giant 72-84px stat + threshold gauge bar
+    Right ~61%: 3 concise high-contrast insight rows
+    """
+    big_num = spec.big_number or "3軸"
+    big_lbl = spec.big_number_label or "臨床の目安ライン"
+    num_px = _big_num_font_size(big_num)
+    pct = max(12, min(92, int(spec.gauge_pct or 65)))
+
+    rows_html = "".join(
+        f"""
+        <div class="hero-row">
+          <div class="hero-idx">0{idx}</div>
+          <div class="hero-row-body">
+            <div class="hero-row-focus">{_esc(el.focus)}</div>
+            <div class="hero-row-interp">{_esc(el.interpretation)}</div>
+          </div>
+        </div>
+        """
+        for idx, el in enumerate(spec.elements[:MAX_ELEMENTS], start=1)
+    )
+
+    return f"""
+    <div class="hero-stage">
+      <div class="stat-spotlight">
+        <div class="stat-kicker">KEY NUMBER</div>
+        <div class="stat-value" style="font-size:{num_px}px;">{_esc(big_num)}</div>
+        <div class="stat-label">{_esc(big_lbl)}</div>
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div class="gauge-fill" style="width:{pct}%;"></div>
+            <div class="gauge-marker" style="left:{pct}%;"></div>
+          </div>
+          <div class="gauge-scale">
+            <span>LOW</span>
+            <span>基準ライン</span>
+            <span>HIGH</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-insights">
+        {rows_html}
+      </div>
+    </div>
+    """
+
+
+def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
+    """
+    3. 評価手順・鑑別フロー（☑＋YES/NO診断フローチャート型）
+    3 structured decision cards connected by bold arrows with ☑ checkboxes and YES/NO pills.
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    cards: list[str] = []
+    branch_tags = (
+        ("YES", "次へ進む"),
+        ("YES", "原因を絞る"),
+        ("CHECK", "介入・再評価"),
+    )
+    nodes: list[str] = []
     for idx, el in enumerate(elems, start=1):
-        sym = el.symbol or ("①", "②", "③")[idx - 1]
-        sym_cls = _symbol_variant_class(sym)
-        cards.append(
+        b_pill, b_hint = branch_tags[idx - 1]
+        nodes.append(
             f"""
-            <div class="col-card elevated {sym_cls}">
-              <div class="col-top">
-                <span class="sym-badge {sym_cls}">{_esc(sym)}</span>
-                <span class="role-tag">見るべき点</span>
+            <div class="diag-node">
+              <div class="diag-top">
+                <span class="diag-check">☑</span>
+                <span class="diag-num">0{idx}</span>
               </div>
-              <div class="focus-txt">{_esc(el.focus)}</div>
-              <div class="down-arrow">↓</div>
-              <div class="interp-box {sym_cls}">
-                <div class="interp-tag">臨床解釈</div>
-                <div class="interp-txt">{_esc(el.interpretation)}</div>
+              <div class="diag-focus">{_esc(el.focus)}</div>
+              <div class="diag-branch-row">
+                <span class="diag-yn {'is-final' if idx == len(elems) else ''}">{b_pill}</span>
+                <span class="diag-yn-arrow">↓</span>
+                <span class="diag-hint">{b_hint}</span>
               </div>
+              <div class="diag-action">{_esc(el.interpretation)}</div>
             </div>
             """
         )
-    return f'<div class="tri-stage">{"".join(cards)}</div>'
+        if idx < len(elems):
+            nodes.append('<div class="diag-connector">→</div>')
+    return f'<div class="diag-stage">{"".join(nodes)}</div>'
+
+
+def _render_body_grid(spec: XCardSpec, p: dict[str, str]) -> str:
+    """
+    4. 危険サイン・リスク管理（⚠ 3大アラート型）
+    Top hazard strip + 3 bold alert cards with ⚠ 01/02/03 badges.
+    """
+    elems = spec.elements[:MAX_ELEMENTS]
+    cards = "".join(
+        f"""
+        <div class="alert-card">
+          <div class="alert-badge-row">
+            <span class="alert-badge">⚠ 0{idx}</span>
+            <span class="alert-tag">見逃し注意</span>
+          </div>
+          <div class="alert-focus">{_esc(el.focus)}</div>
+          <div class="alert-divider"></div>
+          <div class="alert-interp">{_esc(el.interpretation)}</div>
+        </div>
+        """
+        for idx, el in enumerate(elems, start=1)
+    )
+    return f"""
+    <div class="alert-stage">
+      <div class="alert-ribbon">
+        <span class="ribbon-icon">⚠</span>
+        <span>臨床で絶対に見逃せない3大チェックサイン</span>
+      </div>
+      <div class="alert-grid">{cards}</div>
+    </div>
+    """
 
 
 def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
-    """Horizontal progression rail (① → ② → ③) over 3 large cards."""
+    """
+    5. 運動連鎖・メカニズム（原因 → 現象 → 結果 因果ステップ図）
+    Minimal boxes; bold horizontal kinetic track with large directional chevrons.
+    """
     elems = spec.elements[:MAX_ELEMENTS]
-    nodes: list[str] = []
+    stage_labels = ("原因・起点", "起きる現象", "結果・介入")
+    parts: list[str] = []
     for idx, el in enumerate(elems, start=1):
-        sym = el.symbol or ("①", "②", "③")[idx - 1]
-        sym_cls = _symbol_variant_class(sym)
-        nodes.append(
+        lbl = stage_labels[idx - 1]
+        is_last = idx == len(elems)
+        parts.append(
             f"""
-            <div class="tl-col">
-              <div class="tl-node-row">
-                <span class="tl-circle {sym_cls}">{_esc(sym)}</span>
-                {('<span class="tl-arrow">→</span>' if idx < len(elems) else '')}
-              </div>
-              <div class="col-card compact {sym_cls}">
-                <div class="role-tag">見るべき点</div>
-                <div class="focus-txt">{_esc(el.focus)}</div>
-                <div class="down-arrow">↓</div>
-                <div class="interp-box {sym_cls}">
-                  <div class="interp-tag">臨床解釈</div>
-                  <div class="interp-txt">{_esc(el.interpretation)}</div>
-                </div>
-              </div>
+            <div class="chain-step {'is-result' if is_last else ''}">
+              <div class="chain-pill {'is-result' if is_last else ''}">{lbl}</div>
+              <div class="chain-focus">{_esc(el.focus)}</div>
+              <div class="chain-bar {'is-result' if is_last else ''}"></div>
+              <div class="chain-interp">{_esc(el.interpretation)}</div>
             </div>
             """
         )
-    return f'<div class="tl-stage">{"".join(nodes)}</div>'
+        if not is_last:
+            parts.append('<div class="chain-chevron">▶</div>')
+    return f'<div class="chain-stage">{"".join(parts)}</div>'
 
 
 def build_x_card_html(spec: XCardSpec) -> str:
@@ -1173,16 +1389,18 @@ def build_x_card_html(spec: XCardSpec) -> str:
 
     if layout_id == "layout_matrix":
         body_html = _render_body_matrix(spec, p)
-    elif layout_id == "layout_grid":
-        body_html = _render_body_grid(spec, p)
     elif layout_id == "layout_hero":
         body_html = _render_body_hero(spec, p)
+    elif layout_id == "layout_grid":
+        body_html = _render_body_grid(spec, p)
     elif layout_id == "layout_timeline":
         body_html = _render_body_timeline(spec, p)
     else:
         body_html = _render_body_flow(spec, p)
 
     title_px = _title_font_size(spec.conclusion_title)
+    is_alert = layout_id == "layout_grid"
+    top_bar_color = p["neg_strong"] if is_alert else p["accent"]
 
     return f"""<!DOCTYPE html>
 <html lang="ja">
@@ -1190,388 +1408,638 @@ def build_x_card_html(spec: XCardSpec) -> str:
 <meta charset="UTF-8">
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{
+  html, body {{
     width: {CARD_WIDTH}px;
     height: {CARD_HEIGHT}px;
-    background: {p["bg"]};
-    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
-    color: {p["text"]};
     overflow: hidden;
   }}
+  body {{
+    background-color: {p["bg"]};
+    background-image:
+      radial-gradient({p["bg_dot"]} 1.4px, transparent 1.4px),
+      radial-gradient(circle at 92% 10%, {p["accent_soft"]} 0%, transparent 42%),
+      radial-gradient(circle at 6% 92%, {p["primary_soft"]} 0%, transparent 44%);
+    background-size: 22px 22px, 100% 100%, 100% 100%;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
+    color: {p["text"]};
+    position: relative;
+  }}
+
+  /* Top bold editorial accent stripe */
+  .top-accent-bar {{
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 9px;
+    background: linear-gradient(90deg, {p["primary"]} 0%, {top_bar_color} 100%);
+  }}
+
   .canvas {{
     width: {CARD_WIDTH}px;
     height: {CARD_HEIGHT}px;
-    padding: 20px 28px;
+    padding: 24px 34px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }}
+
+  /* Header */
+  .header {{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }}
+  .header-meta {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }}
+  .cat-badge {{
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: {top_bar_color};
+    color: #FFFFFF;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+  }}
+  .handle {{
+    font-size: 20px;
+    font-weight: 800;
+    color: {p["primary_mid"]};
+    letter-spacing: 0.02em;
+  }}
+  .title {{
+    font-size: {title_px}px;
+    font-weight: 900;
+    line-height: 1.18;
+    color: {p["primary"]};
+    letter-spacing: -0.02em;
+  }}
+
+  /* Main Stage */
+  .main-stage {{
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }}
+
+  /* Footer Takeaway Bar */
+  .footer-bar {{
+    background: {p["primary"]};
+    color: #FFFFFF;
+    border-radius: 14px;
+    padding: 13px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+  }}
+  .footer-pill {{
+    flex-shrink: 0;
+    background: {p["accent"]};
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: 900;
+    padding: 5px 14px;
+    border-radius: 8px;
+    letter-spacing: 0.04em;
+  }}
+  .footer-text {{
+    font-size: 23px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+
+  /* =========================================================
+     1. layout_matrix: 誤解 vs 正解（左右スプリット型）
+     ========================================================= */
+  .split-stage {{
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }}
+  .split-panel {{
+    flex: 1;
+    border-radius: 20px;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }}
+  .panel-ng {{
+    background: #FFFFFF;
+    border: 3px solid {p["neg_border"]};
+    background-image: linear-gradient(180deg, {p["neg_bg"]} 0%, #FFFFFF 34%);
+  }}
+  .panel-ok {{
+    background: #FFFFFF;
+    border: 3px solid {p["pos_border"]};
+    background-image: linear-gradient(180deg, {p["pos_bg"]} 0%, #FFFFFF 34%);
+  }}
+  .panel-header {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 22px;
+    font-weight: 900;
+  }}
+  .ng-head {{ color: {p["neg_text"]}; }}
+  .ok-head {{ color: {p["pos_text"]}; }}
+  .pill-tag {{
+    padding: 4px 14px;
+    border-radius: 999px;
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }}
+  .ng-pill {{ background: {p["neg_strong"]}; }}
+  .ok-pill {{ background: {p["pos_strong"]}; }}
+
+  .split-list {{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+  }}
+  .split-item {{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 14px;
+  }}
+  .split-item.is-ng {{
+    background: {p["neg_bg"]};
+    border-left: 6px solid {p["neg_strong"]};
+  }}
+  .split-item.is-ok {{
+    background: {p["pos_bg"]};
+    border-left: 6px solid {p["pos_strong"]};
+  }}
+  .split-icon {{
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }}
+  .split-icon.is-ng {{ background: {p["neg_strong"]}; }}
+  .split-icon.is-ok {{ background: {p["pos_strong"]}; }}
+  .split-head {{
+    font-size: 24px;
+    font-weight: 900;
+    color: {p["text"]};
+    line-height: 1.25;
+  }}
+  .split-sub {{
+    font-size: 21px;
+    font-weight: 700;
+    color: {p["muted"]};
+    margin-top: 4px;
+    line-height: 1.25;
+  }}
+  .vs-bridge {{
+    align-self: center;
+    margin: 0 -22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    z-index: 5;
+    flex-shrink: 0;
+  }}
+  .vs-circle {{
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    background: {p["primary"]};
+    color: #FFFFFF;
+    border: 5px solid {p["bg"]};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  }}
+  .vs-arrow {{
+    font-size: 26px;
+    font-weight: 900;
+    color: {p["primary"]};
+    background: {p["bg"]};
+    border-radius: 999px;
+    padding: 0 8px;
+    line-height: 1;
+  }}
+
+  /* =========================================================
+     2. layout_hero: 数値・カットオフ値（ビッグナンバー型）
+     ========================================================= */
+  .hero-stage {{
+    width: 100%;
+    display: flex;
+    gap: 22px;
+    align-items: stretch;
+  }}
+  .stat-spotlight {{
+    width: 39%;
+    background: linear-gradient(155deg, {p["primary"]} 0%, {p["primary_mid"]} 100%);
+    border-radius: 22px;
+    padding: 26px 24px;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    position: relative;
+    overflow: hidden;
+  }}
+  .stat-spotlight::after {{
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+  }}
+  .stat-kicker {{
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: {p["accent_text_on_dark"]};
+  }}
+  .stat-value {{
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  }}
+  .stat-label {{
+    font-size: 23px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.92);
+  }}
+  .gauge-wrap {{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }}
+  .gauge-track {{
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    position: relative;
+  }}
+  .gauge-fill {{
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, {p["accent_text_on_dark"]} 0%, {p["accent"]} 100%);
+  }}
+  .gauge-marker {{
+    position: absolute;
+    top: -5px;
+    width: 6px;
+    height: 26px;
+    border-radius: 3px;
+    background: #FFFFFF;
+    transform: translateX(-50%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  }}
+  .gauge-scale {{
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.72);
+  }}
+
+  .hero-insights {{
+    flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 14px;
   }}
-
-  /* Layer 1: Conclusion Title Header (38-44px, zero dev labels) */
-  .hdr {{
-    background: linear-gradient(125deg, {p["primary"]} 0%, {p["primary_mid"]} 100%);
-    color: #FFFFFF;
+  .hero-row {{
+    flex: 1;
+    background: #FFFFFF;
+    border: 2px solid {p["border"]};
+    border-left: 8px solid {p["accent"]};
     border-radius: 16px;
-    padding: 16px 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
-  }}
-  .hdr-top {{
+    padding: 16px 22px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
   }}
-  .hdr-badge {{
-    display: inline-block;
-    background: {p["badge_bg"]};
-    color: {p["badge_text"]};
-    border: 2px solid {p["badge_border"]};
-    font-size: 25px;
-    font-weight: 900;
-    padding: 5px 20px;
-    border-radius: 999px;
-    line-height: 1.2;
-    letter-spacing: 0.02em;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
-  }}
-  .hdr-handle {{
-    font-size: 23px;
-    font-weight: 800;
-    color: {p["accent_text_on_dark"]};
-    line-height: 1.25;
-  }}
-  .hdr-title {{
-    font-size: {title_px}px;
-    font-weight: 900;
-    line-height: 1.22;
-    letter-spacing: -0.015em;
-    color: #FFFFFF;
-  }}
-
-  /* Layer 2: Expanded 3-Element Clinical Diagram Area */
-  .stage {{
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }}
-
-  /* Shared visual symbols & role tags (all >= 22px) */
-  .sym-badge {{
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    height: 44px;
-    padding: 0 10px;
-    border-radius: 12px;
-    font-size: 26px;
-    font-weight: 900;
-    color: #FFFFFF;
-    background: {p["primary"]};
-    flex-shrink: 0;
-  }}
-  .sym-badge.lg {{
-    min-width: 52px;
-    height: 52px;
-    font-size: 30px;
-    border-radius: 14px;
-  }}
-  .sym-badge.is-neg {{ background: {p["neg_border"]}; }}
-  .sym-badge.is-pos {{ background: {p["pos_border"]}; }}
-  .sym-badge.is-num {{ background: {p["primary"]}; }}
-
-  .role-tag {{
-    display: inline-block;
-    align-self: flex-start;
-    background: {p["primary_soft"]};
-    color: {p["primary"]};
-    font-size: 22px;
-    font-weight: 800;
-    padding: 3px 12px;
-    border-radius: 8px;
-    line-height: 1.2;
-  }}
-  .role-tag.is-neg {{
-    background: {p["neg_bg"]};
-    color: {p["neg_text"]};
-  }}
-  .role-tag.is-pos {{
-    background: {p["pos_bg"]};
-    color: {p["pos_text"]};
-  }}
-  .role-tag.inline {{
-    margin-bottom: 4px;
-  }}
-
-  .interp-tag {{
-    display: inline-block;
-    font-size: 22px;
-    font-weight: 800;
-    color: {p["accent_dark"]};
-    line-height: 1.2;
-    margin-bottom: 4px;
-  }}
-  .interp-tag.inline {{
-    margin-bottom: 4px;
-  }}
-
-  /* Column-based layouts (flow, hero, timeline) */
-  .flow-stage {{
-    flex: 1;
-    display: flex;
-    align-items: stretch;
-    gap: 10px;
-  }}
-  .tri-stage {{
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }}
-  .between-arrow {{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 36px;
+  .hero-idx {{
+    font-size: 32px;
     font-weight: 900;
     color: {p["accent"]};
-    flex-shrink: 0;
-    width: 34px;
+    line-height: 1;
+    min-width: 48px;
   }}
-  .col-card {{
+  .hero-row-focus {{
+    font-size: 25px;
+    font-weight: 900;
+    color: {p["primary"]};
+    line-height: 1.2;
+  }}
+  .hero-row-interp {{
+    font-size: 21px;
+    font-weight: 700;
+    color: {p["muted"]};
+    margin-top: 4px;
+    line-height: 1.25;
+  }}
+
+  /* =========================================================
+     3. layout_flow: 評価手順・鑑別フロー（診断フローチャート型）
+     ========================================================= */
+  .diag-stage {{
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }}
+  .diag-node {{
     flex: 1;
-    background: {p["surface"]};
-    border: 2px solid {p["border"]};
+    background: #FFFFFF;
+    border: 2.5px solid {p["border"]};
     border-top: 8px solid {p["primary"]};
-    border-radius: 16px;
-    padding: 18px 20px;
+    border-radius: 18px;
+    padding: 20px 20px 18px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 8px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
   }}
-  .col-card.is-neg {{ border-top-color: {p["neg_border"]}; }}
-  .col-card.is-pos {{ border-top-color: {p["pos_border"]}; }}
-  .col-card.elevated {{
-    border-width: 2.5px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
-  }}
-  .col-card.compact {{
-    padding: 14px 18px;
-    gap: 6px;
-  }}
-  .col-top {{
+  .diag-top {{
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
   }}
-  .focus-txt {{
-    font-size: 26px;
-    font-weight: 900;
-    color: {p["text"]};
-    line-height: 1.3;
-    min-height: 68px;
-    display: flex;
-    align-items: center;
-  }}
-  .down-arrow {{
-    text-align: center;
-    font-size: 28px;
+  .diag-check {{
+    font-size: 34px;
     font-weight: 900;
     color: {p["accent"]};
     line-height: 1;
   }}
-  .interp-box {{
-    background: {p["accent_soft"]};
-    border-left: 6px solid {p["accent"]};
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    flex: 1;
+  .diag-num {{
+    font-size: 20px;
+    font-weight: 900;
+    color: {p["primary_mid"]};
+    background: {p["primary_soft"]};
+    padding: 4px 12px;
+    border-radius: 999px;
   }}
-  .interp-box.is-neg {{
-    background: {p["neg_bg"]};
-    border-left-color: {p["neg_border"]};
-  }}
-  .interp-box.is-neg .interp-tag,
-  .row-right.is-neg .interp-tag {{
-    color: {p["neg_text"]};
-  }}
-  .interp-box.is-pos {{
-    background: {p["pos_bg"]};
-    border-left-color: {p["pos_border"]};
-  }}
-  .interp-box.is-pos .interp-tag,
-  .row-right.is-pos .interp-tag {{
-    color: {p["pos_text"]};
-  }}
-  .interp-txt {{
-    font-size: 24px;
-    font-weight: 800;
-    color: {p["text"]};
-    line-height: 1.32;
-  }}
-
-  /* Row-based layouts (matrix contrast & grid structured rows) */
-  .rows-stage {{
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
-  }}
-  .row-card {{
-    flex: 1;
-    background: {p["surface"]};
-    border: 2px solid {p["border"]};
-    border-left: 8px solid {p["primary"]};
-    border-radius: 14px;
-    padding: 12px 20px;
-    display: grid;
-    grid-template-columns: 1fr 48px 1fr;
-    align-items: center;
-    gap: 12px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-  }}
-  .row-card.is-neg {{ border-left-color: {p["neg_border"]}; }}
-  .row-card.is-pos {{ border-left-color: {p["pos_border"]}; }}
-  .row-left {{
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }}
-  .row-focus-wrap {{
-    display: flex;
-    flex-direction: column;
-  }}
-  .row-focus-txt {{
+  .diag-focus {{
     font-size: 26px;
     font-weight: 900;
-    color: {p["text"]};
+    color: {p["primary"]};
     line-height: 1.25;
+    margin: 10px 0;
   }}
-  .row-arrow {{
-    text-align: center;
-    font-size: 36px;
+  .diag-branch-row {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }}
+  .diag-yn {{
+    background: {p["pos_strong"]};
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 4px 11px;
+    border-radius: 6px;
+    letter-spacing: 0.05em;
+  }}
+  .diag-yn.is-final {{
+    background: {p["accent"]};
+  }}
+  .diag-yn-arrow {{
+    font-size: 20px;
     font-weight: 900;
     color: {p["accent"]};
   }}
-  .row-arrow.is-neg {{ color: {p["neg_border"]}; }}
-  .row-arrow.is-pos {{ color: {p["pos_border"]}; }}
-  .row-right {{
-    background: {p["accent_soft"]};
+  .diag-hint {{
+    font-size: 16px;
+    font-weight: 800;
+    color: {p["muted"]};
+  }}
+  .diag-action {{
+    background: {p["surface_alt"]};
+    border-radius: 12px;
+    padding: 14px 14px;
+    font-size: 22px;
+    font-weight: 800;
+    color: {p["text"]};
+    line-height: 1.28;
+  }}
+  .diag-connector {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 900;
+    color: {p["accent"]};
+    flex-shrink: 0;
+  }}
+
+  /* =========================================================
+     4. layout_grid: 危険サイン・リスク管理（⚠ 3大アラート型）
+     ========================================================= */
+  .alert-stage {{
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }}
+  .alert-ribbon {{
+    background: linear-gradient(90deg, {p["neg_strong"]} 0%, {p["warn_strong"]} 100%);
+    color: #FFFFFF;
+    border-radius: 12px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    box-shadow: 0 5px 14px rgba(220, 38, 38, 0.22);
+  }}
+  .ribbon-icon {{
+    font-size: 24px;
+  }}
+  .alert-grid {{
+    flex: 1;
+    display: flex;
+    gap: 18px;
+  }}
+  .alert-card {{
+    flex: 1;
+    background: #FFFFFF;
+    border: 2.5px solid {p["neg_border"]};
+    border-top: 8px solid {p["neg_strong"]};
+    border-radius: 18px;
+    padding: 20px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.08);
+  }}
+  .alert-badge-row {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }}
+  .alert-badge {{
+    background: {p["neg_strong"]};
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 900;
+    padding: 5px 14px;
     border-radius: 10px;
-    padding: 10px 16px;
+  }}
+  .alert-tag {{
+    background: {p["warn_bg"]};
+    color: {p["warn_strong"]};
+    border: 1.5px solid {p["warn_border"]};
+    font-size: 15px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }}
+  .alert-focus {{
+    font-size: 27px;
+    font-weight: 900;
+    color: {p["neg_text"]};
+    line-height: 1.25;
+  }}
+  .alert-divider {{
+    height: 2px;
+    background: {p["neg_bg"]};
+  }}
+  .alert-interp {{
+    font-size: 22px;
+    font-weight: 800;
+    color: {p["text"]};
+    background: {p["neg_bg"]};
+    padding: 12px 14px;
+    border-radius: 10px;
+    line-height: 1.28;
+  }}
+
+  /* =========================================================
+     5. layout_timeline: 運動連鎖・メカニズム（因果ステップ図）
+     ========================================================= */
+  .chain-stage {{
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 6px;
+  }}
+  .chain-step {{
+    flex: 1;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: center;
-  }}
-  .row-right.is-neg {{ background: {p["neg_bg"]}; }}
-  .row-right.is-pos {{ background: {p["pos_bg"]}; }}
-  .row-interp-txt {{
-    font-size: 25px;
-    font-weight: 800;
-    color: {p["text"]};
-    line-height: 1.25;
-  }}
-
-  /* Timeline layout */
-  .tl-stage {{
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    align-items: flex-start;
+    padding: 24px 22px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.86);
+    border-left: 8px solid {p["primary"]};
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
     gap: 16px;
   }}
-  .tl-col {{
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .chain-step.is-result {{
+    background: linear-gradient(155deg, {p["accent_soft"]} 0%, #FFFFFF 100%);
+    border-left: 8px solid {p["accent"]};
+    box-shadow: 0 10px 24px rgba(234, 88, 12, 0.12);
   }}
-  .tl-node-row {{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    height: 50px;
-  }}
-  .tl-circle {{
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: {p["accent"]};
-    color: #FFFFFF;
-    font-size: 26px;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
-  }}
-  .tl-circle.is-neg {{ background: {p["neg_border"]}; }}
-  .tl-circle.is-pos {{ background: {p["pos_border"]}; }}
-  .tl-arrow {{
-    position: absolute;
-    right: -22px;
-    font-size: 32px;
-    font-weight: 900;
-    color: {p["accent"]};
-  }}
-
-  /* Layer 3: Clinical Takeaway Bar (>= 22px) */
-  .takeaway {{
+  .chain-pill {{
     background: {p["primary"]};
     color: #FFFFFF;
-    border-radius: 14px;
-    padding: 14px 24px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+    font-size: 17px;
+    font-weight: 900;
+    padding: 6px 16px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
   }}
-  .takeaway-tag {{
+  .chain-pill.is-result {{
     background: {p["accent"]};
-    color: #FFFFFF;
-    font-size: 22px;
-    font-weight: 900;
-    padding: 5px 16px;
-    border-radius: 10px;
-    white-space: nowrap;
-    flex-shrink: 0;
   }}
-  .takeaway-txt {{
-    font-size: 26px;
+  .chain-focus {{
+    font-size: 30px;
     font-weight: 900;
-    color: #FFFFFF;
-    line-height: 1.25;
-    flex: 1;
+    color: {p["primary"]};
+    line-height: 1.22;
+  }}
+  .chain-bar {{
+    width: 56px;
+    height: 6px;
+    border-radius: 999px;
+    background: {p["primary_mid"]};
+  }}
+  .chain-bar.is-result {{
+    background: {p["accent"]};
+  }}
+  .chain-interp {{
+    font-size: 22px;
+    font-weight: 800;
+    color: {p["muted"]};
+    line-height: 1.3;
+  }}
+  .chain-chevron {{
+    font-size: 46px;
+    font-weight: 900;
+    color: {p["accent"]};
+    flex-shrink: 0;
+    text-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
   }}
 </style>
 </head>
 <body>
+  <div class="top-accent-bar"></div>
   <div class="canvas">
-    <div class="hdr">
-      <div class="hdr-top">
-        <div class="hdr-badge">{_esc(spec.badge)}</div>
-        <div class="hdr-handle">{_esc(spec.footer_right)}</div>
+    <div class="header">
+      <div class="header-meta">
+        <span class="cat-badge">{_esc(spec.badge)}</span>
+        <span class="handle">{_esc(spec.footer_right)}</span>
       </div>
-      <div class="hdr-title">{_esc(spec.conclusion_title)}</div>
+      <div class="title">{_esc(spec.conclusion_title)}</div>
     </div>
 
-    <div class="stage">
+    <div class="main-stage">
       {body_html}
     </div>
 
-    <div class="takeaway">
-      <div class="takeaway-tag">明日の一手</div>
-      <div class="takeaway-txt">{_esc(spec.takeaway)}</div>
+    <div class="footer-bar">
+      <span class="footer-pill">明日の一手</span>
+      <span class="footer-text">{_esc(spec.takeaway)}</span>
     </div>
   </div>
 </body>
@@ -1655,13 +2123,11 @@ GOOGLE_FLOW_TEXT_LOCK_SUFFIX = (
     "Keep all text sharp, static, and completely readable. No dialogue. No music."
 )
 
-# Non-musculoskeletal lab/internal-medicine themes where criterion 2 (MSK motion) should not trigger
 _NON_MSK_STATIC_THEMES = (
     "検査値", "栄養評価", "低栄養", "アルブミン", "alb", "crp", "hb低値", "貧血",
     "心エコー", "血液検査", "バイオマーカー",
 )
 
-# Criterion 2: Musculoskeletal themes where spatial/temporal motion or change is key
 _MSK_MOTION_KEYWORDS_JP = (
     "関節運動", "関節モーメント", "運動連鎖", "キネマティクス", "バイオメカニクス",
     "筋収縮", "遠心性", "求心性", "等尺性", "筋活動", "筋電図", "同時収縮",
@@ -1675,13 +2141,11 @@ _MSK_MOTION_KEYWORDS_JP = (
     "代償動作", "症状修正", "肩甲骨", "胸椎伸展", "可動域",
 )
 
-# Short ASCII abbreviations matched only on word boundaries (never inside URLs)
 _MSK_MOTION_ABBREV_RE = re.compile(
     r"\b(?:com|cop|grf|emg|rom|ssmp|tug)\b",
     re.IGNORECASE,
 )
 
-# Criterion 3: Causal / before-after comparison cues in 3-layer diagrams
 _CAUSAL_COMPARE_KEYWORDS = (
     "×", "◎", "before", "after", "ビフォー", "アフター", "比較", "対比",
     "代償", "悪循環", "改善", "修正", "変化", "移行", "推移", "前後反応",
@@ -1711,7 +2175,7 @@ class GoogleFlowRecommendation:
 def _collect_spec_text(spec: XCardSpec | None) -> str:
     if spec is None:
         return ""
-    parts = [spec.badge, spec.conclusion_title, spec.takeaway]
+    parts = [spec.badge, spec.conclusion_title, spec.takeaway, spec.big_number, spec.big_number_label]
     for el in spec.elements:
         parts.extend([el.symbol, el.focus, el.interpretation])
     return " ".join(p for p in parts if p)
@@ -1722,47 +2186,45 @@ def _fallback_google_flow_motion(
     relation_type: str,
     has_msk_motion: bool,
 ) -> str:
-    """Deterministic, high-quality Image-to-Video motion-only instruction (1 sentence)."""
     if layout_id == "layout_matrix" or relation_type == "contrast":
-        if has_msk_motion:
-            return (
-                "Subtle locked-off motion graphics animation: gently pulse the left incorrect markers, "
-                "smoothly animate the directional arrows flowing left to right to illuminate the right "
-                "clinical panels in sequence, and finish with a soft light sweep across the bottom bar."
-            )
         return (
-            "Clean locked-off motion graphics animation: softly highlight the left comparison panels, "
-            "glide subtle energy pulses along the central arrows from left to right to illuminate "
-            "the right solution panels, and gently glow the bottom bar."
+            "Clean locked-off motion graphics animation: gently pulse the left NG panel, "
+            "glide a subtle glow across the central VS badge from left to right to illuminate "
+            "the right OK panel, and finish with a soft light sweep along the bottom bar."
+        )
+    if layout_id == "layout_hero":
+        return (
+            "Subtle locked-off motion graphics animation: softly illuminate the left spotlight number "
+            "and smoothly sweep light along the gauge bar, then highlight the three right insight rows "
+            "in sequence, ending with a gentle glow on the bottom bar."
+        )
+    if layout_id == "layout_grid":
+        return (
+            "Calm locked-off alert motion graphics animation: gently shimmer the top warning ribbon, "
+            "then subtly pulse the three alert badges from left to right, finishing with a soft highlight "
+            "across the bottom bar."
         )
     if layout_id in ("layout_flow", "layout_timeline"):
         if has_msk_motion:
             return (
-                "Smooth locked-off sequential motion graphics animation: gently illuminate each numbered "
-                "stage from left to right as subtle directional light pulses travel along the connecting "
+                "Smooth locked-off sequential motion graphics animation: gently illuminate each stage "
+                "from left to right as subtle directional light pulses travel along the connecting "
                 "arrows, ending with a soft highlight sweep across the bottom bar."
             )
         return (
-            "Calm locked-off step-by-step motion graphics animation: softly highlight each numbered "
+            "Calm locked-off step-by-step motion graphics animation: softly highlight each diagnostic "
             "card in order from left to right while subtle glowing cues flow across the connecting "
             "arrows, finishing with a gentle pulse on the bottom bar."
         )
-    if layout_id == "layout_grid":
-        return (
-            "Gentle locked-off row-by-row motion graphics animation: subtly illuminate each row from "
-            "top to bottom as soft light pulses glide left to right along the directional arrows, "
-            "ending with a calm glow along the bottom bar."
-        )
     return (
-        "Subtle locked-off editorial motion graphics animation: gently highlight the top banner, "
-        "then softly illuminate the three cards one by one from left to right with subtle border "
-        "glows, finishing with a smooth shimmer across the bottom bar."
+        "Subtle locked-off editorial motion graphics animation: gently illuminate the cards "
+        "in sequence from left to right with soft border glows, finishing with a smooth shimmer "
+        "across the bottom bar."
     )
 
 
 def _normalize_flow_english_prompt(motion_text: str) -> str:
     cleaned = WS_RE.sub(" ", (motion_text or "").strip().strip("\"'`"))
-    # Strip suffix if LLM accidentally included it so we append it cleanly once
     cleaned = re.sub(
         r"Keep all text sharp,?\s*static,?\s*and completely readable\.?\s*No dialogue\.?\s*No music\.?",
         "",
@@ -1797,10 +2259,8 @@ def _generate_google_flow_english_prompt(
         )
         raw = _call_llm_text(_GOOGLE_FLOW_PROMPT_SYSTEM, user_prompt)
         if raw:
-            # Ensure ASCII-dominant English and 1-2 sentences without Japanese leakage
             candidate = WS_RE.sub(" ", raw.strip().strip("\"'`"))
             has_jp = bool(re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", candidate))
-            # Reject descriptions of the image itself
             starts_descriptive = bool(
                 re.match(r"^(?:a|an|the|this)\s+(?:diagram|infographic|image|card|chart|slide)\b", candidate, re.I)
             )
@@ -1822,14 +2282,6 @@ def evaluate_google_flow_recommendation(
     extra_text: str = "",
     use_llm: bool = True,
 ) -> GoogleFlowRecommendation:
-    """Evaluate whether a 16:9 X diagram card should be animated with Google Flow (Veo 3.1 Lite).
-
-    Criteria (YES if ANY matches):
-      1. Paid note article (or main article aimed at driving readers to a paid area)
-      2. Musculoskeletal theme where spatial/temporal motion or change (joint motion,
-         muscle contraction, COM shift, GRF vector) is key to understanding
-      3. 3-layer diagram (× / ◎ / →) showcasing causal relationships or before/after comparison
-    """
     spec_text = _collect_spec_text(spec)
     combined_raw = " ".join(p for p in (title, post_text, domain, extra_text, spec_text) if p)
     combined = URL_RE.sub("", combined_raw)
@@ -1838,12 +2290,10 @@ def evaluate_google_flow_recommendation(
     matched_criteria: list[int] = []
     reasons: list[str] = []
 
-    # Criterion 1: Paid note article / paid-area funnel
     if is_paid_article:
         matched_criteria.append(1)
         reasons.append("有料note記事（または有料エリア誘導メイン記事）")
 
-    # Criterion 2: Spatial/temporal motion or change in musculoskeletal theme
     theme_head = URL_RE.sub(
         "",
         " ".join(p for p in (title, domain, spec.conclusion_title if spec else "") if p),
@@ -1857,7 +2307,6 @@ def evaluate_google_flow_recommendation(
         matched_criteria.append(2)
         reasons.append("関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ")
 
-    # Criterion 3: 3-layer diagram (× / ◎ / →) for causal relationship or before/after comparison
     has_contrast_diagram = False
     if spec is not None:
         symbols = {el.symbol for el in spec.elements}
@@ -1907,7 +2356,6 @@ def evaluate_google_flow_recommendation(
 def format_google_flow_section(
     slot_items: list[tuple[str, GoogleFlowRecommendation]],
 ) -> str:
-    """Format the Google Flow video recommendation section for email & local output."""
     lines = [
         "============================================================",
         "【Google Flow動画化判定】",
@@ -1928,19 +2376,21 @@ def format_google_flow_section(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render a 3-layer 16:9 X clinical diagram card.")
+    parser = argparse.ArgumentParser(description="Render a 16:9 X clinical diagram card.")
     parser.add_argument("--layout", choices=VALID_LAYOUT_IDS, default=None, help="Force a specific layout_id")
     parser.add_argument("--palette", choices=tuple(PALETTES.keys()), default=None, help="Force a specific palette_id")
     parser.add_argument("--mode", choices=("note_intro", "noon_pearl"), default="note_intro")
-    parser.add_argument("--spec-json", default=None, help="Path to a 3-layer structured JSON spec file")
+    parser.add_argument("--spec-json", default=None, help="Path to a structured JSON spec file")
     parser.add_argument("--badge", default="臨床の視点")
     parser.add_argument("--topic", default="LSS歩行評価：歩ける距離と日常歩数のズレ")
     parser.add_argument(
         "--post",
         default=(
-            "リハ室で500m歩けても、自宅の歩数が伸びないケースは珍しくありません。\n"
-            "SPWTの測定条件をそろえ、歩行直後の脚痛と回復時間を見ることが判断の軸になります。\n"
-            "7日間の歩数ログから生活障壁を切り分けるのが、次の一手を決める鍵です。"
+            "リハ室で500m歩けても、自宅の歩数が伸びないケースは珍しくありません。\n\n"
+            "・SPWTの条件を統一\n"
+            "・歩行直後の脚痛と回復時間\n"
+            "・7日間の歩数ログで生活障壁を特定\n\n"
+            "切り分けの全体像は図解にまとめました。"
         ),
     )
     parser.add_argument("--domain", default="疼痛・神経系")
