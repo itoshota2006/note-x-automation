@@ -258,3 +258,29 @@ GitHub Actions 実行時に自動で候補として読み込まれます。
 - summary: 記事テーマ『なぜ歩行を良くしたいのに「寝返り」を見るのか？｜体幹・胸郭の分離運動から読み解くベッドサイド評価の視点』の参考文献『(PDF) Efficacy of Pall-of Press vs. Russian Twists on Core muscles of recreational athletes -A Randomized Trial - ResearchGate』から切り出した別角度の臨床ポイント。
 - post: |
   体幹回旋筋の強化において、静的なパロフプレスと動的なロシアンツイストの比較では、筋力・持久力の改善に有意差がありません。どちらも内外腹斜筋を鍛えますが、静的課題は動作中の体幹固定を学びやすく、腰痛がある方にも取り入れやすい手法です。
+
+## [b8427c34-2c2b-4f34-ad1c-25d33517772c__spinoff] 腰椎モビライゼーション時の腹臥位による心肺負荷への安全対策
+- source_id: b8427c34-2c2b-4f34-ad1c-25d33517772c__spinoff
+- origin: nlm_spinoff
+- notebook_id: f865237b-fde8-4c79-8743-077635b0500a
+- notebook_title: Pinned Notebook (f865237b)
+- parent_theme: 【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法
+- domain: 運動器・NotebookLMスピンオフ
+- topic: 腰椎モビライゼーション時の腹臥位による心肺負荷への安全対策
+- reference: (PDF) Effects of lumbar joint mobilization on trunk control, balance, and gait in patients with stroke: study protocol for a randomized controlled trial - ResearchGate
+- summary: 記事テーマ『【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法』の参考文献『(PDF) Effects of lumbar joint mobilization on trunk control, balance, and gait in patients with stroke: study protocol for a randomized controlled trial - ResearchGate』から切り出した別角度の臨床ポイント。
+- post: |
+  脳卒中後の腰椎モビライゼーションでは、約10分間の腹臥位が呼吸制限や胸部圧迫感を招く恐れがあります。L1〜L5の各分節2分の介入ごとに、寝返りや座位で1分間の休憩を挟み、頭枕を外せるベッドで呼吸を妨げない工夫が安全管理に有効です。
+
+## [7d675ae8-443b-4cac-9dfb-a2af8ab7f951__spinoff] TCTが満点でも体幹機能に問題なしと判断しない注意点
+- source_id: 7d675ae8-443b-4cac-9dfb-a2af8ab7f951__spinoff
+- origin: nlm_spinoff
+- notebook_id: f865237b-fde8-4c79-8743-077635b0500a
+- notebook_title: Pinned Notebook (f865237b)
+- parent_theme: 【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法
+- domain: 運動器・NotebookLMスピンオフ
+- topic: TCTが満点でも体幹機能に問題なしと判断しない注意点
+- reference: Assessment and Interpretation of Trunk Function in Stroke Patients: The Trunk Control Test
+- summary: 記事テーマ『【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法』の参考文献『Assessment and Interpretation of Trunk Function in Stroke Patients: The Trunk Control Test』から切り出した別角度の臨床ポイント。
+- post: |
+  TCTはベッドサイドで3〜5分で測れる簡便な体幹評価ですが、高活動例では満点になりやすい天井効果が指摘されています。急性期コホートでも約53%が退院時に満点に達しており、100点だから体幹機能に問題がないと解釈するのは不適切です。

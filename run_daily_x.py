@@ -953,7 +953,46 @@ ARTICLES = [{'key': 'n54ecf41be216',
   'steps': [('POINT 1', '椅子高・3m・補助具統一', '毎回同条件で測定誤差を最小化'),
             ('POINT 2', 'カットオフ13.5秒目安', '対象集団ごとの基準差を踏まえて解釈'),
             ('POINT 3', 'MDC・MCIDで変化判定', '誤差範囲か真の改善かを客観的に判断')],
-  'footer_sub': 'TUG評価方法と解釈（@pt110pt）'}]
+  'footer_sub': 'TUG評価方法と解釈（@pt110pt）'},
+ {'key': 'nea457568965b',
+  'is_paid': False,
+  'title': '【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法',
+  'url': 'https://note.com/benita_pt/n/nea457568965b',
+  'post': '立脚期の体幹崩れが股関節筋トレで変わらないとき、起き上がり3相を見ると崩れの相が絞れます。\n'
+          '\n'
+          '・肘支持 ⇔ LRのぐらつき\n'
+          '・手掌支持 ⇔ MStの傾き\n'
+          '・端座位 ⇔ TStの突っ込み\n'
+          '\n'
+          '対応マップは図解、評価フローと基準値はリプ欄へ👇',
+  'reply': '▼起き上がり3相と立脚期（LR・MSt・TSt）を対応づけるベッドサイド評価フローとFACT/TIS・歩行速度MDCの目安はこちら（無料公開中）\nhttps://note.com/benita_pt/n/nea457568965b',
+  'badge': '基本動作・歩行分析｜3相対応マップ',
+  'x_card': {'conclusion_title': '起き上がり3相で立脚期の崩れを見抜く',
+             'relation_type': 'flow',
+             'elements': [{'symbol': '①', 'focus': '第1相（肘支持）⇔ LR', 'interpretation': 'CKCプッシュと体幹ぐらつきを照合'},
+                          {'symbol': '②', 'focus': '第2相（手掌支持）⇔ MSt', 'interpretation': '反動代償とデュシェンヌ様傾斜を照合'},
+                          {'symbol': '③', 'focus': '第3相（端座位）⇔ TSt', 'interpretation': '遠心性ブレーキと突っ込み歩行を照合'}],
+             'takeaway': '歩行で崩れる相から起き上がりの観察相を絞り動画とMDCで再評価'},
+  'header_title': '起き上がり3相で<span>立脚期の体幹崩れを見抜く</span>',
+  'header_sub': 'BOS縮小とCOM制御の対応',
+  'header_msg': '起き上がり3相 ⇔ 歩行立脚期（LR・MSt・TSt）',
+  'box1_title': '① 起き上がりと立脚期の共通課題',
+  'box1_tag': 'BOS縮小×COM制御',
+  'box1_desc': '支持基底面が狭まる中で重心を側上方〜前上方へ運び、体幹筋の役割を切り替える課題として1対1で対応づける。',
+  'box1_point': '相別筋電図は未確認のため臨床推論の仮説として観察・検証する。',
+  'box2_title': '② ベッドサイド4ステップと基準値',
+  'box2_tag': 'FACT 9点・TIS 12〜13点',
+  'box2_desc': 'LateropulsionやROM制限を除外し、起き上がり3相の動画観察と立脚期の崩れを照合して介入・再評価する。',
+  'box2_point': '歩行速度は慢性期脳卒中MDC95（0.2 m/s）を効果判定の補助線に。',
+  'mid_label': '評価の鉄則',
+  'mid_text': '崩れた立脚期の相 ＝ 起き上がりで最初に見る相',
+  'mid_note': 'LR⇔第1相、MSt⇔第2相、TSt⇔第3相で仮説を絞る。',
+  'steps_title': '明日のベッドサイド評価3点',
+  'steps_badge': '詳細はnote本編へ',
+  'steps': [('STEP 1', '除外要因を先に確認', 'Lateropulsion・感覚障害・ROM制限・疼痛を除外'),
+            ('STEP 2', '3相を動画で観察', '肩甲帯の引き込み・反動代償・着座前ブレーキを確認'),
+            ('STEP 3', '立脚期照合→再評価', '介入後に起き上がり動画と歩行速度MDCで仮説検証')],
+  'footer_sub': '起き上がり×立脚期評価（@pt110pt）'}]
 
 def build_card_html(art: dict) -> str:
     cols = len(art["steps"])
