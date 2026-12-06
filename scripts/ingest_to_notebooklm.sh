@@ -45,6 +45,8 @@ DEEP_RESEARCH=0
 RESEARCH_QUERY=""
 DO_DRAFT=0
 DRAFT_VIA="auto" # auto | api | nlm
+DO_HEADER=0
+HEADER_MODE="ai" # ai | hybrid | prompt-only
 EXPORT_NOON=1
 EXPORT_NOON_LIMIT=2
 GIT_PUSH_NOON=0
@@ -69,6 +71,8 @@ usage() {
   --out-dir <ディレクトリ>  要約・記事の出力先ディレクトリ
   --draft                   3点要約の後に rules.md 準拠の記事下書き (article_from_nlm.md) も自動生成
   --draft-via <方式>        記事執筆バックエンド: auto (既定) | api | nlm
+  --header                  rules.md 第5章準拠の見出し画像 (header.png / 1280x670px) またはプロンプトを自動生成
+  --header-mode <方式>      見出し画像生成方式: ai (既定: 一括高精細生成) | hybrid (AI背景+CSS合成) | prompt-only
   --no-export-noon          昼用X投稿向けスピンオフ知見（knowledge/nlm_exported_kb.md）の自動追記を無効化
   --export-noon-limit <件数> 昼用X投稿向けに切り出す別角度知見の件数（既定: 2）
   --git-push-noon           knowledge/nlm_exported_kb.md 追記後に自動で git commit & push origin main
@@ -155,6 +159,16 @@ while [ $# -gt 0 ]; do
     --draft-via)
       [ $# -ge 2 ] || die "--draft-via には auto / api / nlm のいずれかを指定してください"
       DRAFT_VIA="$2"
+      shift 2
+      ;;
+    --header)
+      DO_HEADER=1
+      shift
+      ;;
+    --header-mode)
+      [ $# -ge 2 ] || die "--header-mode には ai / hybrid / prompt-only のいずれかを指定してください"
+      HEADER_MODE="$2"
+      DO_HEADER=1
       shift 2
       ;;
     --no-export-noon)
@@ -601,6 +615,28 @@ PY
   fi
 else
   log_info "Step 5/5: --draft 未指定のため記事執筆はスキップしました（執筆まで行う場合は --draft を追加）。"
+fi
+
+# ==============================================================================
+# Step 5.5: (--header 指定時) 見出し画像（header.png / 1280x670px）生成パイプライン
+# ==============================================================================
+HEADER_FILE="${OUT_DIR}/header.png"
+HEADER_PROMPT_FILE="${OUT_DIR}/header_prompt.txt"
+if [ "$DO_HEADER" -eq 1 ] && [ -f "${SCRIPT_DIR}/generate_header.py" ]; then
+  log_info "見出し画像パイプラインを実行しています（mode: ${HEADER_MODE}）..."
+  HEADER_ARGS=(
+    --mode "$HEADER_MODE"
+    --out "$HEADER_FILE"
+    --save-prompt "$HEADER_PROMPT_FILE"
+  )
+  if [ "$ARTICLE_GENERATED" = "true" ] && [ -f "$ARTICLE_FILE" ]; then
+    HEADER_ARGS+=(--article "$ARTICLE_FILE")
+  else
+    HEADER_ARGS+=(--title "$THEME")
+  fi
+  if ! python3 "${SCRIPT_DIR}/generate_header.py" "${HEADER_ARGS[@]}"; then
+    log_warn "見出し画像生成でエラーが発生しました（header_prompt.txt を用いて手動/Nano Banana生成が可能です）。"
+  fi
 fi
 
 # メタデータ保存
