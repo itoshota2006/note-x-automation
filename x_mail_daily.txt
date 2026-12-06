@@ -1,67 +1,80 @@
-毎日19:45 JST 自動生成X投稿まとめ（2026-12-05 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-06 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-05 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：腰椎圧迫骨折、画像と身体所見から何を考える？｜若手理学療法士が押さえたい評価の視点
-図解レイアウト：layout_grid（3段・構造整理型）
-図解配色：疼痛・神経系（ディープグリーン×イエロー）
-文字数チェック：本投稿 X換算 224/280（全角約 112.0 字）｜リプ欄1つ目 X換算 105/280
+【夜用】（2026-12-06 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：【座位重心移動・実践編】体幹筋を「サボらせない」徒手誘導と段階的アプローチ｜評価パターン別の臨床推論と修正フロー
+図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+文字数チェック：本投稿 X換算 254/280（全角約 127.0 字）｜リプ欄1つ目 X換算 129/280
 ============================================================
 【夜用・本投稿】
-腰椎圧迫骨折で「X線で椎体が潰れている＝今回の痛みの原因」と決めつけていませんか？
-陳旧性と新鮮骨折をX線・MRI・CTと身体所見（圧痛・動作時痛・神経症状）で統合して読む手順を押さえると、見逃しや過負荷を防げます。詳細はリプ欄へ👇
+座位で体幹を大きく傾けさせても、実は体幹筋がほとんど働いていないケースがあります。
+
+・支持基底面内の「小振幅」で選択的体幹活動を促す
+・評価パターン別の徒手誘導と修正フロー
+・TIS/FISTと動作変化で即座に再評価
+
+NG誘導とOK誘導の対比は図解、実践編はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-新鮮・陳旧性の鑑別からリスク管理まで：画像×身体所見の統合手順
-https://note.com/benita_pt/n/nc0c1f372623b
+▼体幹筋をサボらせない座位重心移動の徒手誘導とパターン別修正フローはこちら（有料記事）
+https://note.com/benita_pt/n/n83ed6e401134
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-06 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-cts-splint-assessment）
-トピック：手根管症候群における誘発テストの限界と夜間中間位固定
-図解レイアウト：layout_hero（結論＋3根拠カード型）
+【翌朝用（リンクなし・臨床知見）】（2026-12-07 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 78e2c316-3282-4be1-97bd-a29e956d7d5f__spinoff）
+トピック：気道クリアランス評価における咳嗽性状の主観的判定と限界
+図解レイアウト：layout_flow（評価手順・鑑別フロー（診断フローチャート型））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Erickson et al., JOSPT CPG 2019 (Hand Pain and Sensory Deficits: Carpal Tunnel Syndrome)
-文字数チェック：X換算 266/280（全角約 133.0 字）
+参考根拠：(PDF) Early mobilization, breathing exercises and chest wall oscillation in patients with bilateral pneumonia disease in the intensive care unit: a randomized clinical trial - ResearchGate
+文字数チェック：X換算 238/280（全角約 119.0 字）
 ============================================================
-手根管症候群（CTS）の評価、PhalenやTinelの陽性・陰性だけで終わらせていませんか？
-夜間しびれや手を振ると楽になる訴え、そして母指球筋の萎縮・外転筋力低下の確認が重症度把握の要です。
-軽〜中等度では手関節中間位を保つ夜間スプリントがガイドラインでも強く推奨されています。
+「湿性咳嗽か乾性咳嗽か」の主観判定、実は評価者が変わると一気にブレます。
+
+・聴診や観察の主観評価には精度の限界がある
+・同一の理学療法士が継続判定するとブレを抑制
+・単発判定に頼らず経過の変化で捉える
+
+評価の限界と対策は図解に整理しました。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-06 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-acl-rts-criteria）
-トピック：ACL再建術後の期間依存からの脱却と多面的RTS基準
-図解レイアウト：layout_timeline（タイムライン・段階進行型）
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-07 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff）
+トピック：慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い
+図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Grindem et al., Br J Sports Med 2016; Webster & Feller, Am J Sports Med 2018
-文字数チェック：X換算 268/280（全角約 134.0 字）
+参考根拠：A systematic review and meta-analysis of balance training in patients with chronic ankle instability - PubMed
+文字数チェック：X換算 250/280（全角約 125.0 字）
 ============================================================
-ACL再建術後の復帰判断、「術後〇か月経ったから」だけで進めていませんか？
-再損傷リスクを下げるには期間だけでなく、大腿四頭筋筋力LSI≧90%・ホップテストLSI≧90%・心理的準備度（ACL-RSI）の統合が鍵です。
-数値と恐怖心の両輪で進捗を可視化すると、復帰判断で迷いにくくなります。
+慢性足関節不安定症、筋力トレとバランス訓練で「患者さんの実感」に大きな差が出ます。
+
+・動的安定性そのものは両群で有意差なし
+・主観的機能（CAIT）はバランス訓練が有意に優位
+・ADL評価（FAAM）でもバランス訓練が上回る
+
+2つの効果の違いは図解で対比しました。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+- 対象画像ファイル名：x_card_night.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Subtle locked-off editorial motion graphics animation: gently highlight the top banner, then softly illuminate the three cards one by one from left to right with subtle border glows, finishing with a smooth shimmer across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Calm locked-off step-by-step motion graphics animation: softly highlight each diagnostic card in order from left to right while subtle glowing cues flow across the connecting arrows, finishing with a gentle pulse on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_noon.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: gently illuminate each numbered stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先

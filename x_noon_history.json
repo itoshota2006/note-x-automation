@@ -4,8 +4,8 @@
   "cycle": 1,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_hero",
-    "layout_timeline"
+    "layout_flow",
+    "layout_grid"
   ],
   "used_source_ids": [
     "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
@@ -23,7 +23,9 @@
     "kb-drf-forearm-crps",
     "kb-hamstring-strain-askling",
     "kb-cts-splint-assessment",
-    "kb-acl-rts-criteria"
+    "kb-acl-rts-criteria",
+    "78e2c316-3282-4be1-97bd-a29e956d7d5f__spinoff",
+    "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -41,7 +43,9 @@
     "橈骨遠位端骨折術後の前腕回外・手指屈曲とCRPS早期評価",
     "ハムストリングス肉離れのAskling H-testと再発予防",
     "手根管症候群における誘発テストの限界と夜間中間位固定",
-    "ACL再建術後の期間依存からの脱却と多面的RTS基準"
+    "ACL再建術後の期間依存からの脱却と多面的RTS基準",
+    "気道クリアランス評価における咳嗽性状の主観的判定と限界",
+    "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -370,8 +374,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-07",
+      "slot": "next_morning",
+      "cycle": 1,
+      "source_id": "78e2c316-3282-4be1-97bd-a29e956d7d5f__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": "50e9bb09-c83f-466a-91c4-0f7c95eb930b",
+      "topic": "気道クリアランス評価における咳嗽性状の主観的判定と限界",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "(PDF) Early mobilization, breathing exercises and chest wall oscillation in patients with bilateral pneumonia disease in the intensive care unit: a randomized clinical trial - ResearchGate",
+      "layout_id": "layout_flow",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "「湿性咳嗽か乾性咳嗽か」の主観判定、実は評価者が変わると一気にブレます。\n\n・聴診や観察の主観評価には精度の限界がある\n・同一の理学療法士が継続判定するとブレを抑制\n・単発判定に頼らず経過の変化で捉える\n\n評価の限界と対策は図解に整理しました。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-07",
+      "slot": "next_noon",
+      "cycle": 1,
+      "source_id": "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": "eddd06e9-22e3-4217-b78f-45894a3fa582",
+      "topic": "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "A systematic review and meta-analysis of balance training in patients with chronic ankle instability - PubMed",
+      "layout_id": "layout_grid",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "NO",
+      "post_preview": "慢性足関節不安定症、筋力トレとバランス訓練で「患者さんの実感」に大きな差が出ます。\n\n・動的安定性そのものは両群で有意差なし\n・主観的機能（CAIT）はバランス訓練が有意に優位\n・ADL評価（FAAM）でもバランス訓練が上回る\n\n2つの効果の違いは図解で対比しました。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-12-05T19:28:58+09:00"
+  "last_updated_jst": "2026-12-06T19:28:21+09:00"
 }
