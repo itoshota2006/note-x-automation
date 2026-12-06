@@ -232,3 +232,29 @@ GitHub Actions 実行時に自動で候補として読み込まれます。
   ・数値と背景因子を合わせて患者像を立体把握
 
   併用すべき3情報は図解にまとめました。
+
+## [1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff] 片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
+- source_id: 1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff
+- origin: nlm_spinoff
+- notebook_id: ca4c8de9-d59f-4a58-9f5e-2888aec87b17
+- notebook_title: Pinned Notebook (ca4c8de9)
+- parent_theme: なぜ歩行を良くしたいのに「寝返り」を見るのか？｜体幹・胸郭の分離運動から読み解くベッドサイド評価の視点
+- domain: 運動器・NotebookLMスピンオフ
+- topic: 片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
+- reference: (PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate
+- summary: 記事テーマ『なぜ歩行を良くしたいのに「寝返り」を見るのか？｜体幹・胸郭の分離運動から読み解くベッドサイド評価の視点』の参考文献『(PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate』から切り出した別角度の臨床ポイント。
+- post: |
+  前鋸筋を促通するパンチ動作に下肢伸展を加えても、片脚立ちで脚を後方に振る課題では筋活動が有意に増えません。支持基底面が狭くなると殿筋の活動がバランス維持に費やされ、上肢への力伝達が減るためです。接地を保つ閉鎖性課題の方が促通に適しています。
+
+## [324db1fb-23ab-4f60-abfd-e560708255ad__spinoff] 体幹回旋筋の強化における静的・動的課題の効果比較
+- source_id: 324db1fb-23ab-4f60-abfd-e560708255ad__spinoff
+- origin: nlm_spinoff
+- notebook_id: ca4c8de9-d59f-4a58-9f5e-2888aec87b17
+- notebook_title: Pinned Notebook (ca4c8de9)
+- parent_theme: なぜ歩行を良くしたいのに「寝返り」を見るのか？｜体幹・胸郭の分離運動から読み解くベッドサイド評価の視点
+- domain: 運動器・NotebookLMスピンオフ
+- topic: 体幹回旋筋の強化における静的・動的課題の効果比較
+- reference: (PDF) Efficacy of Pall-of Press vs. Russian Twists on Core muscles of recreational athletes -A Randomized Trial - ResearchGate
+- summary: 記事テーマ『なぜ歩行を良くしたいのに「寝返り」を見るのか？｜体幹・胸郭の分離運動から読み解くベッドサイド評価の視点』の参考文献『(PDF) Efficacy of Pall-of Press vs. Russian Twists on Core muscles of recreational athletes -A Randomized Trial - ResearchGate』から切り出した別角度の臨床ポイント。
+- post: |
+  体幹回旋筋の強化において、静的なパロフプレスと動的なロシアンツイストの比較では、筋力・持久力の改善に有意差がありません。どちらも内外腹斜筋を鍛えますが、静的課題は動作中の体幹固定を学びやすく、腰痛がある方にも取り入れやすい手法です。
