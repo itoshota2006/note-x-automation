@@ -7,8 +7,8 @@
   "batch_size": 3,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_matrix",
-    "layout_hero"
+    "layout_hero",
+    "layout_grid"
   ],
   "slots_per_run": [
     {
@@ -401,7 +401,21 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-08",
+      "slot": "evening",
+      "key": "nd518cab379e1",
+      "title": "頸椎症性脊髄症のベッドサイド評価と安全管理の実践指針｜見逃せない悪化徴候と明日からの臨床思考プロセス",
+      "url": "https://note.com/benita_pt/n/nd518cab379e1",
+      "layout_id": "layout_grid",
+      "palette_id": "pain_neuro",
+      "google_flow_recommend": "YES",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_night.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
-  "last_sent_date_jst": "2026-12-07"
+  "last_sent_date_jst": "2026-12-08"
 }
