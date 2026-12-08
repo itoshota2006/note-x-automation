@@ -760,14 +760,15 @@ ARTICLES = [{'key': 'n54ecf41be216',
   'is_paid': True,
   'title': '【座位重心移動・実践編】体幹筋を「サボらせない」徒手誘導と段階的アプローチ｜評価パターン別の臨床推論と修正フロー',
   'url': 'https://note.com/benita_pt/n/n83ed6e401134',
-  'post': '座位で体幹を大きく傾けさせても、実は体幹筋がほとんど働いていないケースがあります。\n'
+  'post': '座位で体幹を大きく傾けさせているのに、実は「体幹筋がサボっている」患者さんがいます。\n'
           '\n'
-          '・支持基底面内の「小振幅」で選択的体幹活動を促す\n'
-          '・評価パターン別の徒手誘導と修正フロー\n'
-          '・TIS/FISTと動作変化で即座に再評価\n'
+          '大きく倒すほど上肢や受動組織に頼り、体幹は休んだままになりがち。\n'
+          '鍵は小さな振幅で骨盤と胸郭を分離すること。\n'
           '\n'
-          'NG誘導とOK誘導の対比は図解、実践編はリプ欄へ👇',
-  'reply': '▼体幹筋をサボらせない座位重心移動の徒手誘導とパターン別修正フローはこちら（有料記事）\nhttps://note.com/benita_pt/n/n83ed6e401134',
+          'NGとOKの決定的な違いを図解にまとめました👇',
+  'reply': 'まずはリーチ距離を伸ばす前に、骨盤が後傾へ逃げず座骨に体重が乗る最小範囲を確認すると変化が出やすいです。\n'
+           '明日の臨床から使える徒手誘導とパターン別修正フローはこちら（有料記事）▼\n'
+           'https://note.com/benita_pt/n/n83ed6e401134',
   'badge': '基本動作・姿勢制御｜臨床判断カード',
   'header_title': '座位重心移動で<span>体幹筋をサボらせない</span>',
   'header_sub': '徒手誘導と段階的アプローチ',
@@ -1034,7 +1035,54 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 2', '除外要因の確認', 'ハム・背屈・疼痛・恐怖心'),
             ('STEP 3', '動画で離殿を観察', '骨盤前傾・一度で立てるか'),
             ('STEP 4', '同条件で再評価', '立ち上がりと歩行を見直す')],
-  'footer_sub': '立ち上がり×歩行評価（@pt110pt）'}]
+  'footer_sub': '立ち上がり×歩行評価（@pt110pt）'},
+ {'key': 'n7205c2bc701c',
+  'is_paid': False,
+  'title': '【図解保存版】「立てるのに不安定」の正体｜5回立ち上がり×TUGの「時間差」から見抜く真の課題',
+  'url': 'https://note.com/benita_pt/n/n7205c2bc701c',
+  'theme_tags': ['立ち上がり', '5回立ち上がり', 'TUG', 'バランス評価', '転倒予防'],
+  'post': '5回立ち上がりは速いのに、TUGになると一歩目やターンでふらつく患者さんがいます。\n'
+          '\n'
+          '・起立速い×TUG遅い：ターン制御・減速恐怖\n'
+          '\n'
+          '・両方遅い：下肢伸展筋力・離殿エラー\n'
+          '\n'
+          '・時間正常でも3つの「質」を確認\n'
+          '\n'
+          '4象限の切り分けは図解、評価フローはリプ欄へ👇',
+  'reply': 'まず座面高・足位置を固定して5回立ち上がりとTUGを並べ、乖離と「一歩目・ターン・着座」の質を重ねて確認します。\n'
+           '\n'
+           '明日の臨床から使える4象限マトリクスとMDCのモノサシはこちら（無料記事）▼\n'
+           'https://note.com/benita_pt/n/n7205c2bc701c',
+  'badge': '基本動作・バランス評価｜5回立ち上がり×TUG',
+  'x_card': {'conclusion_title': '「立てるのに不安定」は5STS×TUGの差で見抜く',
+             'layout_id': 'layout_flow',
+             'palette_id': 'eval_cyan',
+             'relation_type': 'flow',
+             'elements': [{'symbol': '①', 'focus': '起立速い × TUG遅い', 'interpretation': 'ターン制御不全・減速恐怖を疑う'},
+                          {'symbol': '②', 'focus': '両方遅い', 'interpretation': '下肢伸展筋力・離殿エラーを疑う'},
+                          {'symbol': '③', 'focus': 'タイム正常でも質を確認', 'interpretation': '一歩目・en bloc・ドスン着座を見る'}],
+             'takeaway': '同条件で計測しMDC（5STS 2.5秒／TUG 2.9秒）と質で再評価'},
+  'header_title': '「立てるのに不安定」は<span>5STS×TUGの差で見抜く</span>',
+  'header_sub': '4象限マトリクス×3つの危険サイン',
+  'header_msg': '筋力不足と決めつけず、課題構造のズレから原因を絞る',
+  'box1_title': '① 5回立ち上がり（5STS）',
+  'box1_tag': 'その場での反復移乗',
+  'box1_desc': '下肢伸展筋力・体幹制御・移行期バランス・遠心性制御を反映。歩行やターンは含まれない。',
+  'box1_point': '地域在住高齢者：12秒以上要精査／15秒超で反復転倒予測（MDC 2.5秒）。',
+  'box2_title': '② TUG（Timed Up & Go）',
+  'box2_tag': '歩き出し・旋回を統合',
+  'box2_desc': '起立に加え歩行開始・直進・方向転換・着座を連続評価。単独の転倒予測感度は0.31。',
+  'box2_point': '地域在住高齢者：12秒以上要注意（慢性期脳卒中MDC 2.9秒／歩数1歩超）。',
+  'mid_label': '臨床判断の軸',
+  'mid_text': '起立速い × TUG遅い ＝ ターン制御不全・減速恐怖',
+  'mid_note': '4象限の切り分けは課題構造差に基づく臨床推論（引き算カットオフは文献未確立）。',
+  'steps_title': '見逃せないTUGの「質」3サイン',
+  'steps_badge': '詳細はnote本編へ',
+  'steps': [('SIGN 1', '起立〜一歩目', '立位直後の静止・ふらつき（APA・足関節戦略）'),
+            ('SIGN 2', '方向転換（ターン）', '視線下向き・体軸固定の大回り（en bloc）'),
+            ('SIGN 3', '着座（座面接地）', 'ドスンと落下（下肢伸筋の遠心性破綻）')],
+  'footer_sub': '5回立ち上がり×TUG評価（@pt110pt）'}]
 
 def build_card_html(art: dict) -> str:
     cols = len(art["steps"])
@@ -1528,9 +1576,11 @@ BANNED_NIGHT_HOOK_PATTERNS = (
     re.compile(r"について解説(?:します|しました)"),
     re.compile(r"を解説(?:します|しました)"),
     re.compile(r"とは[？?]"),
+    re.compile(r"ケースがあります[。.]?$"),
 )
 
 _URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
+MAX_X_POST_WEIGHTED_LEN = 260
 
 
 def _validate_night_two_part_post(
@@ -1546,8 +1596,8 @@ def _validate_night_two_part_post(
         errs.append("本投稿が空です")
     if _URL_IN_TEXT_RE.search(main_post):
         errs.append("本投稿にURLまたはnote.comが含まれています")
-    if x_weighted_length(main_post) > 280:
-        errs.append(f"本投稿が280ウェイト超過({x_weighted_length(main_post)})")
+    if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
+        errs.append(f"本投稿が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(main_post)})")
     for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
         if banned in main_post or banned in reply_post:
             errs.append(f"禁止定型文を検出: {banned}")
@@ -1557,26 +1607,33 @@ def _validate_night_two_part_post(
         for pat in BANNED_NIGHT_HOOK_PATTERNS:
             if pat.search(first_line):
                 errs.append(f"1行目に禁止フックパターンを検出: {pat.pattern}")
-    if "リプ" not in main_post and "返信" not in main_post:
-        errs.append("本投稿にリプ欄への誘導がありません")
+        last_line = main_lines[-1]
+        if re.search(r"整理しました[。.]?$", last_line) and "👇" not in last_line:
+            errs.append("結びが淡々とした『〜整理しました。』になっています（図解誘導＋👇を使用してください）")
+    if "図解" not in main_post and "👇" not in main_post and "リプ" not in main_post:
+        errs.append("本投稿に図解への視線誘導（図解 / 👇）がありません")
     if expected_url not in reply_post:
         errs.append("リプ欄1つ目に記事URLが含まれていません")
     reply_lines = [ln.strip() for ln in reply_post.splitlines() if ln.strip()]
-    if len(reply_lines) < 2 or reply_lines[0] == expected_url:
-        errs.append("リプ欄1つ目にベネフィット文言が不足しています")
+    non_url_reply_lines = [ln for ln in reply_lines if expected_url not in ln]
+    if not non_url_reply_lines:
+        errs.append("リプ欄1つ目がURLのみになっています（臨床ヒントと誘導文が必要です）")
     else:
-        reply_hook_line = reply_lines[0]
+        reply_text_block = "\n".join(non_url_reply_lines)
         norm_title = re.sub(r"[\s｜|「」『』【】]+", "", article_title or "")
-        norm_hook = re.sub(r"[\s｜|「」『』【】▼]+", "", reply_hook_line)
-        if norm_title and (norm_title == norm_hook or norm_title in norm_hook):
+        norm_block = re.sub(r"[\s｜|「」『』【】▼]+", "", reply_text_block)
+        if norm_title and (norm_title == norm_block or norm_title in norm_block):
             errs.append("リプ欄1つ目が記事タイトルのコピペになっています")
         if expected_status:
-            if expected_status not in reply_hook_line:
+            acceptable = [expected_status]
+            if expected_status == "無料記事":
+                acceptable.append("無料公開中")
+            if not any(lbl in reply_text_block for lbl in acceptable):
                 errs.append(f"リプ欄1つ目にステータス表記『{expected_status}』がありません")
-        elif "無料公開中" not in reply_hook_line and "有料記事" not in reply_hook_line:
-            errs.append("リプ欄1つ目に『無料公開中』または『有料記事』の表記がありません")
-    if x_weighted_length(reply_post) > 280:
-        errs.append(f"リプ欄1つ目が280ウェイト超過({x_weighted_length(reply_post)})")
+        elif not any(lbl in reply_text_block for lbl in ("有料記事", "無料記事", "無料公開中")):
+            errs.append("リプ欄1つ目に『有料記事』または『無料記事』の表記がありません")
+    if x_weighted_length(reply_post) > MAX_X_POST_WEIGHTED_LEN:
+        errs.append(f"リプ欄1つ目が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(reply_post)})")
     return errs
 
 
@@ -1598,16 +1655,16 @@ def _extract_json_dict(raw: str) -> dict | None:
 
 def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[str, str]:
     """
-    Generate original 2-part Night X post (no URL in main post + benefit/status & URL in 1st reply).
-    Uses LLM API when available to tailor the reader benefit to the article content;
+    Generate original 2-part Night X post (no URL in main post + clinical hint/status & URL in 1st reply).
+    Uses LLM API when available to tailor the hook and clinical hint to the article content;
     falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate).
     """
     url = str(art["url"]).strip()
-    status_label = "有料記事" if is_paid else "無料公開中"
+    status_label = "有料記事" if is_paid else "無料記事"
     fallback_main = str(art.get("post") or "").strip()
     fallback_reply = str(
         art.get("reply")
-        or f"▼明日の臨床でそのまま使える評価と介入の整理はこちら（{status_label}）\n{url}"
+        or f"評価の前に動作の崩れ始めを1点だけ絞って観察すると、介入の狙いが一気に明確になります。\n明日の臨床から使える評価と介入の整理はこちら（{status_label}）▼\n{url}"
     ).strip()
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -1622,21 +1679,23 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
     )
     system_prompt = (
         "あなたは臨床10年目の運動器・急性期リハに精通した理学療法士です。"
-        "対象note記事のX夜用告知を、インプレッション低下を防ぐ2パーツ形式（本投稿＋リプ欄1つ目）でJSON出力してください。\n"
+        "対象note記事のX夜用告知を、スクロール停止率（Hook）を最大化する2パーツ形式（親ポスト＋リプ欄1つ目）でJSON出力してください。\n"
         "【厳守ルール】\n"
         "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』など）は絶対禁止。\n"
-        "2. `main_post`（夜用・本投稿／親ポスト）:\n"
+        "2. `main_post`（夜用・親ポスト）:\n"
         "   - URL・note.comは絶対に含めない。\n"
-        "   - 1行目（フック）の絶対禁止：『〜していませんか？』『〜いませんか？』『〜について解説します』『〜とは？』といった教科書的な問いかけ・総論導入。\n"
-        "   - 1行目（フック）の必須型：臨床現場の『リアルな違和感・失敗あるある・数字のギャップ・見落としやすい落とし穴』から言い切りで入る（例：『手首の背屈は出たのに満足度が低いケース、原因はだいたい2つです』）。\n"
-        "   - 改行と余白：1行目のフックのあとに必ず空行（改行2つ）を入れ、中盤は短い箇条書き（・〜）や短文でリズムよく視線を下に滑らせる（文字の壁禁止）。\n"
-        "   - トーン：『〜が重要です』『〜が判断の軸になります』といった評論口調の定型文を避け、臨床家が現場の同僚に要点と判断を端的に伝える文体にする。\n"
-        "   - 図解カードとの役割分担：本文だけで全要素を言い切らず、核心やギャップを提示したうえで『整理は添付の図解、詳細手順はリプ欄へ👇』のように画像とリプを見たくなる締め方にする。\n"
-        "   - 文字数：全115〜135文字程度（X換算280ウェイト以内厳守）。\n"
+        "   - 1行目（フック）の絶対禁止：専門用語・学術的な疾患名・評価尺度名だけの硬い書き出し（『慢性足関節不安定症では〜』『〜のケースがあります』）、『〜していませんか？』『〜いませんか？』『〜について解説します』『〜とは？』。\n"
+        "   - 1行目（フック）の必須型：臨床の『リアルな悩み』『よくある誤解・逆説』『現場の違和感』へ翻訳した1〜2行から言い切りで書き始めること（例：『座位で体幹を大きく傾けさせているのに、実は「体幹筋がサボっている」患者さんがいます。』）。\n"
+        "   - 構成ルール：箇条書きに記事の見出し・目次（『〜の修正フロー』『〜による再評価』など）をそのまま並べることを禁止する。『なぜそれが起きるのか（原因）』『何を変えるべきか（結論の予告）』のみに留め、図解を見たくなる状態を作る。\n"
+        "   - 改行と余白：1行目のフックのあとに必ず空行（改行2つ）を入れ、文字の壁を作らない。\n"
+        "   - 結びの定型文：淡々とした『〜を整理しました。』で終わらず、『NGとOKの決定的な違いを図解にまとめました👇』『違いを図解で比較しました👇』のように図解への視線誘導で締める。\n"
+        "   - 文字数：X換算260文字以内（全角約120〜130字目安）厳守。\n"
         "   - 『若手』『新人』『初心者』『〇年目』など経験年数限定の語や、指示口調（〜してください／〜しましょう／〜すべきです）は使わない。\n"
         "3. `reply_hook`（夜用・リプ欄1つ目の文言／URLは含めない。コード側で改行＋URLを付与する）:\n"
-        "   - 禁止パターン：記事タイトルをそのままコピー＆ペーストすること。\n"
-        f"   - 必須パターン：記事を読むことで『明日の臨床で何ができるようになるか（ベネフィット）』とステータス『（{status_label}）』を必ず明記すること（例：『▼明日の評価からすぐ使える「減点パターン別の原因仮説」と全14項目の採点基準はこちら（{status_label}）』）。\n"
+        "   - 禁止パターン：URLのみ、記事タイトルのコピー＆ペースト。\n"
+        "   - 必須パターン：まず1〜2行で『臨床での具体的な確認ポイント・実践のヒント』を提示し、その後に改行して"
+        f"『明日の臨床から使える〜はこちら（{status_label}）▼』と記載すること。\n"
+        f"   - URLを含めた全体がX換算260文字以内（reply_hook本体は全角約95〜105字以内目安）に収まるよう簡潔に書くこと。\n"
         "4. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
     )
     user_prompt = (
@@ -1708,8 +1767,13 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
         return fallback_main, fallback_reply
 
     main_post = str(parsed.get("main_post") or "").strip()
-    reply_hook = str(parsed.get("reply_hook") or "").strip().splitlines()[0].strip() if parsed.get("reply_hook") else ""
-    reply_hook = _URL_IN_TEXT_RE.sub("", reply_hook).strip()
+    raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
+    reply_hook_lines = [
+        _URL_IN_TEXT_RE.sub("", ln).strip()
+        for ln in raw_reply_hook.splitlines()
+        if _URL_IN_TEXT_RE.sub("", ln).strip()
+    ]
+    reply_hook = "\n".join(reply_hook_lines)
     reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
 
     errs = _validate_night_two_part_post(
@@ -1759,7 +1823,7 @@ def _format_clinical_email_section(
         f"図解レイアウト：{result.layout_id}（{layout_label}）\n"
         f"図解配色：{palette_label}\n"
         f"{ref_line}"
-        f"文字数チェック：X換算 {wlen}/280（全角約 {wlen / 2:.1f} 字）\n"
+        f"文字数チェック：X換算 {wlen}/260（全角約 {wlen / 2:.1f} 字）\n"
         f"{reset_notice}"
         "============================================================\n"
         f"{result.post}\n\n"
@@ -1811,8 +1875,8 @@ def build_daily_email_body(
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
         f"図解配色：{night_card_meta['palette_label']}\n"
-        f"文字数チェック：本投稿 X換算 {night_main_wlen}/280（全角約 {night_main_wlen / 2:.1f} 字）｜"
-        f"リプ欄1つ目 X換算 {night_reply_wlen}/280\n"
+        f"文字数チェック：本投稿 X換算 {night_main_wlen}/260（全角約 {night_main_wlen / 2:.1f} 字）｜"
+        f"リプ欄1つ目 X換算 {night_reply_wlen}/260\n"
         "============================================================\n"
         "【夜用・本投稿】\n"
         f"{night_main_post}\n\n"
