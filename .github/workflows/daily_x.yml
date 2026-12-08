@@ -1,9 +1,9 @@
-name: Daily X Post & Summary Card (18:35 JST)
+name: Daily X Post & Summary Card (06:30 JST)
 
 on:
   schedule:
-    # 09:35 UTC = 18:35 JST (Every day)
-    - cron: '35 9 * * *'
+    # 21:30 UTC (previous day) = 06:30 JST (Every day, effective from 2026-12-10 06:30 JST)
+    - cron: '30 21 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -34,22 +34,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Check effective start date (2026-12-10 JST)
+        id: check_schedule
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            JST_DATE=$(TZ=Asia/Tokyo date +%Y%m%d)
+            if [ "${JST_DATE}" -lt 20261210 ]; then
+              echo "Skipping scheduled run on ${JST_DATE} JST (new schedule starts 2026-12-10 06:30 JST)."
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
+        if: steps.check_schedule.outputs.should_run == 'true'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Set up Python
+        if: steps.check_schedule.outputs.should_run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Install Japanese Fonts and Google Chrome
+        if: steps.check_schedule.outputs.should_run == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk google-chrome-stable || sudo apt-get install -y fonts-noto-cjk chromium-browser
 
       - name: Generate Night, Next Morning & Next Noon X Posts + Cards and Send Email
+        if: steps.check_schedule.outputs.should_run == 'true'
         env:
           RECIPIENT_EMAIL: itoshota2006@gmail.com
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -75,7 +92,7 @@ jobs:
           python3 run_daily_x.py "${ARGS[@]}"
 
       - name: Upload Generated X Posts & Cards Artifact
-        if: always()
+        if: always() && steps.check_schedule.outputs.should_run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: daily-x-output-${{ github.run_number }}
@@ -93,7 +110,7 @@ jobs:
           retention-days: 14
 
       - name: Commit and Push Updated Rotation State and Noon History
-        if: inputs.dry_run != true
+        if: steps.check_schedule.outputs.should_run == 'true' && inputs.dry_run != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
