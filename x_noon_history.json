@@ -4,8 +4,8 @@
   "cycle": 1,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_timeline",
-    "layout_matrix"
+    "layout_hero",
+    "layout_timeline"
   ],
   "used_source_ids": [
     "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
@@ -29,7 +29,9 @@
     "c17243e1-5907-4c8e-8b07-886576fe89a1__spinoff",
     "kb-gtps-leap-compression",
     "kb-proximal-humerus-pendulum",
-    "kb-osgood-load-biomechanics"
+    "kb-osgood-load-biomechanics",
+    "7c20e220-2ea2-4891-a586-c6291ab18705__spinoff",
+    "kb-lateral-epicondylalgia-pfg"
   ],
   "used_topics": [
     "歩行テストにおける測定条件と中止基準の統一",
@@ -53,7 +55,9 @@
     "片脚ブリッジ疲労テストによる大臀筋機能と相乗筋優位の評価",
     "大転子部痛症候群（GTPS）におけるITBストレッチ禁忌と教育＋運動",
     "上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理",
-    "オスグッド・シュラッター病における疼痛モニタリングと足関節・骨盤連動評価"
+    "オスグッド・シュラッター病における疼痛モニタリングと足関節・骨盤連動評価",
+    "ARAT測定における体幹代償と背もたれ離れの減点基準",
+    "外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -502,8 +506,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-11",
+      "slot": "next_morning",
+      "cycle": 1,
+      "source_id": "7c20e220-2ea2-4891-a586-c6291ab18705__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": "06c87292-bdee-45b9-a294-337a3cc1ce12",
+      "topic": "ARAT測定における体幹代償と背もたれ離れの減点基準",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "1. rehab measures: action research arm test - Academy of Neurologic Physical Therapy",
+      "layout_id": "layout_hero",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "ARATで「最後まで課題をこなせた＝満点の3点」と採点すると、代償を見落とします。\n\n・規定時間を超過したら3点ではなく2点\n・動作中に背中が背もたれから離れても2点へ減点\n・上肢だけでなく着座姿勢の厳格な観察がカギ\n\n減点基準の境界は図解に整理しました。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-11",
+      "slot": "next_noon",
+      "cycle": 1,
+      "source_id": "kb-lateral-epicondylalgia-pfg",
+      "source_origin": "knowledge_base",
+      "generation_method": "knowledge_base_curated",
+      "notebook_id": null,
+      "topic": "外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理",
+      "domain": "運動器・肘関節",
+      "reference": "Coombes et al., JOSPT 2015 (Management of Lateral Elbow Tendinopathy)",
+      "layout_id": "layout_timeline",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "外側上顆炎の再評価で「最大握力」を測っても、実は臨床変化を取りこぼしやすいです。\n\n・肘伸展位・前腕回内位で痛み直前の無痛握力\n・強い揉みほぐしは炎症を煽りやすい\n・無痛域の等尺性〜段階的伸筋負荷へ\n\n評価と負荷の切り分けは図解にまとめました。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [],
-  "last_updated_jst": "2026-12-08T19:34:04+09:00"
+  "last_updated_jst": "2026-12-10T07:34:53+09:00"
 }
