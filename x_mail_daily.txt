@@ -1,79 +1,75 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-10 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-11 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-10 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：腰部脊柱管狭窄症の歩行評価を深める｜歩行距離と歩数のズレから読み解く臨床推論
-図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
-図解配色：評価・臨床推論（スレートネイビー×シアン）
-文字数チェック：本投稿 X換算 261/260（全角約 130.5 字）｜リプ欄1つ目 X換算 135/260
+【夜用】（2026-12-11 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法
+図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+文字数チェック：本投稿 X換算 215/260（全角約 107.5 字）｜リプ欄1つ目 X換算 167/260
 ============================================================
 【夜用・本投稿】
-リハ室で500m歩けるのに、自宅での歩数が全く伸びない狭窄症（LSS）の患者さん。
+立脚期の体幹崩れが股関節筋トレで変わらないとき、起き上がり3相を見ると崩れの相が絞れます。
 
-・「歩ける能力（SPWT）」と「実際の歩数」は別物
-・歩行直後の下肢痛と回復時間をセットで記録
-・歩数ログとのズレから生活障壁・恐怖心を特定
+・肘支持 ⇔ LRのぐらつき
+・手掌支持 ⇔ MStの傾き
+・端座位 ⇔ TStの突っ込み
 
-距離と歩数のギャップ整理は図解、詳細はリプ欄へ👇
+対応マップは図解、評価フローと基準値はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼腰部脊柱管狭窄症の「歩ける距離と日常歩数のズレ」を読み解く評価ガイドはこちら（無料公開中）
-https://note.com/benita_pt/n/na1f7cef1f08e
+▼起き上がり3相と立脚期（LR・MSt・TSt）を対応づけるベッドサイド評価フローとFACT/TIS・歩行速度MDCの目安はこちら（無料公開中）
+https://note.com/benita_pt/n/nea457568965b
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-11 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 7c20e220-2ea2-4891-a586-c6291ab18705__spinoff）
-トピック：ARAT測定における体幹代償と背もたれ離れの減点基準
-図解レイアウト：layout_hero（数値・カットオフ値（ビッグナンバー型））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：1. rehab measures: action research arm test - Academy of Neurologic Physical Therapy
-文字数チェック：X換算 242/260（全角約 121.0 字）
+【翌朝用（リンクなし・臨床知見）】（2026-12-12 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: f836a403-5b6d-4616-8f51-febff96179e7__spinoff）
+トピック：虚血に脆弱な心内膜下心筋を捉える長軸ストレイン評価の特性
+図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
+図解配色：評価・臨床推論（スレートネイビー×シアン）
+参考根拠：(PDF) Diagnostic Accuracy of Global Longitudinal Strain for Detecting Exercise Intolerance in Patients with Ischemic Heart Disease - ResearchGate
+文字数チェック：X換算 246/260（全角約 123.0 字）
 ============================================================
-ARATで「最後まで課題をこなせた＝満点の3点」と採点すると、代償を見落とします。
+心エコーで「EFが保たれているから安心」とは限りません。虚血の初期変化は別指標に出ます。
 
-・規定時間を超過したら3点ではなく2点
-・動作中に背中が背もたれから離れても2点へ減点
-・上肢だけでなく着座姿勢の厳格な観察がカギ
+・虚血に脆弱な心内膜下心筋が先行して障害
+・長軸収縮能（GLS）はEF低下前に変化を捕捉
+・運動耐容能低下の予測精度にも直結
 
-減点基準の境界は図解に整理しました。
+EFとGLSの読み分けは図解にまとめました。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-11 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-lateral-epicondylalgia-pfg）
-トピック：外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-12 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff）
+トピック：立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用
 図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Coombes et al., JOSPT 2015 (Management of Lateral Elbow Tendinopathy)
-文字数チェック：X換算 238/260（全角約 119.0 字）
+参考根拠：Automated assessment of balance function based on a lightweight end-to-end multimodal deep learning framework: predicting Mini-BESTest scores from center of pressure signals in a single stance condition - Frontiers
+文字数チェック：X換算 247/260（全角約 123.5 字）
 ============================================================
-外側上顆炎の再評価で「最大握力」を測っても、実は臨床変化を取りこぼしやすいです。
+静止立位の足圧中心（COP）が安定していても、歩行時の動的バランスは別問題です。
 
-・肘伸展位・前腕回内位で痛み直前の無痛握力
-・強い揉みほぐしは炎症を煽りやすい
-・無痛域の等尺性〜段階的伸筋負荷へ
+・COP計測単独では動的バランスの推定に限界
+・年齢・認知機能・転倒恐怖感の問診情報を統合
+・数値と背景因子を合わせて患者像を立体把握
 
-評価と負荷の切り分けは図解にまとめました。
+併用すべき3情報は図解にまとめました。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Calm locked-off alert motion graphics animation: gently shimmer the top warning ribbon, then subtly pulse the three alert badges from left to right, finishing with a soft highlight across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_morning.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-Subtle locked-off motion graphics animation: softly illuminate the left spotlight number and smoothly sweep light along the gauge bar, then highlight the three right insight rows in sequence, ending with a gentle glow on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
