@@ -330,6 +330,10 @@ noteへ下書きを自動保存する際（および `run_daily_note_draft.py` �
          - 開始フレーム（Start Frame）に図解画像を読み込ませる前提（Image-to-Video）のため、画像の説明は書かず **「動きの指示」だけ** を書くこと。
          - 日本語テキストが崩れないよう、必ず末尾に `Keep all text sharp, static, and completely readable. No dialogue. No music.` を含めること。
    - **毎日19:45（JST）1回実行・夜／翌朝／翌日昼まとめ生成＆Gmail送信フロー：**
+     - **【公開済み記事限定・下書き除外ルール（二重ガード・絶対遵守）】**
+       - 新規記事を `note.com` に下書き保存した時点では、記事データ（`run_daily_x.py` の `ARTICLES` および `past_articles.md`）では必ず **`status: draft`**（`past_articles.md` 上は「下書き」）とし、**ユーザーがnote上で『公開』した記事のみを `status: published`（X投稿対象）とする**。
+       - ユーザーが公開する前の下書き記事を `status: published` としてX投稿候補に含めることは厳禁。
+       - `run_daily_x.py` は二重ガードとして、① `ARTICLES` の `status == 'published'` かつ `past_articles.md` で下書き扱いでない記事のみを候補抽出する静的ガードに加え、②メール生成・送信直前に選定URLへHTTPリクエストを送り、`HTTP 200` かつ「お探しのページは見つかりません」等の非公開・404文言が含まれないことを検証するライブチェックを行い、下書き・404と判定された場合はスキップして別の公開済み記事を自動再選定する。
      1. **夜1記事＋朝昼2知見のローテーション選定:** 1回の実行につき、`past_articles.md`・`x_rotation_state.json`・`x_noon_history.json` を照合し、公開済み記事1本（今夜用・リプ欄誘導）と、`knowledge/`（または `nlm`）からトピックが重複しないリンクなし臨床知見2本（翌朝用：評価の落とし穴・実践1アクション／翌日昼用：治療アプローチ・運動療法・判断軸）を選定する。あわせて直近1〜2回の `layout_id` を参照し、連続重複しないレイアウトを各スロットへ割り当てる。
      2. **今夜用・翌朝用・翌日昼用の素材生成:** 上記ルール（16:9・1200×675px・5レイアウト×3配色・見出し＋短フレーズ3〜4個）に従い、以下を生成・保存する。
         - **今夜用（note誘導・2パーツ形式）:** `x_post_night.txt`（本投稿＋リプ欄1つ目）と `x_card_night.png`（HTMLソース：`x_card_night.html`）

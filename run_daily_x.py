@@ -14,8 +14,10 @@ import os
 import re
 import shutil
 import smtplib
+import ssl
 import subprocess
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -57,8 +59,12 @@ from theme_cooldown import (  # noqa: E402
     extract_theme_tags,
 )
 
-# Full catalog of 20 published note.com articles with Junior-to-Mid-Career PT optimized posts & summary cards
+# Catalog of note.com articles for evening X posts.
+# IMPORTANT: Only entries with 'status': 'published' (AND not marked draft in past_articles.md,
+# AND verified HTTP 200 live on note.com) are eligible for selection.
+# New articles saved as note drafts MUST be registered with 'status': 'draft' until published.
 ARTICLES = [{'key': 'n54ecf41be216',
+  'status': 'published',
   'title': '大腿骨転子部骨折の術後、翌日から歩かせるべき？ 若手理学療法士が押さえたい早期離床・荷重・評価の考え方',
   'url': 'https://note.com/benita_pt/n/n54ecf41be216',
   'post': '大腿骨転子部骨折の術後翌日、「早く歩かせなきゃ」と焦ると判断を誤ります。\n'
@@ -95,6 +101,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', '制限因子と前後反応の確認', '筋力だけでなく<strong>疼痛・起立性低血圧・疲労・せん妄</strong>を確認し、反応を見て負荷を調整。')],
   'footer_sub': 'NICE CG124・Jia et al. 2021・JOSPT CPG 2021の解説掲載（@pt110pt）'},
  {'key': 'n1a173ea83924',
+  'status': 'published',
   'title': 'アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本',
   'url': 'https://note.com/benita_pt/n/n1a173ea83924',
   'post': 'Alb低値を見た瞬間に「低栄養だ」と決めつけると、負荷設定がズレます。\n'
@@ -131,6 +138,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 5', '介入後の再評価', '検査値と動作改善のタイムラグを考慮し生活機能で再評価。')],
   'footer_sub': 'GLIM基準の具体項目・仮想症例・チェックリスト掲載（@pt110pt）'},
  {'key': 'n9868e711433d',
+  'status': 'published',
   'title': '片脚立位時間をどう評価する？測定方法・結果の解釈から考えるバランス能力と転倒リスク｜新人理学療法士が押さえたい評価の基本',
   'url': 'https://note.com/benita_pt/n/n9868e711433d',
   'post': '片脚立位を「右5秒・左8秒」と秒数だけ記録して終わると、介入につながりません。\n'
@@ -168,6 +176,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('PATTERN 5', '片脚は良好で歩行不安定', '静的と動的バランスの乖離。<strong>TUG・方向転換・歩行速度</strong>へ。')],
   'footer_sub': '測定条件の記録テンプレート・追加評価の組み合わせ表・チェックリスト掲載（@pt110pt）'},
  {'key': 'n5410547d1ede',
+  'status': 'published',
   'title': 'Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論',
   'url': 'https://note.com/benita_pt/n/n5410547d1ede',
   'post': 'Hbが低いだけで「今日はリハ中止」と一律に切ると、離床の機会を逃します。\n'
@@ -202,6 +211,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '分割負荷とペーシング', '連続負荷を避け、<strong>休憩を挟んだ短時間・低〜中等度運動</strong>で反応を見る。')],
   'footer_sub': '臨床判断フロー・追加データの見方・チェックリスト掲載（@pt110pt）'},
  {'key': 'na93d0615726c',
+  'status': 'published',
   'title': 'BBS（Berg Balance Scale）完全実践ガイド｜姿勢別の効率的な実施順・採点グレーゾーン・MDC/MICと減点パターンの解釈',
   'url': 'https://note.com/benita_pt/n/na93d0615726c',
   'post': '「BBS 46点だから転倒リスク低め」と判断してヒヤッとしたケース、少なくありません。\n'
@@ -242,6 +252,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('ITEM 13-14', 'タンデム立位・片脚立位', '支持基底面が狭い条件での<strong>側方安定性と足部・骨盤制御</strong>を確認。')],
   'footer_sub': '全14項目の採点基準表・信頼性と妥当性・他尺度との比較表掲載（@pt110pt）'},
  {'key': 'nd63402d2c47d',
+  'status': 'published',
   'title': '【BBS臨床実践編】減点7項目から原因を絞り込む臨床推論｜動作分析・ベッドサイド鑑別・原因別アプローチの組み立て方',
   'url': 'https://note.com/benita_pt/n/nd63402d2c47d',
   'post': 'BBSが50点台なのに歩行が不安定な患者さん、減点項目を見るとある共通点が浮かびます。\n'
@@ -276,6 +287,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '難易度調整と4視点の再評価', '課題難易度を段階調整し、<strong>点数・動作の質・条件・ADL変化</strong>の4視点で再評価。')],
   'footer_sub': '主要7項目の機能仮説マトリクス・仮想3症例・実践チェックリスト掲載（@pt110pt）'},
  {'key': 'nc0c1f372623b',
+  'status': 'published',
   'title': '腰椎圧迫骨折、画像と身体所見から何を考える？｜若手理学療法士が押さえたい評価の視点',
   'url': 'https://note.com/benita_pt/n/nc0c1f372623b',
   'post': '腰椎圧迫骨折で「X線で潰れている椎体＝今の痛みの原因」とは限りません。\n'
@@ -310,6 +322,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '身体所見との一致度検証', '疼痛高位・寝返り/起立時痛・神経症状を照合し、安全な動作評価範囲を決定。')],
   'footer_sub': '画像と身体所見の統合整理表・臨床チェックポイント掲載（@pt110pt）'},
  {'key': 'nca0f8968a0a9',
+  'status': 'published',
   'title': '腰椎圧迫骨折の術後・保存療法、評価結果から運動療法をどう考える？｜理学療法士のための臨床推論と介入の組み立て方',
   'url': 'https://note.com/benita_pt/n/nca0f8968a0a9',
   'post': '腰椎圧迫骨折の運動療法、「体幹屈曲を完全に避ければ安全」とは限りません。\n'
@@ -344,6 +357,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '翌日反応を含む再評価', '疼痛推移・基本動作自立度・歩行距離・姿勢変化から負荷量を微調整。')],
   'footer_sub': '保存/術後の確認項目表・4パターン別アプローチ・症例推論とチェックリスト掲載（@pt110pt）'},
  {'key': 'n56af6f20b16d',
+  'status': 'published',
   'title': '【大腿骨頸部骨折術後リハ】股関節ROM制限をどう考える？測定値から制限因子を読み解く評価の基本',
   'url': 'https://note.com/benita_pt/n/n56af6f20b16d',
   'post': '大腿骨頸部骨折術後の股関節ROM制限、いきなり他動ストレッチを入れると痛みが跳ね上がります。\n'
@@ -378,6 +392,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '基本動作・歩行との照合', '端座位・起立・歩行での骨盤代償とROM測定値が一致するか検証。')],
   'footer_sub': 'Garden分類と術式整理・AROM/PROM比較表・臨床チェックリスト掲載（@pt110pt）'},
  {'key': 'n2c76e4749845',
+  'status': 'published',
   'title': '【大腿骨頸部骨折術後リハ】早期離床と早期荷重は違う？若手PTが押さえたい評価の基本',
   'url': 'https://note.com/benita_pt/n/n2c76e4749845',
   'post': '大腿骨頸部骨折術後で「いつTUGを測り、いつ6MWTへ移るか」曖昧なままになりがちです。\n'
@@ -413,6 +428,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '測定条件の固定とMDC解釈', '歩行補助具・履物・指示速度を記録し、MDCと動作の質から効果判定。')],
   'footer_sub': 'NICE/AAOS/JOSPTガイドライン整理・CAS採点表・文献一覧掲載（@pt110pt）'},
  {'key': 'nce441e061c12',
+  'status': 'published',
   'title': 'その歩行の問題、股関節伸展だけで説明できますか？｜股関節回旋から考える歩行分析と臨床推論',
   'url': 'https://note.com/benita_pt/n/nce441e061c12',
   'post': '歩幅が狭い患者さんに「股関節伸展ストレッチ」を続けても歩容が変わらない理由。\n'
@@ -447,6 +463,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '4パターン別の治療と歩行再評価', '筋出力・可動域・運動制御から介入を選択し、歩行時の回旋と歩幅を再評価。')],
   'footer_sub': '歩行周期の回旋動態・4パターン別推論図・治療選択マトリクス掲載（@pt110pt）'},
  {'key': 'nb9577b1fc277',
+  'status': 'published',
   'title': 'TKA術後のリハビリ、何を見てどう進める？回復過程・機能評価・動作から考える理学療法の基本',
   'url': 'https://note.com/benita_pt/n/nb9577b1fc277',
   'post': 'TKA術後で「とにかく膝を曲げて四頭筋トレ」と画一化すると、回復が頭打ちになります。\n'
@@ -481,6 +498,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('PHASE 3', '生活期（実用歩行とADL獲得）', '歩容（立脚期膝伸展・遊脚期クリアランス）・階段昇降・持久力を再評価し退院支援。')],
   'footer_sub': '術後時期別の確認ポイント表・5大評価の整理・負荷調整ガイド掲載（@pt110pt）'},
  {'key': 'nf37a082323b3',
+  'status': 'published',
   'title': '【TKA術後リハ実践編】膝の可動域・筋力・歩行から考える臨床推論と具体的な治療アプローチ',
   'url': 'https://note.com/benita_pt/n/nf37a082323b3',
   'post': 'TKA術後で「ROMは120°出たのに歩容が変わらない」ケース、原因はだいたい3つに絞れます。\n'
@@ -515,6 +533,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '起立・歩行への統合と再評価', '対称的起立・立脚期膝制御・バランス練習へつなぎ、動作の質と翌日反応で再評価。')],
   'footer_sub': '屈曲/伸展制限の仮説表・OKC/CKC使い分け・4つの症例検討掲載（@pt110pt）'},
  {'key': 'n409a2c44fbc8',
+  'status': 'published',
   'title': '変形性膝関節症の評価をどう進める？疼痛・関節可動域・筋力・歩行から考える理学療法の基本',
   'url': 'https://note.com/benita_pt/n/n409a2c44fbc8',
   'post': '膝OAで「レントゲンのKL分類が重度＝強い痛み」とは一致しないケースが多いです。\n'
@@ -549,6 +568,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '運動療法の選択と再評価', '疼痛を増悪させない負荷で運動を開始し、数値と生活上の困り感の変化を再評価。')],
   'footer_sub': 'KL分類・OARSI推奨テスト一覧・WOMAC/KOOS比較・チェックリスト掲載（@pt110pt）'},
  {'key': 'nb4c8e0930085',
+  'status': 'published',
   'title': '【変形性膝関節症の臨床推論と運動療法】評価結果の食い違いから問題点を整理する｜介入選択・負荷調整・再評価の実践',
   'url': 'https://note.com/benita_pt/n/nb4c8e0930085',
   'post': '膝OAで「MMTもROMも保たれているのに階段で痛い」ケース、評価の食い違いがヒントです。\n'
@@ -583,6 +603,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '翌日反応と動作の質による再評価', '翌日までの疼痛/腫脹推移と動作変化から「負荷を増やす・維持・減らす」を判断。')],
   'footer_sub': '問題点と介入方向性の整理表・負荷増減基準・仮想症例推論掲載（@pt110pt）'},
  {'key': 'nea41e4ec71d3',
+  'status': 'published',
   'title': '起立動作における骨盤動態の評価｜前傾・前方移動・左右偏位から考える臨床推論',
   'url': 'https://note.com/benita_pt/n/nea41e4ec71d3',
   'post': '起立動作で「骨盤前傾」と「骨盤前方移動」を同じものとして見ると、問題点を見誤ります。\n'
@@ -617,6 +638,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '関節機能評価と5xSTS/30CSTで検証', '仮説に対応するROM/MMTと反復起立テストを組み合わせ、治療ターゲットを決定。')],
   'footer_sub': '起立動作の相分け表・前傾と前方移動の比較図・4パターン仮説一覧掲載（@pt110pt）'},
  {'key': 'n197f06a537c9',
+  'status': 'published',
   'title': '起立動作の問題をどう改善する？｜評価結果から選択する具体的な治療アプローチと再評価',
   'url': 'https://note.com/benita_pt/n/n197f06a537c9',
   'post': '立ち上がりが難しい方に「立ち座り反復」だけ続けても、代償が定着するだけで改善しません。\n'
@@ -651,6 +673,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '動作の質と定量テストでの再評価', '代償動作（骨盤偏位・反動）の減少、最小起立可能座面高、5xSTS/30CSTで再評価。')],
   'footer_sub': '治療選択マトリクス・5つの仮想症例推論・実践チェックリスト掲載（@pt110pt）'},
  {'key': 'n36d525b76c75',
+  'status': 'published',
   'title': '運動療法と栄養：運動負荷と栄養状態をどう考える？｜理学療法士のための評価と臨床判断',
   'url': 'https://note.com/benita_pt/n/n36d525b76c75',
   'post': '低栄養・異化亢進の患者さんに通常通りの高負荷筋トレを入れると、逆に筋量が落ちます。\n'
@@ -685,6 +708,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '体重・疲労・身体機能の複合再評価', '筋力・歩行速度だけでなく、<strong>体重減少が進行していないか・翌日疲労がないか</strong>を再評価。')],
   'footer_sub': '低栄養/サルコペニア/フレイル比較表・負荷調整チェックリスト掲載（@pt110pt）'},
  {'key': 'ndf9668ff07c2',
+  'status': 'published',
   'title': '【実践編】大腿骨頸部骨折術後の評価結果をどう読む？TUGの動作観察から運動療法・再評価まで',
   'url': 'https://note.com/benita_pt/n/ndf9668ff07c2',
   'post': '大腿骨頸部骨折術後で「TUGが遅い＝下肢筋トレ」と短絡的に組むと、改善が遠回りします。\n'
@@ -720,6 +744,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '4ステップ再評価による方針修正', '補助具条件を揃え、数値（TUG/10m歩行/CAS）と動作の質（患側荷重・歩幅）を再評価。')],
   'footer_sub': '3つの仮想症例・再評価4ステップ・臨床推論シート＆チェックリスト掲載（@pt110pt）'},
  {'key': 'n3b63663ba585',
+  'status': 'published',
   'title': '【実践編】大腿骨転子部骨折術後のリハビリ｜荷重・評価・介入をつなげる臨床判断ガイド',
   'url': 'https://note.com/benita_pt/n/n3b63663ba585',
   'post': '大腿骨転子部骨折術後で「全荷重OKの指示なのに痛くて立てない」ケース、原因は筋力だけではありません。\n'
@@ -757,6 +782,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('PILLAR 3', '根拠が残るカルテ記載と再評価', '介入内容だけでなく「制限因子の仮説・反応・次回への修正点」を言語化して記録。')],
   'footer_sub': '術後早期のSTEP 1〜4確認表・症例検討・カルテ記録例・チェックリスト掲載（@pt110pt）'},
  {'key': 'n83ed6e401134',
+  'status': 'published',
   'is_paid': True,
   'title': '【座位重心移動・実践編】体幹筋を「サボらせない」徒手誘導と段階的アプローチ｜評価パターン別の臨床推論と修正フロー',
   'url': 'https://note.com/benita_pt/n/n83ed6e401134',
@@ -791,6 +817,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', 'TIS・リーチで即再評価', '重心移動後の安定性と立ち上がり変化を確認')],
   'footer_sub': '座位重心移動・実践編（@pt110pt）'},
  {'key': 'nccbe256a639a',
+  'status': 'published',
   'is_paid': True,
   'title': 'TUGを秒数で終わらせない臨床推論｜4局面の動作観察から考える具体的な治療アプローチ',
   'url': 'https://note.com/benita_pt/n/nccbe256a639a',
@@ -824,6 +851,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', '局面別介入と再評価', '同条件のTUG再測定で変化を検証')],
   'footer_sub': 'TUG 4局面臨床推論（@pt110pt）'},
  {'key': 'n1ccd020041f0',
+  'status': 'published',
   'is_paid': False,
   'title': '【要注意】座位で「大きく重心移動」させるほど体幹筋はサボる？｜筋電図・床反力から見直す評価の視点',
   'url': 'https://note.com/benita_pt/n/n1ccd020041f0',
@@ -857,6 +885,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', 'TIS・FISTで定量化', '評価結果から適切な課題難度へ繋げる')],
   'footer_sub': '座位重心移動×筋電図（@pt110pt）'},
  {'key': 'nd518cab379e1',
+  'status': 'published',
   'is_paid': False,
   'title': '頸椎症性脊髄症のベッドサイド評価と安全管理の実践指針｜見逃せない悪化徴候と明日からの臨床思考プロセス',
   'url': 'https://note.com/benita_pt/n/nd518cab379e1',
@@ -890,6 +919,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', '頸椎過伸展を徹底回避', '移乗・ポジショニングの安全管理を優先')],
   'footer_sub': '頸椎症性脊髄症の安全管理（@pt110pt）'},
  {'key': 'na1f7cef1f08e',
+  'status': 'published',
   'is_paid': False,
   'title': '腰部脊柱管狭窄症の歩行評価を深める｜歩行距離と歩数のズレから読み解く臨床推論',
   'url': 'https://note.com/benita_pt/n/na1f7cef1f08e',
@@ -923,6 +953,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', '日常歩数とのズレ検証', '能力と実行の差から生活障壁を特定')],
   'footer_sub': '腰部脊柱管狭窄症の歩行評価（@pt110pt）'},
  {'key': 'nc551ce2003af',
+  'status': 'published',
   'is_paid': False,
   'title': 'TUGの評価方法と結果の解釈｜測定手順・カットオフ値・臨床で押さえておきたいポイント',
   'url': 'https://note.com/benita_pt/n/nc551ce2003af',
@@ -956,6 +987,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('POINT 3', 'MDC・MCIDで変化判定', '誤差範囲か真の改善かを客観的に判断')],
   'footer_sub': 'TUG評価方法と解釈（@pt110pt）'},
  {'key': 'nea457568965b',
+  'status': 'draft',
   'is_paid': False,
   'title': '【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法',
   'url': 'https://note.com/benita_pt/n/nea457568965b',
@@ -995,6 +1027,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 3', '立脚期照合→再評価', '介入後に起き上がり動画と歩行速度MDCで仮説検証')],
   'footer_sub': '起き上がり×立脚期評価（@pt110pt）'},
  {'key': 'na11e01c094c9',
+  'status': 'draft',
   'is_paid': False,
   'title': '【立ち上がり編】歩行の崩れは「離殿の瞬間」に隠れている｜骨盤前傾と大臀筋を見抜く評価法',
   'url': 'https://note.com/benita_pt/n/na11e01c094c9',
@@ -1037,6 +1070,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('STEP 4', '同条件で再評価', '立ち上がりと歩行を見直す')],
   'footer_sub': '立ち上がり×歩行評価（@pt110pt）'},
  {'key': 'n7205c2bc701c',
+  'status': 'draft',
   'is_paid': False,
   'title': '【図解保存版】「立てるのに不安定」の正体｜5回立ち上がり×TUGの「時間差」から見抜く真の課題',
   'url': 'https://note.com/benita_pt/n/n7205c2bc701c',
@@ -1561,6 +1595,126 @@ def is_article_paid_or_funnel(art: dict, paid_keys: set[str]) -> bool:
     return False
 
 
+_NOTE_UNPUBLISHED_MARKERS = (
+    "お探しのページは見つかりません",
+    "ページが見つかりません",
+    "この記事は非公開",
+    "このノートは非公開",
+    "削除されたか、URLが間違っている",
+    "404 Not Found",
+)
+
+
+def load_article_statuses_from_md(base_dir: Path) -> dict[str, str]:
+    """
+    Parse past_articles.md (detail sections and summary table) and return {article_key: 'published'|'draft'}.
+    Summary table status takes precedence when present.
+    """
+    statuses: dict[str, str] = {}
+    md_path = base_dir / "past_articles.md"
+    if not md_path.exists():
+        return statuses
+    text = md_path.read_text(encoding="utf-8")
+
+    # 1. Detail sections: - **記事キー / 状態:** `n...` / 公開済み... or 下書き...
+    for m in re.finditer(r"記事キー\s*/\s*状態:\*\*\s*`(n[0-9a-z]{8,})`\s*/\s*(.+)", text):
+        key, raw_status = m.group(1), m.group(2).strip()
+        if "下書き" in raw_status or "未公開" in raw_status or "draft" in raw_status.lower():
+            statuses[key] = "draft"
+        elif "公開済み" in raw_status or "published" in raw_status.lower():
+            statuses[key] = "published"
+
+    # 2. Summary table: | No. | `key` | 状態 | ...
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cols = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cols) < 3:
+            continue
+        key_match = re.search(r"n[0-9a-z]{8,}", cols[1])
+        if not key_match:
+            continue
+        key = key_match.group(0)
+        status_col = cols[2]
+        if "下書き" in status_col or "未公開" in status_col or "draft" in status_col.lower():
+            statuses[key] = "draft"
+        elif "公開済み" in status_col or "published" in status_col.lower():
+            statuses[key] = "published"
+    return statuses
+
+
+def is_article_published_static(
+    art: dict,
+    md_statuses: dict[str, str] | None = None,
+) -> tuple[bool, str]:
+    """
+    Guard 1 (static status check):
+    Only articles explicitly marked status == 'published' in ARTICLES
+    AND not marked as 'draft' in past_articles.md are eligible for night X posts.
+    """
+    status = str(art.get("status") or "draft").strip().lower()
+    if status != "published":
+        return False, f"ARTICLES.status={status!r}"
+    key = str(art.get("key") or "").strip()
+    if md_statuses and md_statuses.get(key) == "draft":
+        return False, "past_articles.md status=draft"
+    return True, "published"
+
+
+def _build_ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi  # type: ignore
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+def verify_note_article_published(url: str, *, timeout: int = 12) -> tuple[bool, str]:
+    """
+    Guard 2 (live HTTP verification):
+    Send a GET request to the note article URL and verify:
+      1. HTTP status code is 200.
+      2. Final URL does not redirect to login/404.
+      3. Page HTML does not contain unpublished/404 phrases (e.g. 'お探しのページは見つかりません').
+    """
+    target_url = str(url or "").strip()
+    if not target_url.startswith(("http://", "https://")):
+        return False, f"invalid_url:{target_url!r}"
+
+    req = urllib.request.Request(
+        target_url,
+        method="GET",
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/125.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "ja,en;q=0.8",
+        },
+    )
+    ctx = _build_ssl_context()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            status_code = getattr(resp, "status", None) or resp.getcode()
+            final_url = resp.geturl() or target_url
+            if status_code != 200:
+                return False, f"HTTP {status_code}"
+            if "/login" in final_url or "/404" in final_url:
+                return False, f"redirected_to_non_article:{final_url}"
+            body = resp.read().decode("utf-8", errors="ignore")
+            for marker in _NOTE_UNPUBLISHED_MARKERS:
+                if marker in body:
+                    return False, f"unpublished_marker:{marker}"
+            return True, "HTTP 200 OK"
+    except urllib.error.HTTPError as e:
+        return False, f"HTTP {e.code}"
+    except Exception as e:
+        return False, f"request_error:{type(e).__name__}:{e}"
+
+
 BANNED_NIGHT_TEMPLATE_PHRASES = (
     "明日の臨床で迷わないための具体策はこちら",
     "明日の臨床で迷わないための具体策",
@@ -1911,18 +2065,47 @@ def select_next_articles(
     today_str: str | None = None,
     cooldown_days: int = DEFAULT_COOLDOWN_DAYS,
     count: int = 1,
+    verify_live: bool = True,
+    exclude_keys: set[str] | None = None,
+    articles_pool: list[dict] | None = None,
+    base_dir: Path | None = None,
 ) -> list[dict]:
     """
-    Rotate through the full published note article stock by picking:
-      1. Never-delivered articles first, then the oldest delivery date ascending
-         (so stock never runs out even when no new note articles are added).
-      2. Excluding any article whose canonical disease / assessment-scale / series
-         theme tags appeared in the last `cooldown_days` (default 7) across BOTH
-         `x_rotation_state.json` and `x_noon_history.json`.
+    Rotate through the published note article stock with double-guard verification:
+      Guard 1 (static): Only articles with status == 'published' (and not 'draft' in past_articles.md).
+      Guard 2 (live):   Verify each candidate URL returns HTTP 200 without 404/unpublished text;
+                        if unpublished/404, skip and automatically re-select the next candidate.
+      Priority:
+        1. Never-delivered published articles first, then oldest delivery date ascending.
+        2. Excluding any article whose canonical disease / assessment-scale / series
+           theme tags appeared in the last `cooldown_days` (default 7) across BOTH
+           `x_rotation_state.json` and `x_noon_history.json`.
     """
+    pool = articles_pool if articles_pool is not None else ARTICLES
+    md_statuses = load_article_statuses_from_md(base_dir or BASE_DIR)
+    excluded = set(exclude_keys or ())
+
+    eligible_articles: list[dict] = []
+    for art in pool:
+        if art["key"] in excluded:
+            continue
+        ok_static, reason_static = is_article_published_static(art, md_statuses)
+        if not ok_static:
+            print(
+                f"[night][status-guard] Skipped unpublished '{art['key']}' "
+                f"({str(art.get('title') or '')[:30]}): {reason_static}"
+            )
+            continue
+        eligible_articles.append(art)
+
+    if not eligible_articles:
+        raise RuntimeError(
+            "公開済み（status='published'）のnote記事候補が1件も見つかりませんでした。"
+        )
+
     history = state.get("history", [])
-    last_used_date = {a["key"]: "0000-00-00" for a in ARTICLES}
-    last_used_idx = {a["key"]: -1 for a in ARTICLES}
+    last_used_date = {a["key"]: "0000-00-00" for a in eligible_articles}
+    last_used_idx = {a["key"]: -1 for a in eligible_articles}
     for idx, h in enumerate(history):
         k = h.get("key")
         if k in last_used_date:
@@ -1940,9 +2123,27 @@ def select_next_articles(
 
     # Oldest delivery date first (never-used "0000-00-00" first, then oldest date)
     sorted_articles = sorted(
-        ARTICLES,
+        eligible_articles,
         key=lambda a: (last_used_date[a["key"]], last_used_idx[a["key"]]),
     )
+
+    live_check_cache: dict[str, tuple[bool, str]] = {}
+
+    def _is_live_published(art: dict) -> bool:
+        if not verify_live:
+            return True
+        url = str(art.get("url") or "").strip()
+        if url not in live_check_cache:
+            live_check_cache[url] = verify_note_article_published(url)
+        ok_live, reason_live = live_check_cache[url]
+        if not ok_live:
+            print(
+                f"[night][url-guard] Skipped '{art['key']}' ({url}): "
+                f"unpublished/unreachable ({reason_live})"
+            )
+            return False
+        print(f"[night][url-guard] Verified published '{art['key']}' ({url}): {reason_live}")
+        return True
 
     picked: list[dict] = []
     used_tags = set(recent_tags)
@@ -1960,18 +2161,29 @@ def select_next_articles(
                 f"overlap with 7-day tags {sorted(art_tags & used_tags)}"
             )
             continue
+        if not _is_live_published(art):
+            continue
         picked.append(art)
         used_tags.update(art_tags)
 
-    # Graceful fallback if every article fell inside the cooldown window
+    # Graceful fallback if every live-published article fell inside the cooldown window
     if len(picked) < count:
         picked_keys = {a["key"] for a in picked}
         for art in sorted_articles:
             if len(picked) >= count:
                 break
-            if art["key"] not in picked_keys:
-                picked.append(art)
-                picked_keys.add(art["key"])
+            if art["key"] in picked_keys:
+                continue
+            if not _is_live_published(art):
+                continue
+            picked.append(art)
+            picked_keys.add(art["key"])
+
+    if len(picked) < count:
+        raise RuntimeError(
+            f"公開済み（status='published' かつ HTTP 200）の有効なnote記事候補が不足しています "
+            f"(必要: {count}件, 有効: {len(picked)}件)。"
+        )
 
     return picked
 
@@ -1982,6 +2194,10 @@ def select_next_one(
     *,
     today_str: str | None = None,
     cooldown_days: int = DEFAULT_COOLDOWN_DAYS,
+    verify_live: bool = True,
+    exclude_keys: set[str] | None = None,
+    articles_pool: list[dict] | None = None,
+    base_dir: Path | None = None,
 ) -> dict:
     return select_next_articles(
         state,
@@ -1989,6 +2205,10 @@ def select_next_one(
         today_str=today_str,
         cooldown_days=cooldown_days,
         count=1,
+        verify_live=verify_live,
+        exclude_keys=exclude_keys,
+        articles_pool=articles_pool,
+        base_dir=base_dir,
     )[0]
 
 
@@ -1998,6 +2218,10 @@ def select_next_two(
     *,
     today_str: str | None = None,
     cooldown_days: int = DEFAULT_COOLDOWN_DAYS,
+    verify_live: bool = True,
+    exclude_keys: set[str] | None = None,
+    articles_pool: list[dict] | None = None,
+    base_dir: Path | None = None,
 ) -> list[dict]:
     return select_next_articles(
         state,
@@ -2005,6 +2229,10 @@ def select_next_two(
         today_str=today_str,
         cooldown_days=cooldown_days,
         count=2,
+        verify_live=verify_live,
+        exclude_keys=exclude_keys,
+        articles_pool=articles_pool,
+        base_dir=base_dir,
     )
 
 
@@ -2169,6 +2397,14 @@ def main() -> None:
         print(email_body)
         print("-----------------------------------")
         return
+
+    # Final pre-send guard: ensure selected article URL is live (HTTP 200, no 404/unpublished markers)
+    ok_final, reason_final = verify_note_article_published(night_art["url"])
+    if not ok_final:
+        raise RuntimeError(
+            f"メール送信直前チェックで非公開・リンク切れを検知したため送信を中止しました: "
+            f"{night_art['key']} ({night_art['url']}) -> {reason_final}"
+        )
 
     attachments = [p for p in (night_png_path, morning_png_path, noon_png_path) if p.exists()]
     delivery_mode = send_email(email_subject, daily_mail_path, attachments)
