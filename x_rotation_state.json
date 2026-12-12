@@ -7,7 +7,7 @@
   "batch_size": 3,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_grid",
+    "layout_matrix",
     "layout_matrix"
   ],
   "slots_per_run": [
@@ -443,7 +443,21 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-12",
+      "slot": "evening",
+      "key": "na11e01c094c9",
+      "title": "【立ち上がり編】歩行の崩れは「離殿の瞬間」に隠れている｜骨盤前傾と大臀筋を見抜く評価法",
+      "url": "https://note.com/benita_pt/n/na11e01c094c9",
+      "layout_id": "layout_matrix",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_night.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
-  "last_sent_date_jst": "2026-12-11"
+  "last_sent_date_jst": "2026-12-12"
 }

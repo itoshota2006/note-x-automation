@@ -1,60 +1,62 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-11 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-12 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-11 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：【起き上がり編】歩行を変えるカギは「起き上がり」にある｜立脚期の体幹崩れを見抜く評価法
+【夜用】（2026-12-12 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：【立ち上がり編】歩行の崩れは「離殿の瞬間」に隠れている｜骨盤前傾と大臀筋を見抜く評価法
 図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-文字数チェック：本投稿 X換算 215/260（全角約 107.5 字）｜リプ欄1つ目 X換算 167/260
+文字数チェック：本投稿 X換算 225/260（全角約 112.5 字）｜リプ欄1つ目 X換算 166/260
 ============================================================
 【夜用・本投稿】
-立脚期の体幹崩れが股関節筋トレで変わらないとき、起き上がり3相を見ると崩れの相が絞れます。
+MStの体幹動揺が筋トレで変わらないとき、離殿が二段階になっていることがあります。
 
-・肘支持 ⇔ LRのぐらつき
-・手掌支持 ⇔ MStの傾き
-・端座位 ⇔ TStの突っ込み
+・IC〜LR：骨盤前傾セットの崩れ
 
-対応マップは図解、評価フローと基準値はリプ欄へ👇
+・MSt：大臀筋主導の重心上昇の崩れ
+
+・TSt：体幹直立×股伸展の統合不全
+
+逆引きマップは図解、評価の手順はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼起き上がり3相と立脚期（LR・MSt・TSt）を対応づけるベッドサイド評価フローとFACT/TIS・歩行速度MDCの目安はこちら（無料公開中）
-https://note.com/benita_pt/n/nea457568965b
+▼歩行の立脚期エラーから離殿の崩れを逆引きする評価マップと、端座位骨盤前傾角−5°などの判断のモノサシはこちら（無料公開中）
+https://note.com/benita_pt/n/na11e01c094c9
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-12 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: f836a403-5b6d-4616-8f51-febff96179e7__spinoff）
-トピック：虚血に脆弱な心内膜下心筋を捉える長軸ストレイン評価の特性
-図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
+【翌朝用（リンクなし・臨床知見）】（2026-12-13 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff）
+トピック：ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則
+図解レイアウト：layout_flow（評価手順・鑑別フロー（診断フローチャート型））
 図解配色：評価・臨床推論（スレートネイビー×シアン）
-参考根拠：(PDF) Diagnostic Accuracy of Global Longitudinal Strain for Detecting Exercise Intolerance in Patients with Ischemic Heart Disease - ResearchGate
-文字数チェック：X換算 246/260（全角約 123.0 字）
+参考根拠：BERG BALANCE SCALE (BBS) - Academy of Neurologic Physical Therapy
+文字数チェック：X換算 253/260（全角約 126.5 字）
 ============================================================
-心エコーで「EFが保たれているから安心」とは限りません。虚血の初期変化は別指標に出ます。
+BBSの採点で担当者ごとに点数がズレる原因、多くは「迷ったときの原則」抜けです。
 
-・虚血に脆弱な心内膜下心筋が先行して障害
-・長軸収縮能（GLS）はEF低下前に変化を捕捉
-・運動耐容能低下の予測精度にも直結
+・評価中の歩行補助具は原則使用しない
+・見守り・介助・時間超過はすべて減点対象
+・複数基準にまたがるときは「最も低い区分」で採点
 
-EFとGLSの読み分けは図解にまとめました。
+グレーゾーンの採点ルールは図解にまとめました。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-12 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff）
-トピック：立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用
-図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-13 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-nslbp-startback-stratified）
+トピック：非特異的腰痛のSTarT Back層別化と活動維持指導
+図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Automated assessment of balance function based on a lightweight end-to-end multimodal deep learning framework: predicting Mini-BESTest scores from center of pressure signals in a single stance condition - Frontiers
-文字数チェック：X換算 247/260（全角約 123.5 字）
+参考根拠：Hill et al., Lancet 2011 (STarT Back trial); Brinjikji et al., AJNR 2015
+文字数チェック：X換算 253/260（全角約 126.5 字）
 ============================================================
-静止立位の足圧中心（COP）が安定していても、歩行時の動的バランスは別問題です。
+「MRIで椎間板が傷んでいるから動けない」という腰痛の訴え、そのままにすると慢性化します。
 
-・COP計測単独では動的バランスの推定に限界
-・年齢・認知機能・転倒恐怖感の問診情報を統合
-・数値と背景因子を合わせて患者像を立体把握
+・無症状でも加齢性の椎間板変性は高頻度
+・STarT Backで恐怖回避リスクを早期に把握
+・過度な安静を避け、動ける範囲の活動維持へ
 
-併用すべき3情報は図解にまとめました。
+層別化と対応の分岐は図解にまとめました。
 
 ============================================================
 【Google Flow動画化判定】
@@ -68,13 +70,13 @@ EFとGLSの読み分けは図解にまとめました。
 Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
-
-■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
 根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_noon.png
+- 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
 Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+
+■ 翌日 昼用（x_card_noon.png）
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
