@@ -1,81 +1,73 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-12 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-13 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-12 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：【立ち上がり編】歩行の崩れは「離殿の瞬間」に隠れている｜骨盤前傾と大臀筋を見抜く評価法
-図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
+【夜用】（2026-12-13 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：腰椎圧迫骨折の術後・保存療法、評価結果から運動療法をどう考える？｜理学療法士のための臨床推論と介入の組み立て方
+図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-文字数チェック：本投稿 X換算 225/260（全角約 112.5 字）｜リプ欄1つ目 X換算 166/260
+文字数チェック：本投稿 X換算 249/260（全角約 124.5 字）｜リプ欄1つ目 X換算 129/260
 ============================================================
 【夜用・本投稿】
-MStの体幹動揺が筋トレで変わらないとき、離殿が二段階になっていることがあります。
+腰椎圧迫骨折の運動療法、「体幹屈曲を完全に避ければ安全」とは限りません。
 
-・IC〜LR：骨盤前傾セットの崩れ
+・保存・BKP・固定術で許容される負荷が違う
+・起き上がり動作の修正＋体幹伸展筋の段階負荷
+・疼痛反応と装具装着下での再評価がカギ
 
-・MSt：大臀筋主導の重心上昇の崩れ
-
-・TSt：体幹直立×股伸展の統合不全
-
-逆引きマップは図解、評価の手順はリプ欄へ👇
+介入の組み立ては図解、詳細プログラムはリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼歩行の立脚期エラーから離殿の崩れを逆引きする評価マップと、端座位骨盤前傾角−5°などの判断のモノサシはこちら（無料公開中）
-https://note.com/benita_pt/n/na11e01c094c9
+▼腰椎圧迫骨折の保存・術後に合わせた運動療法と負荷調整の実践ガイドはこちら（有料記事）
+https://note.com/benita_pt/n/nca0f8968a0a9
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-13 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff）
-トピック：ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則
-図解レイアウト：layout_flow（評価手順・鑑別フロー（診断フローチャート型））
-図解配色：評価・臨床推論（スレートネイビー×シアン）
-参考根拠：BERG BALANCE SCALE (BBS) - Academy of Neurologic Physical Therapy
-文字数チェック：X換算 253/260（全角約 126.5 字）
+【翌朝用（リンクなし・臨床知見）】（2026-12-14 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff）
+トピック：片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
+図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+参考根拠：(PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate
+文字数チェック：X換算 240/260（全角約 120.0 字）
 ============================================================
-BBSの採点で担当者ごとに点数がズレる原因、多くは「迷ったときの原則」抜けです。
-
-・評価中の歩行補助具は原則使用しない
-・見守り・介助・時間超過はすべて減点対象
-・複数基準にまたがるときは「最も低い区分」で採点
-
-グレーゾーンの採点ルールは図解にまとめました。
+前鋸筋を促通するパンチ動作に下肢伸展を加えても、片脚立ちで脚を後方に振る課題では筋活動が有意に増えません。支持基底面が狭くなると殿筋の活動がバランス維持に費やされ、上肢への力伝達が減るためです。接地を保つ閉鎖性課題の方が促通に適しています。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-13 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-nslbp-startback-stratified）
-トピック：非特異的腰痛のSTarT Back層別化と活動維持指導
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-14 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-mtss-bone-stress-diff）
+トピック：シンスプリント（MTSS）と脛骨疲労骨折の圧痛範囲・ホップ痛鑑別
 図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Hill et al., Lancet 2011 (STarT Back trial); Brinjikji et al., AJNR 2015
-文字数チェック：X換算 253/260（全角約 126.5 字）
+参考根拠：Winters et al., Br J Sports Med 2018 (Diagnosis and management of medial tibial stress syndrome)
+文字数チェック：X換算 255/260（全角約 127.5 字）
 ============================================================
-「MRIで椎間板が傷んでいるから動けない」という腰痛の訴え、そのままにすると慢性化します。
+ランナーの脛内側痛、いつものシンスプリントだと思ったら疲労骨折だったケースは少なくありません。
 
-・無症状でも加齢性の椎間板変性は高頻度
-・STarT Backで恐怖回避リスクを早期に把握
-・過度な安静を避け、動ける範囲の活動維持へ
+・MTSS：5cm以上に広がるびまん性圧痛
+・疲労骨折のサイン：1点限局の骨圧痛・夜間痛
+・片脚ホップで鋭痛が出れば即・医師精査へ
 
-層別化と対応の分岐は図解にまとめました。
+鑑別の3大サインは図解にまとめました。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：NO（静止画推奨）
