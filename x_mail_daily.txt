@@ -1,61 +1,61 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-13 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-14 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-13 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：腰椎圧迫骨折の術後・保存療法、評価結果から運動療法をどう考える？｜理学療法士のための臨床推論と介入の組み立て方
+【夜用】（2026-12-14 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：【要注意】座位で「大きく重心移動」させるほど体幹筋はサボる？｜筋電図・床反力から見直す評価の視点
 図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-文字数チェック：本投稿 X換算 249/260（全角約 124.5 字）｜リプ欄1つ目 X換算 129/260
+文字数チェック：本投稿 X換算 257/260（全角約 128.5 字）｜リプ欄1つ目 X換算 139/260
 ============================================================
 【夜用・本投稿】
-腰椎圧迫骨折の運動療法、「体幹屈曲を完全に避ければ安全」とは限りません。
+座位バランス練習で「大きく体を傾けて」と促すほど、実は体幹筋がサボりやすいです。
 
-・保存・BKP・固定術で許容される負荷が違う
-・起き上がり動作の修正＋体幹伸展筋の段階負荷
-・疼痛反応と装具装着下での再評価がカギ
+・筋電図と床反力で見る「大振幅の落とし穴」
+・不安定座面や過度なリーチで起きる代償パターン
+・TIS・FISTで捉えるべき本当の姿勢制御
 
-介入の組み立ては図解、詳細プログラムはリプ欄へ👇
+意外なメカニズムは図解、根拠の整理はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼腰椎圧迫骨折の保存・術後に合わせた運動療法と負荷調整の実践ガイドはこちら（有料記事）
-https://note.com/benita_pt/n/nca0f8968a0a9
+▼筋電図・床反力データから「座位で体幹筋がサボる理由」を整理した評価ガイドはこちら（無料公開中）
+https://note.com/benita_pt/n/n1ccd020041f0
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-14 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff）
-トピック：片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
+【翌朝用（リンクなし・臨床知見）】（2026-12-15 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 7d675ae8-443b-4cac-9dfb-a2af8ab7f951__spinoff）
+トピック：TCTが満点でも体幹機能に問題なしと判断しない注意点
+図解レイアウト：layout_hero（数値・カットオフ値（ビッグナンバー型））
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+参考根拠：Assessment and Interpretation of Trunk Function in Stroke Patients: The Trunk Control Test
+文字数チェック：X換算 219/260（全角約 109.5 字）
+============================================================
+TCTはベッドサイドで3〜5分で測れる簡便な体幹評価ですが、高活動例では満点になりやすい天井効果が指摘されています。急性期コホートでも約53%が退院時に満点に達しており、100点だから体幹機能に問題がないと解釈するのは不適切です。
+
+============================================================
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-15 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 5c207410-766b-4e88-9f7f-7c7e81a8f63c__spinoff）
+トピック：歩行不能患者におけるコアセット歩行評価の「0点」記録ルール
 図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：(PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate
-文字数チェック：X換算 240/260（全角約 120.0 字）
+図解配色：評価・臨床推論（スレートネイビー×シアン）
+参考根拠：A Core Set of Outcome Measures for Adults With Neurologic Conditions Undergoing Rehabilitation
+文字数チェック：X換算 259/260（全角約 129.5 字）
 ============================================================
-前鋸筋を促通するパンチ動作に下肢伸展を加えても、片脚立ちで脚を後方に振る課題では筋活動が有意に増えません。支持基底面が狭くなると殿筋の活動がバランス維持に費やされ、上肢への力伝達が減るためです。接地を保つ閉鎖性課題の方が促通に適しています。
+歩けない患者さんの10m歩行や6MWTを「空欄・測定不能」にしてしまうと、改善が追えません。
 
-============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-14 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（1周目 / source_id: kb-mtss-bone-stress-diff）
-トピック：シンスプリント（MTSS）と脛骨疲労骨折の圧痛範囲・ホップ痛鑑別
-図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Winters et al., Br J Sports Med 2018 (Diagnosis and management of medial tibial stress syndrome)
-文字数チェック：X換算 255/260（全角約 127.5 字）
-============================================================
-ランナーの脛内側痛、いつものシンスプリントだと思ったら疲労骨折だったケースは少なくありません。
+・神経疾患コアセットでは実施不能を「0点」と記録
+・空欄にすると経時的な回復推移がデータから欠落
+・初期0点からの変化で介入効果を客観視
 
-・MTSS：5cm以上に広がるびまん性圧痛
-・疲労骨折のサイン：1点限局の骨圧痛・夜間痛
-・片脚ホップで鋭痛が出れば即・医師精査へ
-
-鑑別の3大サインは図解にまとめました。
+記録ルールの理由は図解にまとめました。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
@@ -63,12 +63,16 @@ Smooth locked-off sequential motion graphics animation: gently illuminate each s
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Subtle locked-off motion graphics animation: softly illuminate the left spotlight number and smoothly sweep light along the gauge bar, then highlight the three right insight rows in sequence, ending with a gentle glow on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+- 対象画像ファイル名：x_card_noon.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
