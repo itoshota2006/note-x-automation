@@ -1,78 +1,72 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-14 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-15 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-14 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：【要注意】座位で「大きく重心移動」させるほど体幹筋はサボる？｜筋電図・床反力から見直す評価の視点
-図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-文字数チェック：本投稿 X換算 257/260（全角約 128.5 字）｜リプ欄1つ目 X換算 139/260
+【夜用】（2026-12-15 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：TUGの評価方法と結果の解釈｜測定手順・カットオフ値・臨床で押さえておきたいポイント
+図解レイアウト：layout_flow（評価手順・鑑別フロー（診断フローチャート型））
+図解配色：評価・臨床推論（スレートネイビー×シアン）
+文字数チェック：本投稿 X換算 247/260（全角約 123.5 字）｜リプ欄1つ目 X換算 136/260
 ============================================================
 【夜用・本投稿】
-座位バランス練習で「大きく体を傾けて」と促すほど、実は体幹筋がサボりやすいです。
+TUGの測定で「椅子の高さ」や「声かけ」が毎回バラバラだと、1〜2秒の変化は誤差に消えます。
 
-・筋電図と床反力で見る「大振幅の落とし穴」
-・不安定座面や過度なリーチで起きる代償パターン
-・TIS・FISTで捉えるべき本当の姿勢制御
+・椅子高46cm前後・3m折り返しの標準手順
+・転倒カットオフ値とMDC/MCIDの正しい見方
+・練習試技と補助具の統一ルール
 
-意外なメカニズムは図解、根拠の整理はリプ欄へ👇
+基準値と誤差を防ぐ手順は図解、詳細はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼筋電図・床反力データから「座位で体幹筋がサボる理由」を整理した評価ガイドはこちら（無料公開中）
-https://note.com/benita_pt/n/n1ccd020041f0
+▼TUGの正確な測定手順・カットオフ値・MDC/MCIDの解釈をまとめた完全ガイドはこちら（無料公開中）
+https://note.com/benita_pt/n/nc551ce2003af
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-15 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 7d675ae8-443b-4cac-9dfb-a2af8ab7f951__spinoff）
-トピック：TCTが満点でも体幹機能に問題なしと判断しない注意点
-図解レイアウト：layout_hero（数値・カットオフ値（ビッグナンバー型））
+【翌朝用（リンクなし・臨床知見）】（2026-12-16 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 324db1fb-23ab-4f60-abfd-e560708255ad__spinoff）
+トピック：体幹回旋筋の強化における静的・動的課題の効果比較
+図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
 図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：Assessment and Interpretation of Trunk Function in Stroke Patients: The Trunk Control Test
-文字数チェック：X換算 219/260（全角約 109.5 字）
+参考根拠：(PDF) Efficacy of Pall-of Press vs. Russian Twists on Core muscles of recreational athletes -A Randomized Trial - ResearchGate
+文字数チェック：X換算 232/260（全角約 116.0 字）
 ============================================================
-TCTはベッドサイドで3〜5分で測れる簡便な体幹評価ですが、高活動例では満点になりやすい天井効果が指摘されています。急性期コホートでも約53%が退院時に満点に達しており、100点だから体幹機能に問題がないと解釈するのは不適切です。
+体幹回旋筋の強化において、静的なパロフプレスと動的なロシアンツイストの比較では、筋力・持久力の改善に有意差がありません。どちらも内外腹斜筋を鍛えますが、静的課題は動作中の体幹固定を学びやすく、腰痛がある方にも取り入れやすい手法です。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-15 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 5c207410-766b-4e88-9f7f-7c7e81a8f63c__spinoff）
-トピック：歩行不能患者におけるコアセット歩行評価の「0点」記録ルール
-図解レイアウト：layout_matrix（誤解 vs 正解（左右スプリット型））
-図解配色：評価・臨床推論（スレートネイビー×シアン）
-参考根拠：A Core Set of Outcome Measures for Adults With Neurologic Conditions Undergoing Rehabilitation
-文字数チェック：X換算 259/260（全角約 129.5 字）
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-16 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: b8427c34-2c2b-4f34-ad1c-25d33517772c__spinoff）
+トピック：腰椎モビライゼーション時の腹臥位による心肺負荷への安全対策
+図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+参考根拠：(PDF) Effects of lumbar joint mobilization on trunk control, balance, and gait in patients with stroke: study protocol for a randomized controlled trial - ResearchGate
+文字数チェック：X換算 222/260（全角約 111.0 字）
 ============================================================
-歩けない患者さんの10m歩行や6MWTを「空欄・測定不能」にしてしまうと、改善が追えません。
-
-・神経疾患コアセットでは実施不能を「0点」と記録
-・空欄にすると経時的な回復推移がデータから欠落
-・初期0点からの変化で介入効果を客観視
-
-記録ルールの理由は図解にまとめました。
+脳卒中後の腰椎モビライゼーションでは、約10分間の腹臥位が呼吸制限や胸部圧迫感を招く恐れがあります。L1〜L5の各分節2分の介入ごとに、寝返りや座位で1分間の休憩を挟み、頭枕を外せるベッドで呼吸を妨げない工夫が安全管理に有効です。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_night.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+Calm locked-off step-by-step motion graphics animation: softly highlight each diagnostic card in order from left to right while subtle glowing cues flow across the connecting arrows, finishing with a gentle pulse on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+
+■ 翌朝用（x_card_morning.png）
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+- 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
 Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
-■ 翌朝用（x_card_morning.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_morning.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-Subtle locked-off motion graphics animation: softly illuminate the left spotlight number and smoothly sweep light along the gauge bar, then highlight the three right insight rows in sequence, ending with a gentle glow on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
-
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Clean locked-off motion graphics animation: gently pulse the left NG panel, glide a subtle glow across the central VS badge from left to right to illuminate the right OK panel, and finish with a soft light sweep along the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Calm locked-off alert motion graphics animation: gently shimmer the top warning ribbon, then subtly pulse the three alert badges from left to right, finishing with a soft highlight across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.

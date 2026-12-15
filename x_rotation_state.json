@@ -8,7 +8,7 @@
   "layout_rotation_window": 2,
   "last_layout_ids": [
     "layout_timeline",
-    "layout_timeline"
+    "layout_flow"
   ],
   "slots_per_run": [
     {
@@ -485,7 +485,21 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-15",
+      "slot": "evening",
+      "key": "nc551ce2003af",
+      "title": "TUGの評価方法と結果の解釈｜測定手順・カットオフ値・臨床で押さえておきたいポイント",
+      "url": "https://note.com/benita_pt/n/nc551ce2003af",
+      "layout_id": "layout_flow",
+      "palette_id": "eval_reasoning",
+      "google_flow_recommend": "YES",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_night.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_night.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
-  "last_sent_date_jst": "2026-12-14"
+  "last_sent_date_jst": "2026-12-15"
 }
