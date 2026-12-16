@@ -3,7 +3,7 @@
 Daily X Post & Summary Card Generator + Gmail Sender (Next Morning & Next Noon Clinical Pearls + Evening Note Intro)
 Works in both:
 - Method A: Local Mac / Antigravity VM (`python3 run_daily_x.py`)
-- Method B: GitHub Actions (`python3 run_daily_x.py` in CI every day at 19:45 JST)
+- Method B: GitHub Actions (`python3 run_daily_x.py` in CI every day at 06:30 JST)
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ from noon_post_generator import (  # noqa: E402
     load_noon_history,
     record_noon_history,
     save_noon_history,
+    trim_post_to_x_limit,
     x_weighted_length,
 )
 from x_card_renderer import (  # noqa: E402
@@ -791,7 +792,7 @@ ARTICLES = [{'key': 'n54ecf41be216',
           '大きく倒すほど上肢や受動組織に頼り、体幹は休んだままになりがち。\n'
           '鍵は小さな振幅で骨盤と胸郭を分離すること。\n'
           '\n'
-          'NGとOKの決定的な違いを図解にまとめました👇',
+          '具体的な判断基準と手順の全体像は下の図解とリプ欄から確認できます👇',
   'reply': 'まずはリーチ距離を伸ばす前に、骨盤が後傾へ逃げず座骨に体重が乗る最小範囲を確認すると変化が出やすいです。\n'
            '明日の臨床から使える徒手誘導とパターン別修正フローはこちら（有料記事）▼\n'
            'https://note.com/benita_pt/n/n83ed6e401134',
@@ -1720,6 +1721,16 @@ BANNED_NIGHT_TEMPLATE_PHRASES = (
     "明日の臨床で迷わないための具体策",
     "詳しい解説はこちら👇",
     "続きはこちら👇",
+    "図解にまとめました",
+    "図解で比較しました",
+)
+
+NATURAL_NIGHT_DIAGRAM_CTAS: tuple[str, ...] = (
+    "具体的な数値と判断基準は下の図解でチェック（記事はリプ欄へ）👇",
+    "迷いやすい見極めラインは図解に凝縮。詳細はリプ欄のnoteから👇",
+    "NGと正解の分かれ目は下の図で確認できます（解説はリプ欄へ）👇",
+    "臨床で使う分岐と手順は図解へ。深掘り解説はリプ欄に置いています👇",
+    "現場の判断軸を1枚の図に整理。実践手順はリプ欄から👇",
 )
 
 BANNED_NIGHT_HOOK_PATTERNS = (
@@ -1734,7 +1745,31 @@ BANNED_NIGHT_HOOK_PATTERNS = (
 )
 
 _URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
-MAX_X_POST_WEIGHTED_LEN = 260
+MAX_X_POST_WEIGHTED_LEN = 240
+NIGHT_EXPERIENCE_TERMS = ("若手", "新人", "初心者", "新卒", "ルーキー", "中堅", "ベテラン")
+NIGHT_EXPERIENCE_YEAR_RE = re.compile(
+    r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目"
+)
+NIGHT_ACADEMIC_ENDINGS = (
+    "不適切です",
+    "示唆されています",
+    "示唆されます",
+    "報告されています",
+    "報告されました",
+    "認められました",
+    "認められています",
+    "と考えられます",
+    "と言えます",
+    "推奨されます",
+    "推奨されています",
+)
+NIGHT_DIRECTIVE_PHRASES = (
+    "してください",
+    "してみてください",
+    "すべきです",
+    "ましょう",
+    "するように",
+)
 
 
 def _validate_night_two_part_post(
@@ -1755,6 +1790,18 @@ def _validate_night_two_part_post(
     for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
         if banned in main_post or banned in reply_post:
             errs.append(f"禁止定型文を検出: {banned}")
+    combined_posts = f"{main_post}\n{reply_post}"
+    for exp in NIGHT_EXPERIENCE_TERMS:
+        if exp in combined_posts:
+            errs.append(f"経験年数を指定する表現を検出: {exp}")
+    if NIGHT_EXPERIENCE_YEAR_RE.search(combined_posts):
+        errs.append("経験年数を指定する表現を検出: 〇年目")
+    for acad in NIGHT_ACADEMIC_ENDINGS:
+        if acad in combined_posts:
+            errs.append(f"論文調の硬い文末を検出: {acad}")
+    for directive in NIGHT_DIRECTIVE_PHRASES:
+        if directive in combined_posts:
+            errs.append(f"指示口調を検出: {directive}")
     main_lines = [ln.strip() for ln in main_post.splitlines() if ln.strip()]
     if main_lines:
         first_line = main_lines[0]
@@ -1807,19 +1854,66 @@ def _extract_json_dict(raw: str) -> dict | None:
         return None
 
 
+def _sanitize_night_fallback_main(text: str, seed_key: str = "") -> str:
+    """Ensure fallback Night main post removes legacy boilerplate and strictly fits 240 weighted chars."""
+    s = (text or "").strip()
+    lines = [ln.strip() for ln in s.splitlines()]
+    # Replace legacy fixed closer with a natural varied CTA
+    if lines:
+        last_non_empty = next((i for i in range(len(lines) - 1, -1, -1) if lines[i]), -1)
+        if last_non_empty >= 0 and any(b in lines[last_non_empty] for b in BANNED_NIGHT_TEMPLATE_PHRASES):
+            idx = sum(ord(c) for c in (seed_key or s[:24])) % len(NATURAL_NIGHT_DIAGRAM_CTAS)
+            lines[last_non_empty] = NATURAL_NIGHT_DIAGRAM_CTAS[idx]
+    s = "\n".join(lines).strip()
+    if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
+        return s
+    # Trim cleanly while preserving the final CTA line if possible
+    non_empty = [ln for ln in s.splitlines() if ln.strip()]
+    if len(non_empty) >= 2 and ("図解" in non_empty[-1] or "👇" in non_empty[-1] or "リプ" in non_empty[-1]):
+        cta = non_empty[-1]
+        body = "\n".join(non_empty[:-1])
+        budget = MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n\n" + cta)
+        if budget >= 80:
+            trimmed_body = trim_post_to_x_limit(body, max_weighted_len=budget)
+            candidate = f"{trimmed_body}\n\n{cta}"
+            if x_weighted_length(candidate) <= MAX_X_POST_WEIGHTED_LEN:
+                return candidate
+    return trim_post_to_x_limit(s, max_weighted_len=MAX_X_POST_WEIGHTED_LEN)
+
+
+def _sanitize_night_fallback_reply(reply_text: str, url: str) -> str:
+    """Ensure fallback Night reply post keeps URL intact and strictly fits 240 weighted chars."""
+    s = (reply_text or "").strip()
+    if url not in s:
+        s = f"{s}\n{url}" if s else url
+    if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
+        return s
+    body_lines = [ln.strip() for ln in s.splitlines() if ln.strip() and url not in ln]
+    body = "\n".join(body_lines)
+    budget = MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n" + url)
+    trimmed_body = trim_post_to_x_limit(body, max_weighted_len=max(40, budget))
+    return f"{trimmed_body}\n{url}"
+
+
 def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[str, str]:
     """
     Generate original 2-part Night X post (no URL in main post + clinical hint/status & URL in 1st reply).
     Uses LLM API when available to tailor the hook and clinical hint to the article content;
-    falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate).
+    falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate, <= 240 weighted chars).
     """
     url = str(art["url"]).strip()
     status_label = "有料記事" if is_paid else "無料記事"
-    fallback_main = str(art.get("post") or "").strip()
-    fallback_reply = str(
-        art.get("reply")
-        or f"評価の前に動作の崩れ始めを1点だけ絞って観察すると、介入の狙いが一気に明確になります。\n明日の臨床から使える評価と介入の整理はこちら（{status_label}）▼\n{url}"
-    ).strip()
+    fallback_main = _sanitize_night_fallback_main(
+        str(art.get("post") or "").strip(),
+        seed_key=str(art.get("key") or art.get("title") or ""),
+    )
+    fallback_reply = _sanitize_night_fallback_reply(
+        str(
+            art.get("reply")
+            or f"評価の前に動作の崩れ始めを1点だけ絞って観察すると、介入の狙いが一気に明確になります。\n明日の臨床から使える評価と介入の整理はこちら（{status_label}）▼\n{url}"
+        ).strip(),
+        url,
+    )
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -1832,27 +1926,28 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
         if len(st) >= 3
     )
     system_prompt = (
-        "あなたは臨床10年目の運動器・急性期リハに精通した理学療法士です。"
-        "対象note記事のX夜用告知を、スクロール停止率（Hook）を最大化する2パーツ形式（親ポスト＋リプ欄1つ目）でJSON出力してください。\n"
+        "あなたは運動器・急性期リハの臨床に携わる理学療法士です。"
+        "対象note記事のX夜用告知を、対等な臨床家同士のトーンでクリック・保存率を最大化する2パーツ形式（親ポスト＋リプ欄1つ目）でJSON出力してください。\n"
         "【厳守ルール】\n"
-        "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』など）は絶対禁止。\n"
+        "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』『〜は図解にまとめました。』『〜を図解にまとめました👇』『違いを図解で比較しました👇』など）は絶対禁止。\n"
         "2. `main_post`（夜用・親ポスト）:\n"
         "   - URL・note.comは絶対に含めない。\n"
-        "   - 1行目（フック）の絶対禁止：専門用語・学術的な疾患名・評価尺度名だけの硬い書き出し（『慢性足関節不安定症では〜』『〜のケースがあります』）、『〜していませんか？』『〜いませんか？』『〜について解説します』『〜とは？』。\n"
-        "   - 1行目（フック）の必須型：臨床の『リアルな悩み』『よくある誤解・逆説』『現場の違和感』へ翻訳した1〜2行から言い切りで書き始めること（例：『座位で体幹を大きく傾けさせているのに、実は「体幹筋がサボっている」患者さんがいます。』）。\n"
-        "   - 構成ルール：箇条書きに記事の見出し・目次（『〜の修正フロー』『〜による再評価』など）をそのまま並べることを禁止する。『なぜそれが起きるのか（原因）』『何を変えるべきか（結論の予告）』のみに留め、図解を見たくなる状態を作る。\n"
+        "   - 1行目（フック）の絶対禁止：論文タイトル調や硬い文末（『慢性足関節不安定症では〜』『〜不適切です』『〜のケースがあります』）、『〜していませんか？』『〜いませんか？』『〜について解説します』『〜とは？』。\n"
+        "   - 1行目（フック）の必須型：臨床現場の『迷い・失敗・あるある』を突く疑問形または断定形で書き始めること（例：『座位で体幹を大きく傾けさせているのに、実は「体幹筋がサボっている」患者さんがいます。』）。\n"
+        "   - トーン厳守：論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）は完全禁止。対等な臨床家同士の自然なトーンにすること。\n"
+        "   - 役割分担（図解とのコピペ重複禁止）：本文の箇条書き3点（・〜）は『なぜ重要か・どこで迷うか』の3視点に留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（記事の目次コピペ禁止）。\n"
         "   - 改行と余白：1行目のフックのあとに必ず空行（改行2つ）を入れ、文字の壁を作らない。\n"
-        "   - 結びの定型文：淡々とした『〜を整理しました。』で終わらず、『NGとOKの決定的な違いを図解にまとめました👇』『違いを図解で比較しました👇』のように図解への視線誘導で締める。\n"
-        "   - 文字数：X換算260文字以内（全角約120〜130字目安）厳守。\n"
-        "   - 『若手』『新人』『初心者』『〇年目』など経験年数限定の語や、指示口調（〜してください／〜しましょう／〜すべきです）は使わない。\n"
+        "   - 締めの一文：『〜は図解にまとめました。』の固定定型文を廃止し、図解をタップしたくなる自然な一文＋リプ欄のnote記事への自然な誘導を毎回変化させて締める。\n"
+        "   - 文字数：**X換算240文字以内（全角約110〜120字以内）厳守**。240ウェイトを1文字でも超えないこと。\n"
+        "   - 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現や、指示口調（〜してください／〜しましょう／〜すべきです）は一切使わない。\n"
         "3. `reply_hook`（夜用・リプ欄1つ目の文言／URLは含めない。コード側で改行＋URLを付与する）:\n"
         "   - 禁止パターン：URLのみ、記事タイトルのコピー＆ペースト。\n"
         "   - 必須パターン：まず1〜2行で『臨床での具体的な確認ポイント・実践のヒント』を提示し、その後に改行して"
         f"『明日の臨床から使える〜はこちら（{status_label}）▼』と記載すること。\n"
-        f"   - URLを含めた全体がX換算260文字以内（reply_hook本体は全角約95〜105字以内目安）に収まるよう簡潔に書くこと。\n"
+        f"   - URLを含めた全体が**X換算240文字以内**（reply_hook本体は全角約85〜95字以内目安）に収まるよう簡潔に書くこと。\n"
         "4. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
     )
-    user_prompt = (
+    base_user_prompt = (
         f"記事タイトル: {art.get('title', '')}\n"
         f"記事ステータス: {status_label}\n"
         f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
@@ -1863,84 +1958,94 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
         f"付録・特徴: {art.get('footer_sub', '')}\n"
     )
 
-    raw_text = ""
-    try:
-        if gemini_key:
-            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-            api_url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{urllib.parse.quote(model, safe='')}:generateContent"
-                f"?key={urllib.parse.quote(gemini_key, safe='')}"
-            )
-            payload = {
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                "generationConfig": {"temperature": 0.6, "maxOutputTokens": 512},
-            }
-            req = urllib.request.Request(
-                api_url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            raw_text = "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-            )
-        elif openai_key:
-            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-            payload = {
-                "model": model,
-                "temperature": 0.6,
-                "max_tokens": 512,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            }
-            req = urllib.request.Request(
-                "https://api.openai.com/v1/chat/completions",
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {openai_key}",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            raw_text = str(data["choices"][0]["message"]["content"])
-    except Exception as e:
-        print(f"[night][llm] API generation failed, using curated original post: {e}")
-        return fallback_main, fallback_reply
+    feedback = ""
+    for _attempt in range(3):
+        user_prompt = (
+            f"{base_user_prompt}\n【前回のNG理由（すべて必ず修正すること）】\n{feedback}\n"
+            if feedback
+            else base_user_prompt
+        )
+        raw_text = ""
+        try:
+            if gemini_key:
+                model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+                api_url = (
+                    f"https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{urllib.parse.quote(model, safe='')}:generateContent"
+                    f"?key={urllib.parse.quote(gemini_key, safe='')}"
+                )
+                payload = {
+                    "systemInstruction": {"parts": [{"text": system_prompt}]},
+                    "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                    "generationConfig": {"temperature": 0.55, "maxOutputTokens": 512},
+                }
+                req = urllib.request.Request(
+                    api_url,
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                raw_text = "".join(
+                    p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+                )
+            elif openai_key:
+                model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
+                payload = {
+                    "model": model,
+                    "temperature": 0.55,
+                    "max_tokens": 512,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                }
+                req = urllib.request.Request(
+                    "https://api.openai.com/v1/chat/completions",
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {openai_key}",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                raw_text = str(data["choices"][0]["message"]["content"])
+        except Exception as e:
+            print(f"[night][llm] API generation failed, using curated original post: {e}")
+            return fallback_main, fallback_reply
 
-    parsed = _extract_json_dict(raw_text)
-    if not parsed:
-        return fallback_main, fallback_reply
+        parsed = _extract_json_dict(raw_text)
+        if not parsed:
+            feedback = "有効なJSONオブジェクトのみを返してください。"
+            continue
 
-    main_post = str(parsed.get("main_post") or "").strip()
-    raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
-    reply_hook_lines = [
-        _URL_IN_TEXT_RE.sub("", ln).strip()
-        for ln in raw_reply_hook.splitlines()
-        if _URL_IN_TEXT_RE.sub("", ln).strip()
-    ]
-    reply_hook = "\n".join(reply_hook_lines)
-    reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
+        main_post = str(parsed.get("main_post") or "").strip()
+        raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
+        reply_hook_lines = [
+            _URL_IN_TEXT_RE.sub("", ln).strip()
+            for ln in raw_reply_hook.splitlines()
+            if _URL_IN_TEXT_RE.sub("", ln).strip()
+        ]
+        reply_hook = "\n".join(reply_hook_lines)
+        reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
 
-    errs = _validate_night_two_part_post(
-        main_post,
-        reply_post,
-        url,
-        article_title=str(art.get("title") or ""),
-        expected_status=status_label,
-    )
-    if errs:
-        print(f"[night][llm] Generated post failed validation ({errs}), using curated original post.")
-        return fallback_main, fallback_reply
-    return main_post, reply_post
+        errs = _validate_night_two_part_post(
+            main_post,
+            reply_post,
+            url,
+            article_title=str(art.get("title") or ""),
+            expected_status=status_label,
+        )
+        if not errs:
+            return main_post, reply_post
+        feedback = "\n".join(f"- {e}" for e in errs)
+
+    print(f"[night][llm] Generated post failed validation after retries ({feedback}), using curated original post.")
+    return fallback_main, fallback_reply
 
 
 def _format_clinical_email_section(
@@ -1977,7 +2082,7 @@ def _format_clinical_email_section(
         f"図解レイアウト：{result.layout_id}（{layout_label}）\n"
         f"図解配色：{palette_label}\n"
         f"{ref_line}"
-        f"文字数チェック：X換算 {wlen}/260（全角約 {wlen / 2:.1f} 字）\n"
+        f"文字数チェック：X換算 {wlen}/240（全角約 {wlen / 2:.1f} 字）\n"
         f"{reset_notice}"
         "============================================================\n"
         f"{result.post}\n\n"
@@ -2021,7 +2126,7 @@ def build_daily_email_body(
     )
 
     return (
-        f"毎日18:35 JST 自動生成X投稿まとめ（{today_str} 配信）\n"
+        f"毎日06:30 JST 自動生成X投稿まとめ（{today_str} 配信）\n"
         "※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。\n"
         "※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。\n\n"
         "============================================================\n"
@@ -2029,8 +2134,8 @@ def build_daily_email_body(
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
         f"図解配色：{night_card_meta['palette_label']}\n"
-        f"文字数チェック：本投稿 X換算 {night_main_wlen}/260（全角約 {night_main_wlen / 2:.1f} 字）｜"
-        f"リプ欄1つ目 X換算 {night_reply_wlen}/260\n"
+        f"文字数チェック：本投稿 X換算 {night_main_wlen}/240（全角約 {night_main_wlen / 2:.1f} 字）｜"
+        f"リプ欄1つ目 X換算 {night_reply_wlen}/240\n"
         "============================================================\n"
         "【夜用・本投稿】\n"
         f"{night_main_post}\n\n"
@@ -2325,6 +2430,7 @@ def main() -> None:
     night_art_for_card = dict(night_art, post=night_main_post)
     night_spec = build_x_card_spec_from_article(
         night_art_for_card,
+        night_post=night_main_post,
         avoid_layouts=rolling_layouts[-layout_window:],
     )
     night_card_meta = generate_x_card_files(
@@ -2425,8 +2531,8 @@ def main() -> None:
     )
 
     # Update x_rotation_state.json (evening note-intro 1 post) with layout_id & palette_id
-    state["schedule_jst"] = "18:35"
-    state["schedule_utc"] = "09:35"
+    state["schedule_jst"] = "06:30"
+    state["schedule_utc"] = "21:30"
     state["last_sent_date_jst"] = today_str
     state["batch_size"] = 3
     state["layout_rotation_window"] = layout_window

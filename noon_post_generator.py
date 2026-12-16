@@ -80,7 +80,6 @@ FORBIDDEN_CTA_PHRASES = [
     "メルマガ",
     "公式line",
     "line登録",
-    "👇",
     "▼",
     "➡",
     "こちらから",
@@ -88,7 +87,7 @@ FORBIDDEN_CTA_PHRASES = [
 ]
 
 # Experience-level target wording is forbidden in all public posts (readers of every career stage)
-EXPERIENCE_LEVEL_TERMS = ["若手", "新人", "初心者", "新卒", "ルーキー"]
+EXPERIENCE_LEVEL_TERMS = ["若手", "新人", "初心者", "新卒", "ルーキー", "中堅", "ベテラン"]
 EXPERIENCE_YEAR_RE = re.compile(r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目")
 
 # Top-down / directive phrasing forbidden in flat peer-clinician tone
@@ -98,6 +97,21 @@ FORBIDDEN_DIRECTIVE_PHRASES = [
     "すべきです",
     "ましょう",
     "するように",
+]
+
+# Stiff academic / paper-style endings forbidden in peer-clinician X posts
+FORBIDDEN_ACADEMIC_ENDINGS = [
+    "不適切です",
+    "示唆されています",
+    "示唆されます",
+    "報告されています",
+    "報告されました",
+    "認められました",
+    "認められています",
+    "と考えられます",
+    "と言えます",
+    "推奨されます",
+    "推奨されています",
 ]
 
 # Refusal / error phrases emitted by NotebookLM or LLMs when a source lacks clinical PT content
@@ -572,18 +586,59 @@ NOON_THEME_KEYWORDS = (
     "１ｒｍ",
 )
 
+MAX_NOON_WEIGHTED_LEN = 240
+
+BANNED_FIXED_CLOSER_PATTERNS = (
+    re.compile(r"図解にまとめました"),
+    re.compile(r"図解で比較しました"),
+)
+
+NATURAL_DIAGRAM_CTAS: tuple[str, ...] = (
+    "判断の分かれ目は下の図で整理しています👇",
+    "具体的な数値と分岐は図解でチェック👇",
+    "臨床で迷う境界線を1枚の図に凝縮👇",
+    "評価の優先順と基準値は図解から確認できます👇",
+    "NGと正解の分かれ目は画像で一目でわかります👇",
+    "現場で使う判断軸は下の図解に落とし込みました👇",
+    "迷いやすい見極めラインは図解で確認👇",
+    "手順とカットオフの全体像は下の図を参照👇",
+)
+
+
+def _replace_fixed_diagram_closer(text: str, seed_key: str = "", slot: str = "") -> str:
+    """Replace legacy fixed '〜図解にまとめました' closer with a varied natural CTA (distinct per slot)."""
+    lines = text.splitlines()
+    if not lines:
+        return text
+    last = lines[-1].strip()
+    if any(p.search(last) for p in BANNED_FIXED_CLOSER_PATTERNS):
+        pool = (
+            NATURAL_DIAGRAM_CTAS[0::2]
+            if slot == "next_morning"
+            else (NATURAL_DIAGRAM_CTAS[1::2] if slot == "next_noon" else NATURAL_DIAGRAM_CTAS)
+        )
+        idx = sum(ord(c) * (i + 1) for i, c in enumerate(seed_key or text[:24])) % len(pool)
+        lines[-1] = pool[idx]
+        return "\n".join(lines).strip()
+    return text
+
+
 SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
     "next_morning": (
-        "【朝用ポストのテーマ方針】\n"
-        "- 通勤中の理学療法士・学生が『今日の臨床でまさにそれ確認しよう』と手が止まる内容にすること。\n"
-        "- 1行目は臨床現場のリアルな違和感・見落とし・数字のギャップから入り（『〜していませんか？』は禁止）、"
-        "空行のあとに短い箇条書き（・〜）で評価の落とし穴と修正点を端的に示すこと。"
+        "【翌朝用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
+        "- 通勤中の理学療法士が『今日の臨床でまさにそれ確認しよう』と指が止まる内容にすること。\n"
+        "- 1行目（フック）は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』）を避け、"
+        "臨床現場の迷い・失敗・あるあるを突く疑問形または断定形で書き始めること。\n"
+        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）だけに留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
+        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』の固定定型文を禁止し、図解をタップしたくなる自然な一文を毎回変化させて締めること。"
     ),
     "next_noon": (
-        "【昼用ポストのテーマ方針】\n"
+        "【翌日昼用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
         "- 昼休みに思わず保存（ブックマーク）し、添付の図解カードを拡大したくなる内容にすること。\n"
-        "- 1行目は現場の失敗あるある・常識とのズレから入り（『〜していませんか？』は禁止）、"
-        "空行のあとに短い箇条書き（・〜）で文献ベースの治療・負荷設定の核心を端的に示し、詳細は図解に譲ること。"
+        "- 1行目（フック）は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』）を避け、"
+        "臨床現場の迷い・失敗・あるある・逆説を突く疑問形または断定形で書き始めること。\n"
+        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）だけに留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
+        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』の固定定型文を禁止し、図解をタップしたくなる自然な一文を毎回変化させて締めること。"
     ),
 }
 
@@ -693,10 +748,10 @@ def clean_generated_post(raw: str) -> str:
     return "\n".join(normalized).strip()
 
 
-def trim_post_to_x_limit(text: str, max_weighted_len: int = 280) -> str:
+def trim_post_to_x_limit(text: str, max_weighted_len: int = MAX_NOON_WEIGHTED_LEN) -> str:
     """
     Intelligently summarize/trim an overly long X post to fit within `max_weighted_len`
-    (280 weighted chars = 140 fullwidth Japanese chars) at clean sentence/clause boundaries.
+    (240 weighted chars = 120 fullwidth Japanese chars) at clean sentence/clause boundaries.
     """
     cleaned = clean_generated_post(text)
     if x_weighted_length(cleaned) <= max_weighted_len:
@@ -831,7 +886,7 @@ def is_excluded_by_history(
     return False, ""
 
 
-def validate_noon_post(text: str, max_weighted_len: int = 280) -> tuple[bool, list[str]]:
+def validate_noon_post(text: str, max_weighted_len: int = MAX_NOON_WEIGHTED_LEN) -> tuple[bool, list[str]]:
     errors: list[str] = []
     cleaned = text.strip()
     if not cleaned:
@@ -869,9 +924,21 @@ def validate_noon_post(text: str, max_weighted_len: int = 280) -> tuple[bool, li
         if directive in cleaned:
             errors.append(f"指示的・指導的な言い回し検出: {directive}")
 
+    for acad in FORBIDDEN_ACADEMIC_ENDINGS:
+        if acad in cleaned:
+            errors.append(f"論文調の硬い文末を検出: {acad}")
+
     first_line = next((ln.strip() for ln in cleaned.splitlines() if ln.strip()), "")
     if re.search(r"(?:していませんか|いませんか[？?]?)$", first_line):
         errors.append("1行目に禁止フック『〜していませんか？』を検出")
+    if re.search(r"ケースがあります[。.]?$", first_line):
+        errors.append("1行目に禁止フック『〜ケースがあります』を検出")
+
+    for pat in BANNED_FIXED_CLOSER_PATTERNS:
+        if pat.search(cleaned):
+            errors.append(
+                f"固定定型文（{pat.pattern}）を検出。図解をタップしたくなる自然な一文へ毎回変化させてください"
+            )
 
     return len(errors) == 0, errors
 
@@ -1486,7 +1553,7 @@ def query_nlm_for_noon_post(
             f"【前回のNG理由（必ず修正すること）】\n"
             f"- 理由: {correction_feedback}\n"
             f"- 前回出力:\n{previous_draft}\n"
-            "- 上記を必ず全角110〜125文字以内、『note』『ノート』完全不使用で簡潔に書き直してください。\n\n"
+            "- 上記を必ずX換算240文字以内（全角110〜120文字以内）、『note』『ノート』完全不使用、固定定型文不使用で簡潔に書き直してください。\n\n"
         )
 
     prompt = (
@@ -1497,14 +1564,14 @@ def query_nlm_for_noon_post(
         f"{spinoff_instruction}"
         f"{retry_instruction}"
         "【厳守ルール（違反不可）】\n"
-        "1. 文字数は**必ず全角110〜130文字以内**（最大でも全角130字・X換算260ウェイト以内）に収めること。130字を絶対に超えないこと。\n"
-        "2. 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『👇』という単語・表現は理由を問わず絶対に使わないこと。\n"
-        "3. 『このノートでは』『提供されたソースによると』『以下は〜』などの前置きは禁止。いきなり臨床の問いかけや知見から書き始めること。\n"
-        "4. ソースに記載された事実・数値・基準のみを使い、捏造しないこと。\n"
-        "5. 引用番号（[1]など）やMarkdown記号（**、#など）、見出しは出力せず、投稿本文のみを出力すること。\n"
-        "6. 丁寧な『です・ます』調で、2〜3行に改行して読みやすく完結させること。\n"
-        "7. 『若手』『新人』『初心者』『〇年目』など経験年数を限定する語は使わないこと。\n"
-        "8. 『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は使わず、『〜が判断の軸になります』『〜と整理すると迷いにくくなります』のようなフラットな文体で書くこと。"
+        "1. 文字数は**必ずX換算240文字以内（全角約110〜120字以内）**に収めること。240ウェイトを絶対に超えないこと。\n"
+        "2. 1行目（フック）は論文タイトル調や硬い文末（『慢性足関節不安定症では〜』『〜不適切です』『〜のケースがあります』『〜していませんか？』）を禁止し、臨床現場の迷い・失敗・あるあるを突く疑問形または断定形で書き始めること。\n"
+        "3. 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）だけに留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと。結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』等の固定定型文を禁止し、図解をタップしたくなる自然な一文を毎回変化させて締めること。\n"
+        "4. 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）は禁止。対等な臨床家同士の自然なトーンで書くこと。\n"
+        "5. 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』という単語・表現は理由を問わず絶対に使わないこと（URL・宣伝は一切なし、単体完結・リプ欄なし）。\n"
+        "6. 『このノートでは』『提供されたソースによると』『以下は〜』などの前置きは禁止。ソースに記載された事実・数値・基準のみを使い、捏造しないこと。\n"
+        "7. 引用番号（[1]など）やMarkdown記号（**、#など）、見出しは出力せず、投稿本文のみを出力すること。\n"
+        "8. 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現と、『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は一切使わないこと。"
     )
     raw = _run_nlm_query(nlm_bin, candidate.notebook_id, prompt)
     return clean_generated_post(raw)
@@ -1526,12 +1593,14 @@ def query_nlm_for_spinoff_pair(
         f"元の解説テーマ『{avoid_theme}』そのものではなく、文献内に含まれる**別の臨床ポイント・評価のコツ・測定時の注意点**を1つ切り出してください。\n\n"
         "必ず以下の2行フォーマットのみで出力してください（前置き・解説・Markdown記号・引用番号[1]は一切不要）：\n"
         "TOPIC: <元のテーマと重複しない具体的な臨床ポイント名（20〜35文字）>\n"
-        "POST: <X単体で完結する投稿本文（改行可、必ず全角110〜130文字以内）>\n\n"
+        "POST: <X単体で完結する投稿本文（改行可、必ずX換算240文字・全角120文字以内）>\n\n"
         "【絶対禁止ルール】\n"
-        "- POSTは必ず全角130文字以内（X換算260ウェイト以内）に厳守すること。\n"
-        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『👇』は絶対に使わないこと。\n"
-        "- 『提供されたソースでは』などの前置き禁止。丁寧な『です・ます』調で臨床に直結する内容にすること。\n"
-        "- 『若手』『新人』『初心者』『〇年目』などの経験年数表記と、『〜してください』『〜しましょう』『〜すべきです』などの指示口調は使わないこと。"
+        "- POSTは必ずX換算240文字以内（全角約110〜120字以内）に厳守すること。\n"
+        "- 1行目は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』）を禁止し、臨床現場の迷い・失敗・あるあるを突く疑問形または断定形にすること。\n"
+        "- 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜と考えられます』等）は禁止。対等な臨床家同士のトーンで書くこと。\n"
+        "- 本文は『なぜ重要か・どこで迷うか』の要点3点（・〜）に留めて具体的な数値・分岐は図解を見る理由として残し、結びは『〜は図解にまとめました。』の固定定型文を廃止して図解をタップしたくなる自然な一文を毎回変化させること。\n"
+        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』は絶対に使わないこと。\n"
+        "- 『提供されたソースでは』などの前置き禁止。『若手』『新人』『初心者』『中堅』『ベテラン』『1〜5年目』『〇年目』などの経験年数表記と、『〜してください』『〜しましょう』『〜すべきです』などの指示口調は一切使わないこと。"
     )
     raw = _run_nlm_query(nlm_bin, candidate.notebook_id, prompt)
     sub_topic = ""
@@ -1577,23 +1646,23 @@ def generate_noon_post_via_llm(
 
     slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
     system_prompt = (
-        "あなたは臨床10年目の運動器・リハビリテーション理学療法士です。"
-        "提供された一次文献・知見メモのみを根拠に、現場の同僚に要点と判断を端的に共有する"
+        "あなたは運動器・リハビリテーションの臨床に携わる理学療法士です。"
+        "提供された一次文献・知見メモのみを根拠に、対等な臨床家同士で要点と判断を端的に共有する"
         "X（旧Twitter）単体完結の投稿文を作成してください。\n"
         f"{slot_directive}\n"
-        "【1行目（フック）と改行・余白の必須ルール】\n"
-        "- 『〜していませんか？』『〜いませんか？』という教科書的な問いかけは絶対禁止。\n"
-        "- 1行目は臨床現場での『リアルな違和感・失敗あるある・数字のギャップ・見落としやすい落とし穴』から言い切りで入る（例：『手首の背屈は出たのに満足度が低いケース、原因はだいたい2つです』）。\n"
-        "- 1行目のフックのあとに必ず空行（改行2つ）を入れ、中盤は短い箇条書き（・〜）や短文でリズムよく視線を下に滑らせる（ベタ打ち禁止）。\n"
-        "- 語尾の『〜が重要です』『〜が判断の軸になります』『〜という視点が大切』といった評論口調の定型文を避け、臨床家同士で端的に伝えるトーンにする。\n"
-        "- 本文だけで全要素を言い切らず、具体的な比較・数値・判断フローは添付の図解カードを見たくなる一言（例：『切り分けは図解にまとめました』）で締める。\n"
+        "【1行目（フック）と構成・トーンの必須ルール】\n"
+        "- 論文タイトル調や硬い書き出し・文末（『慢性足関節不安定症では〜』『〜不適切です』『〜のケースがあります』）や、『〜していませんか？』『〜いませんか？』というテンプレ疑問形は絶対禁止。\n"
+        "- 1行目（フック）は臨床現場の『迷い・失敗・あるある』を突く疑問形または断定形で書き始める（例：『足首の捻挫を繰り返す患者さんに「筋トレだけ」続けても、本人の不安感はなぜ消えないのか。』『評価表は満点なのに、病棟でふらつく患者さんが必ずいます。』）。\n"
+        "- 1行目のフックのあとに必ず空行（改行2つ）を入れ、本文は『なぜ重要か・どこで迷うか』の要点3点（・〜）に留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
+        "- 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）や評論口調（『〜が重要です』『〜という視点が大切』）を完全に避け、対等な臨床家同士の自然な口調にする。\n"
+        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』『違いを図解で比較しました👇』の固定定型文を完全廃止し、図解をタップしたくなる自然な一文を毎回変化させて締める。\n"
         "【絶対禁止事項】\n"
-        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『👇』という語句・誘導表現は理由を問わず絶対に使用しないこと。\n"
+        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』という語句・誘導表現やURLは理由を問わず絶対に使用しないこと（単体完結・リプ欄なし）。\n"
         "- ソースに記載のない数値・論文名・基準の捏造は禁止。\n"
         "- Markdown記号（**、#等）、引用番号（[1]）、前置き解説は禁止。投稿本文のみ出力すること。\n"
         "【文字数・表現制約】\n"
-        "- **必ず全角110〜130文字以内**（半角1・全角2換算で260以下、最大280厳守）。\n"
-        "- 『若手』『新人』『初心者』『〇年目』など経験年数を限定する語は禁止。\n"
+        "- **必ずX換算240文字以内（全角約110〜120字以内）**厳守。\n"
+        "- 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現は一切禁止。\n"
         "- 『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は禁止。"
     )
 
@@ -1613,7 +1682,7 @@ def generate_noon_post_via_llm(
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
         f"{extra_note}\n"
-        "上記のみを根拠に、全角130文字以内・『note』『ノート』不使用でX投稿本文のみを出力してください。"
+        "上記のみを根拠に、X換算240文字以内（全角120文字以内）・『note』『ノート』不使用・固定定型文不使用でX投稿本文のみを出力してください。"
     )
 
     try:
@@ -1682,12 +1751,12 @@ def ensure_valid_noon_post(
     slot: str = "next_noon",
     nlm_bin: str | None = None,
     avoid_theme: str = "",
-    max_weighted_len: int = 280,
+    max_weighted_len: int = MAX_NOON_WEIGHTED_LEN,
 ) -> tuple[str, bool, list[str]]:
     """
-    Validate a generated noon post, automatically retrying via LLM / nlm on forbidden words
-    or length overflow, and applying clean sentence-boundary trimming as final fallback
-    when only length exceeds 280 weighted chars.
+    Validate a generated noon post, automatically retrying via LLM / nlm on forbidden words,
+    fixed boilerplate closers, or length overflow, and applying natural CTA replacement &
+    clean sentence-boundary trimming as final fallback so output ALWAYS respects 240 weighted chars.
     """
     current = clean_generated_post(raw_text)
     # Immediately reject NotebookLM/LLM refusal or "no clinical info" error responses without retrying or trimming
@@ -1699,7 +1768,7 @@ def ensure_valid_noon_post(
     if ok:
         return current, True, []
 
-    # Step 1: If forbidden words or length overflow, attempt concise rewrite via LLM API first
+    # Step 1: If forbidden words, fixed closer, or length overflow, attempt concise rewrite via LLM API first
     llm_refined = generate_noon_post_via_llm(
         NoonCandidate(
             source_id=candidate.source_id,
@@ -1737,7 +1806,19 @@ def ensure_valid_noon_post(
         except Exception as e:
             print(f"[noon][nlm] Retry rewrite failed: {e}")
 
-    # Step 3: Automatic summarization/trimming if length overflow remains
+    # Step 3: Replace legacy fixed boilerplate closer ("図解にまとめました" etc.) with a natural varied CTA
+    replaced = _replace_fixed_diagram_closer(
+        current,
+        seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+        slot=slot,
+    )
+    if replaced != current:
+        current = replaced
+        ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len)
+        if ok:
+            return current, True, []
+
+    # Step 4: Automatic summarization/trimming if length overflow remains
     if x_weighted_length(current) > max_weighted_len:
         trimmed = trim_post_to_x_limit(current, max_weighted_len=max_weighted_len)
         ok_trim, errs_trim = validate_noon_post(trimmed, max_weighted_len=max_weighted_len)
