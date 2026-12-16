@@ -1,67 +1,79 @@
-毎日18:35 JST 自動生成X投稿まとめ（2026-12-15 配信）
+毎日18:35 JST 自動生成X投稿まとめ（2026-12-16 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-15 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：TUGの評価方法と結果の解釈｜測定手順・カットオフ値・臨床で押さえておきたいポイント
+【夜用】（2026-12-16 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：【大腿骨頸部骨折術後リハ】股関節ROM制限をどう考える？測定値から制限因子を読み解く評価の基本
 図解レイアウト：layout_flow（評価手順・鑑別フロー（診断フローチャート型））
-図解配色：評価・臨床推論（スレートネイビー×シアン）
-文字数チェック：本投稿 X換算 247/260（全角約 123.5 字）｜リプ欄1つ目 X換算 136/260
+図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
+文字数チェック：本投稿 X換算 269/260（全角約 134.5 字）｜リプ欄1つ目 X換算 130/260
 ============================================================
 【夜用・本投稿】
-TUGの測定で「椅子の高さ」や「声かけ」が毎回バラバラだと、1〜2秒の変化は誤差に消えます。
+大腿骨頸部骨折術後の股関節ROM制限、いきなり他動ストレッチを入れると痛みが跳ね上がります。
 
-・椅子高46cm前後・3m折り返しの標準手順
-・転倒カットオフ値とMDC/MCIDの正しい見方
-・練習試技と補助具の統一ルール
+・まず「防御性収縮か／軟部組織か／脱臼リスクか」
+・術式（BHA/THA/骨接合）で禁忌肢位が変わる
+・角度の数値よりエンドフィールと疼痛部位
 
-基準値と誤差を防ぐ手順は図解、詳細はリプ欄へ👇
+制限因子の鑑別フローは図解、詳細はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼TUGの正確な測定手順・カットオフ値・MDC/MCIDの解釈をまとめた完全ガイドはこちら（無料公開中）
-https://note.com/benita_pt/n/nc551ce2003af
+▼大腿骨頸部骨折術後の股関節ROM制限因子を読み解くベッドサイド評価はこちら（無料公開中）
+https://note.com/benita_pt/n/n56af6f20b16d
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-16 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 324db1fb-23ab-4f60-abfd-e560708255ad__spinoff）
-トピック：体幹回旋筋の強化における静的・動的課題の効果比較
-図解レイアウト：layout_timeline（運動連鎖・メカニズム（因果ステップ図））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：(PDF) Efficacy of Pall-of Press vs. Russian Twists on Core muscles of recreational athletes -A Randomized Trial - ResearchGate
-文字数チェック：X換算 232/260（全角約 116.0 字）
+【翌朝用（リンクなし・臨床知見）】（2026-12-17 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: e986f8ee-1a9e-4523-84ab-caddd080dfde__spinoff）
+トピック：BBS測定における歩行補助具の不使用原則と減点基準
+図解レイアウト：layout_hero（数値・カットオフ値（ビッグナンバー型））
+図解配色：評価・臨床推論（スレートネイビー×シアン）
+参考根拠：BERG BALANCE SCALE (BBS) - Academy of Neurologic Physical Therapy
+文字数チェック：X換算 235/260（全角約 117.5 字）
 ============================================================
-体幹回旋筋の強化において、静的なパロフプレスと動的なロシアンツイストの比較では、筋力・持久力の改善に有意差がありません。どちらも内外腹斜筋を鍛えますが、静的課題は動作中の体幹固定を学びやすく、腰痛がある方にも取り入れやすい手法です。
+BBSの5段階採点で「3点か2点か迷ったとき」のルール、意外と曖昧なまま測られがちです。
+
+・歩行補助具は原則不使用で評価
+・見守り・介助・時間超過は確実に減点
+・複数条件に該当したら最も低い点数を採用
+
+採点ブレを防ぐ3原則は図解にまとめました。
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-16 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: b8427c34-2c2b-4f34-ad1c-25d33517772c__spinoff）
-トピック：腰椎モビライゼーション時の腹臥位による心肺負荷への安全対策
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-17 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（1周目 / source_id: 378d785a-bca0-46a8-8c5c-faaf69affaee__spinoff）
+トピック：心不全患者における反復疲労法を用いた１ＲＭ推定と定期再評価
 図解レイアウト：layout_grid（危険サイン・リスク管理（アラート型））
-図解配色：運動器・バイオメカニクス（ネイビー×オレンジ）
-参考根拠：(PDF) Effects of lumbar joint mobilization on trunk control, balance, and gait in patients with stroke: study protocol for a randomized controlled trial - ResearchGate
-文字数チェック：X換算 222/260（全角約 111.0 字）
+図解配色：評価・臨床推論（スレートネイビー×シアン）
+参考根拠：(PDF) Effects of low vs. moderate intense resistance exercise training combined with endurance exercise training in patients with heart failure: a randomized clinical trial - ResearchGate
+文字数チェック：X換算 247/260（全角約 123.5 字）
 ============================================================
-脳卒中後の腰椎モビライゼーションでは、約10分間の腹臥位が呼吸制限や胸部圧迫感を招く恐れがあります。L1〜L5の各分節2分の介入ごとに、寝返りや座位で1分間の休憩を挟み、頭枕を外せるベッドで呼吸を妨げない工夫が安全管理に有効です。
+心不全患者に最大挙上（1RM実測）は危険。現場では「反復疲労法」で安全に推定します。
+
+・1分休息を挟み、5回以内の試技から1RMを算出
+・初期設定のまま放置せず段階的に漸増
+・9セッションごとの再評価で負荷を更新
+
+安全な負荷更新サイクルは図解にまとめました。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Calm locked-off step-by-step motion graphics animation: softly highlight each diagnostic card in order from left to right while subtle glowing cues flow across the connecting arrows, finishing with a gentle pulse on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 3層図解（×・◎・→）で因果関係・ビフォーアフター比較を提示
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: gently illuminate each stage from left to right as subtle directional light pulses travel along the connecting arrows, ending with a soft highlight sweep across the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
+Subtle locked-off motion graphics animation: softly illuminate the left spotlight number and smoothly sweep light along the gauge bar, then highlight the three right insight rows in sequence, ending with a gentle glow on the bottom bar. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
