@@ -52,7 +52,11 @@ from x_card_renderer import (  # noqa: E402
     format_google_flow_section,
     generate_x_card_files,
     get_recent_layout_ids,
+    has_layout_cta_mismatch,
+    normalize_post_punctuation,
+    select_layout_id,
     strip_html,
+    sync_post_cta_with_layout,
 )
 from theme_cooldown import (  # noqa: E402
     DEFAULT_COOLDOWN_DAYS,
@@ -1779,6 +1783,7 @@ def _validate_night_two_part_post(
     *,
     article_title: str = "",
     expected_status: str = "",
+    layout_id: str = "",
 ) -> list[str]:
     errs: list[str] = []
     if not main_post.strip():
@@ -1813,6 +1818,12 @@ def _validate_night_two_part_post(
             errs.append("結びが淡々とした『〜整理しました。』になっています（図解誘導＋👇を使用してください）")
     if "図解" not in main_post and "👇" not in main_post and "リプ" not in main_post:
         errs.append("本投稿に図解への視線誘導（図解 / 👇）がありません")
+    if layout_id:
+        mismatch = has_layout_cta_mismatch(main_post, layout_id)
+        if mismatch:
+            errs.append(
+                f"本投稿の画像誘導文（『{mismatch}』）が実際の図解レイアウト（{layout_id}: {LAYOUT_LABELS.get(layout_id, layout_id)}）と矛盾しています"
+            )
     if expected_url not in reply_post:
         errs.append("リプ欄1つ目に記事URLが含まれていません")
     reply_lines = [ln.strip() for ln in reply_post.splitlines() if ln.strip()]
@@ -1854,9 +1865,9 @@ def _extract_json_dict(raw: str) -> dict | None:
         return None
 
 
-def _sanitize_night_fallback_main(text: str, seed_key: str = "") -> str:
-    """Ensure fallback Night main post removes legacy boilerplate and strictly fits 240 weighted chars."""
-    s = (text or "").strip()
+def _sanitize_night_fallback_main(text: str, seed_key: str = "", layout_id: str = "") -> str:
+    """Ensure fallback Night main post removes legacy boilerplate, unifies punctuation, and fits 240 weighted chars."""
+    s = normalize_post_punctuation((text or "").strip())
     lines = [ln.strip() for ln in s.splitlines()]
     # Replace legacy fixed closer with a natural varied CTA
     if lines:
@@ -1864,7 +1875,15 @@ def _sanitize_night_fallback_main(text: str, seed_key: str = "") -> str:
         if last_non_empty >= 0 and any(b in lines[last_non_empty] for b in BANNED_NIGHT_TEMPLATE_PHRASES):
             idx = sum(ord(c) for c in (seed_key or s[:24])) % len(NATURAL_NIGHT_DIAGRAM_CTAS)
             lines[last_non_empty] = NATURAL_NIGHT_DIAGRAM_CTAS[idx]
-    s = "\n".join(lines).strip()
+    s = normalize_post_punctuation("\n".join(lines).strip())
+    if layout_id:
+        s = sync_post_cta_with_layout(
+            s,
+            layout_id,
+            is_night=True,
+            seed_key=seed_key,
+            max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+        )
     if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
         return s
     # Trim cleanly while preserving the final CTA line if possible
@@ -1874,11 +1893,11 @@ def _sanitize_night_fallback_main(text: str, seed_key: str = "") -> str:
         body = "\n".join(non_empty[:-1])
         budget = MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n\n" + cta)
         if budget >= 80:
-            trimmed_body = trim_post_to_x_limit(body, max_weighted_len=budget)
-            candidate = f"{trimmed_body}\n\n{cta}"
+            trimmed_body = normalize_post_punctuation(trim_post_to_x_limit(body, max_weighted_len=budget))
+            candidate = normalize_post_punctuation(f"{trimmed_body}\n\n{cta}")
             if x_weighted_length(candidate) <= MAX_X_POST_WEIGHTED_LEN:
                 return candidate
-    return trim_post_to_x_limit(s, max_weighted_len=MAX_X_POST_WEIGHTED_LEN)
+    return normalize_post_punctuation(trim_post_to_x_limit(s, max_weighted_len=MAX_X_POST_WEIGHTED_LEN))
 
 
 def _sanitize_night_fallback_reply(reply_text: str, url: str) -> str:
@@ -1895,7 +1914,12 @@ def _sanitize_night_fallback_reply(reply_text: str, url: str) -> str:
     return f"{trimmed_body}\n{url}"
 
 
-def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[str, str]:
+def generate_night_post_and_reply(
+    art: dict,
+    *,
+    is_paid: bool = False,
+    target_layout_id: str = "",
+) -> tuple[str, str]:
     """
     Generate original 2-part Night X post (no URL in main post + clinical hint/status & URL in 1st reply).
     Uses LLM API when available to tailor the hook and clinical hint to the article content;
@@ -1906,6 +1930,7 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
     fallback_main = _sanitize_night_fallback_main(
         str(art.get("post") or "").strip(),
         seed_key=str(art.get("key") or art.get("title") or ""),
+        layout_id=target_layout_id,
     )
     fallback_reply = _sanitize_night_fallback_reply(
         str(
@@ -1937,7 +1962,8 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
         "   - トーン厳守：論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）は完全禁止。対等な臨床家同士の自然なトーンにすること。\n"
         "   - 役割分担（図解とのコピペ重複禁止）：本文の箇条書き3点（・〜）は『なぜ重要か・どこで迷うか』の3視点に留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（記事の目次コピペ禁止）。\n"
         "   - 改行と余白：1行目のフックのあとに必ず空行（改行2つ）を入れ、文字の壁を作らない。\n"
-        "   - 締めの一文：『〜は図解にまとめました。』の固定定型文を廃止し、図解をタップしたくなる自然な一文＋リプ欄のnote記事への自然な誘導を毎回変化させて締める。\n"
+        "   - 締めの一文：『〜は図解にまとめました。』の固定定型文を避け、実際の図解レイアウト（比較図／フロー図／運動連鎖図／数値図／警告図）と矛盾しない自然な一文＋リプ欄のnote記事への誘導（末尾👇・句点なし）で締める。\n"
+        "   - 句点「。」の統一：箇条書き（・〜）の各行末には句点「。」を付けないこと。1行目（フック）のみ「。」または「？」で結ぶこと。\n"
         "   - 文字数：**X換算240文字以内（全角約110〜120字以内）厳守**。240ウェイトを1文字でも超えないこと。\n"
         "   - 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現や、指示口調（〜してください／〜しましょう／〜すべきです）は一切使わない。\n"
         "3. `reply_hook`（夜用・リプ欄1つ目の文言／URLは含めない。コード側で改行＋URLを付与する）:\n"
@@ -1947,9 +1973,16 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
         f"   - URLを含めた全体が**X換算240文字以内**（reply_hook本体は全角約85〜95字以内目安）に収まるよう簡潔に書くこと。\n"
         "4. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
     )
+    layout_hint = (
+        f"添付図解レイアウト: {target_layout_id}（{LAYOUT_LABELS[target_layout_id]}）"
+        " ※締めの画像誘導文はこのレイアウト内容と必ず一致させてください。\n"
+        if target_layout_id in LAYOUT_LABELS
+        else ""
+    )
     base_user_prompt = (
         f"記事タイトル: {art.get('title', '')}\n"
         f"記事ステータス: {status_label}\n"
+        f"{layout_hint}"
         f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
         f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_point', ''))}\n"
         f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_point', ''))}\n"
@@ -2023,7 +2056,15 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
             feedback = "有効なJSONオブジェクトのみを返してください。"
             continue
 
-        main_post = str(parsed.get("main_post") or "").strip()
+        main_post = normalize_post_punctuation(str(parsed.get("main_post") or "").strip())
+        if target_layout_id:
+            main_post = sync_post_cta_with_layout(
+                main_post,
+                target_layout_id,
+                is_night=True,
+                seed_key=str(art.get("key") or art.get("title") or ""),
+                max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+            )
         raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
         reply_hook_lines = [
             _URL_IN_TEXT_RE.sub("", ln).strip()
@@ -2039,6 +2080,7 @@ def generate_night_post_and_reply(art: dict, *, is_paid: bool = False) -> tuple[
             url,
             article_title=str(art.get("title") or ""),
             expected_status=status_label,
+            layout_id=target_layout_id,
         )
         if not errs:
             return main_post, reply_post
@@ -2422,16 +2464,37 @@ def main() -> None:
     # 1. Generate Evening note-intro 2-part post (main post without URL + 1st reply with URL) + 16:9 card (1 post/day)
     paid_keys = load_paid_article_keys(BASE_DIR)
     night_is_paid = is_article_paid_or_funnel(night_art, paid_keys)
-    night_main_post, night_reply_post = generate_night_post_and_reply(night_art, is_paid=night_is_paid)
-    night_post_path.write_text(
-        f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
-        encoding="utf-8",
+    night_layout_source = " ".join(
+        str(night_art.get(k) or "")
+        for k in ("title", "header_msg", "box1_title", "box2_title", "mid_text")
+    )
+    night_target_layout = select_layout_id(
+        night_layout_source,
+        title=str(night_art.get("title") or ""),
+        avoid_layouts=rolling_layouts[-layout_window:],
+    )
+    night_main_post, night_reply_post = generate_night_post_and_reply(
+        night_art,
+        is_paid=night_is_paid,
+        target_layout_id=night_target_layout,
     )
     night_art_for_card = dict(night_art, post=night_main_post)
     night_spec = build_x_card_spec_from_article(
         night_art_for_card,
         night_post=night_main_post,
         avoid_layouts=rolling_layouts[-layout_window:],
+        forced_layout=night_target_layout,
+    )
+    night_main_post = sync_post_cta_with_layout(
+        night_main_post,
+        night_spec.layout_id,
+        is_night=True,
+        seed_key=str(night_art.get("key") or night_art.get("title") or ""),
+        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+    )
+    night_post_path.write_text(
+        f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
+        encoding="utf-8",
     )
     night_card_meta = generate_x_card_files(
         night_spec,

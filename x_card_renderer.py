@@ -46,11 +46,11 @@ CARD_WIDTH = 1200
 CARD_HEIGHT = 675
 DEFAULT_X_HANDLE = "@pt110pt"
 
-MAX_TITLE_CHARS = 16
-MAX_FOCUS_CHARS = 9
-MAX_INTERP_CHARS = 18
-MAX_HEADER_CHARS = 10
-MAX_LABEL_CHARS = 7
+MAX_TITLE_CHARS = 22
+MAX_FOCUS_CHARS = 18
+MAX_INTERP_CHARS = 28
+MAX_HEADER_CHARS = 12
+MAX_LABEL_CHARS = 8
 MAX_ELEMENTS = 3
 MATRIX_ELEMENTS = 4
 
@@ -171,31 +171,37 @@ PALETTES: dict[str, dict[str, str]] = {
 X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォグラフィック・アートディレクターです。
 提供された臨床記事・知見から、Xのタイムラインで「一目で指が止まる」サムネ級の図解カード専用JSONを設計してください。
 
-【最重要デザインルール（極限までの文字削減）】
-- 説明文・文章は絶対禁止。すべて単語・体言止め・数値レベルまで削ること。
-- `conclusion_title`：記事タイトルのコピペ禁止。**12〜16文字以内**のサムネ級キャッチコピー（例：「大きく動かすほど体幹はサボる」「TCT『100点満点』の罠」「筋トレだけでは不安は消えない」）。
-- `title_highlight`：`conclusion_title` の中でアクセント色で強調する最重要語句（例：「体幹はサボる」「『100点満点』の罠」）。必ず `conclusion_title` の部分文字列にすること。
-- 各要素の `focus`：**全角9文字以内**の超簡潔見出し（1文字だけの改行が起きない短さ）。
-- 各要素の `interpretation`：**全角18文字以内**の要点・数値・具体語（途中切れ禁止）。
+【最重要デザインルール（本文とは独立設計＆途中切れ完全禁止）】
+- **X投稿文の機械的抜粋・ぶつ切り禁止**：図解カード用JSONは、X投稿文の切り貼りではなく、臨床元データから図解専用に独立して構造化すること。
+- **単語・文節の途中切れ絶対禁止**：文字数超過による途中切断（例：「陽」「立脚初期〜中」「A陽性・患側回旋」など助詞・単語の途中で切れる表現）は厳禁。必ず各スロットの文字数上限内に収まる、意味が完結した自然な日本語フレーズで書くこと。
+- 【スロット別 文字数上限（全角換算・厳守）】
+  - `conclusion_title`：記事タイトルの丸コピペ禁止。**全角12〜20文字以内**のサムネ級タイトル（疑問形・途中切れ禁止）。
+  - `title_highlight`：`conclusion_title` 内でアクセント色で強調する最重要語句（必ず部分文字列）。
+  - 各要素の `label`：**全角8文字以内**の短いステップ名・項目タグ（例：「原因」「代償」「評価・介入」「項目1・2」「判定基準」）。
+  - 各要素の `focus`：**全角16文字以内**（`layout_matrix` は**全角12文字以内**推奨）の完結した見出し。
+  - 各要素の `interpretation`：**全角26文字以内**の完結した補足・判断基準・臨床アクション（句点「。」不要、体言止めまたは短い終止形）。
+  - `left_header` / `right_header`（`layout_matrix` 時のみ）：**全角10文字以内**。
 - スロット間での文言重複は絶対禁止（同じ単語やフレーズを別カードで繰り返さない）。
-- **X投稿文とのコピペ重複禁止**：入力に含まれるX投稿文の箇条書き文言をそのままコピー＆ペーストしないこと。投稿文は「なぜ重要か・どこで迷うか」、図解は「具体的な数値・分岐・判断基準・手順」という役割分担を徹底すること。
+- **X投稿文との役割分担**：投稿文の箇条書きをそのまま丸コピペせず、図解として一目で因果・手順・対比が伝わる見出しと補足に再構成すること。
 
 【レイアウト選択（5種）】
   1. "layout_matrix"   : 誤解 vs 正解／A vs B／限界 vs 対策（左右2項目ずつ・計4項目の完全対称スプリット）
   2. "layout_hero"     : 数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等の明確な基準数値・割合データが存在する場合のみ使用可。単なる項目数「3原則の3」等は絶対禁止）
   3. "layout_flow"     : 評価手順・鑑別フロー・負荷設定サイクル（3ステップの診断・運用ルート）
   4. "layout_grid"     : 危険サイン・リスク管理（レッドフラッグ・禁忌・中止基準のトピックに限定）
-  5. "layout_timeline" : 運動連鎖・メカニズム・段階フロー（STEP1原因・確認 → STEP2起きる問題・鑑別 → STEP3評価・介入の正解）
+  5. "layout_timeline" : 運動連鎖・メカニズム・段階フロー（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）
 
 【レイアウト別の厳守ルール】
 1. `layout_matrix`：
    - `elements` は必ず**ちょうど4項目**（先頭2つが左側NG用 `symbol: "×"`、後ろ2つが右側OK用 `symbol: "◎"`）。左右の項目数を必ず2対2で対称にする。
-   - `left_header`（10字以内）と `right_header`（10字以内）をトピック固有語で必ず設定する（例：「大振幅のNG」「脱力・小振幅のOK」）。
+   - **厳守（NG側への解決策混入禁止）**：左側（`symbol: "×"` の2項目）には**問題点・よくある誤解・従来アプローチの限界のみ**を書くこと。右側（OK側）の解決策・推奨エクササイズ・正解基準を左側（NG側）に絶対に混入させないこと。
+   - 右側（`symbol: "◎"` の2項目）には**臨床の正解軸・推奨アプローチ・適切な判定基準のみ**を書くこと。
+   - `left_header`（10字以内、例：「従来の捉え方」）と `right_header`（10字以内、例：「臨床の正解軸」）を必ず設定する。
 2. `layout_timeline`：
    - `elements` は必ず**ちょうど3項目**とし、以下の因果関係を厳守する：
-     - elements[0]（STEP1）：**原因・引き金**（例：大振幅で腕を振る、骨盤後傾のまま起立）
-     - elements[1]（STEP2）：**起きる問題・代償現象**（例：三角筋が過剰活動、上肢支持で体幹が休む）※STEP2に解決策・介入策・改善方法を混ぜることは絶対禁止！
-     - elements[2]（STEP3）：**評価・介入の正解**（例：脱力・小振幅で揺らす、座骨荷重で分離誘導）
+     - elements[0]（STEP1）：`label: "原因"` など、**原因・引き金**（例：矢状面（伸展）だけの評価）
+     - elements[1]（STEP2）：`label: "代償"` など、**起きる問題・代償現象**（例：立脚後期の回旋コントロール低下）※STEP2に解決策・介入策・改善方法を混ぜることは絶対禁止！
+     - elements[2]（STEP3）：`label: "評価・介入"` など、**評価・介入の正解**（例：3部位を横断的に観察）
    - `visual_motif` にテーマに最も合うSVG図解タイプを指定する："posture"（姿勢・体幹・骨盤・歩行・起立）| "emg"（筋活動・筋電図・サボり・過活動）| "joint"（関節・角度・荷重・靭帯）。
 3. `layout_hero`：
    - `big_number` に根拠のある実数値（例："53%", "45点", "13.5秒"）を必ず設定する。
@@ -205,12 +211,12 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
    - `gauge_pct` には、ratioならそのパーセント数値（例：53%→53）、cutoffなら0〜100での目安位置（15〜85）を設定する。
    - `elements` はちょうど3項目。3番目（elements[2]）に一番伝えたい結論・臨床アクションを置く。
 4. `layout_flow` / `layout_grid`：
-   - `elements` はちょうど3項目。3番目（elements[2]）に最重要の最終判断・対応を置く。
+   - `elements` はちょうど3項目。各ステップに分かりやすい `label`（例：「項目1・2」「項目3・4」「判定基準」）を付け、3番目（elements[2]）に最重要の最終判断・対応を置く。
 
 【出力JSONスキーマ（厳守）】
 {
   "layout_id": "layout_matrix | layout_hero | layout_flow | layout_grid | layout_timeline",
-  "conclusion_title": "12〜16文字以内の極太キャッチコピー（疑問形・途中切れ禁止）",
+  "conclusion_title": "全角12〜20文字以内の完結したキャッチコピー（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
   "relation_type": "contrast または flow",
   "visual_motif": "posture | emg | joint | balance | alert | metric",
@@ -221,7 +227,7 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
   "big_number_label": "big_numberの短い補足（12字以内。例: '満点に達する割合'）",
   "gauge_pct": 53,
   "elements": [
-    {"symbol": "× または ◎ または ① または ☑ または ⚠", "label": "6字以内の固有タグ（任意）", "focus": "全角9字以内の見出し", "interpretation": "全角18字以内の要点"}
+    {"symbol": "× または ◎ または ① または ☑ または ⚠", "label": "8字以内の固有タグ", "focus": "全角16字以内の完結見出し", "interpretation": "全角26字以内の完結補足"}
   ]
 }
 
@@ -278,11 +284,174 @@ TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
 URL_RE = re.compile(r"https?://\S+")
 
-# Endings that indicate a broken / mid-sentence fragment
+# Endings that indicate a broken / mid-sentence or mid-word fragment
 INCOMPLETE_END_RE = re.compile(
-    r"(?:[のをにがはでとしやへ、・…,.(\[（【]|"
-    r"して|から|ため|ので|つつ|ながら|および|または|により|に対し|に対|において|における|による|について)$"
+    r"(?:[のをにがはでとしやへ、・…,.(\[（【／/〜～\-－]|"
+    r"して|から|ため|ので|つつ|ながら|および|または|により|に対し|に対|において|における|による|について|"
+    r"[A-Za-z0-9]陽|[A-Za-z0-9]陰|[〜～]中|[〜～]初|[〜～]後)$"
 )
+
+# Phrases indicating an OK-side solution/recommendation leaked into layout_matrix left (NG) panel
+MATRIX_NG_FORBIDDEN_SOLUTION_PHRASES: tuple[str, ...] = (
+    "切り札",
+    "正解",
+    "推奨",
+    "が優位",
+    "で優位",
+    "が有効",
+    "で有効",
+    "を敷き",
+    "で実施",
+    "で判定",
+    "ベスト",
+    "上回る",
+    "が鍵",
+    "◎",
+    "高負荷カーフレイズ",
+    "翌朝の痛みで",
+)
+
+# Layout-matched diagram lead-in CTAs (shared by noon_post_generator.py & run_daily_x.py)
+LAYOUT_DIAGRAM_CTAS: dict[str, tuple[str, ...]] = {
+    "layout_matrix": (
+        "NG例と臨床の正解軸は図解で整理しました👇",
+        "NGと正解の分かれ目は図解で比較できます👇",
+        "従来の捉え方と正解軸の違いは下の図解で確認👇",
+    ),
+    "layout_flow": (
+        "評価の流れと判定基準は図解にまとめました👇",
+        "テストの組み合わせと判定基準は図解で確認👇",
+        "評価ステップの全体像は下の図解を参照👇",
+    ),
+    "layout_timeline": (
+        "原因から介入までの運動連鎖は図解で確認👇",
+        "代償のメカニズムと評価軸は下の図解で整理しました👇",
+        "原因→代償→評価の流れは図解にまとめました👇",
+    ),
+    "layout_hero": (
+        "基準値と判断ラインの全体像は図解で確認👇",
+        "カットオフ値と臨床判断は下の図解を参照👇",
+    ),
+    "layout_grid": (
+        "見逃せない危険サインと対応は図解で確認👇",
+        "リスク管理のチェック項目は下の図解へ👇",
+    ),
+}
+
+NIGHT_LAYOUT_DIAGRAM_CTAS: dict[str, tuple[str, ...]] = {
+    "layout_matrix": (
+        "NG例と臨床の正解軸は図解、詳細はリプ欄へ👇",
+        "NGと正解の比較は図解、具体策はリプ欄へ👇",
+    ),
+    "layout_flow": (
+        "評価フローの全体像は図解、詳細はリプ欄へ👇",
+        "鑑別の手順と判定基準は図解、詳細はリプ欄へ👇",
+    ),
+    "layout_timeline": (
+        "運動連鎖の整理は図解、詳細はリプ欄へ👇",
+        "原因から介入までの流れは図解、詳細はリプ欄へ👇",
+    ),
+    "layout_hero": (
+        "基準値と臨床判断は図解、詳細はリプ欄へ👇",
+    ),
+    "layout_grid": (
+        "危険サインの整理は図解、詳細はリプ欄へ👇",
+    ),
+}
+
+# Mismatch cues: words that must NOT appear in a CTA for the given layout_id
+_LAYOUT_CTA_FORBIDDEN_WORDS: dict[str, tuple[str, ...]] = {
+    "layout_flow": ("NGと正解", "NG例", "比較図", "比較しました", "比較できます", "対比"),
+    "layout_timeline": ("NGと正解", "NG例", "比較図", "比較しました", "比較できます", "対比"),
+    "layout_hero": ("NGと正解", "NG例", "比較図", "比較しました", "比較できます", "対比"),
+    "layout_grid": ("NGと正解", "NG例", "比較図", "比較しました", "比較できます", "対比"),
+    "layout_matrix": ("鑑別フロー", "評価フロー", "ステップ図", "運動連鎖"),
+}
+
+
+def normalize_post_punctuation(text: str) -> str:
+    """
+    Unify trailing '。' punctuation across X posts:
+    - Bullet lines (starting with ・, -, ●, ①..③) NEVER end with '。'
+    - Closing CTA lines ending with '👇' NEVER have '。' right before or after '👇'
+    """
+    if not text:
+        return ""
+    out_lines: list[str] = []
+    for raw_ln in text.splitlines():
+        ln = raw_ln.rstrip()
+        stripped = ln.strip()
+        if not stripped:
+            out_lines.append("")
+            continue
+        if stripped.startswith(("・", "-", "●", "①", "②", "③")):
+            ln = re.sub(r"[。．]+$", "", ln)
+        elif "👇" in stripped:
+            ln = re.sub(r"[。．]+(?=👇)", "", ln)
+            ln = re.sub(r"(?<=👇)[。．]+$", "", ln)
+        out_lines.append(ln)
+    return "\n".join(out_lines).strip()
+
+
+def has_layout_cta_mismatch(post_text: str, layout_id: str) -> str | None:
+    """Return the mismatched cue word if the closing CTA contradicts layout_id, else None."""
+    if layout_id not in VALID_LAYOUT_IDS:
+        return None
+    non_empty = [ln.strip() for ln in (post_text or "").splitlines() if ln.strip()]
+    if not non_empty:
+        return None
+    last_line = non_empty[-1]
+    for bad in _LAYOUT_CTA_FORBIDDEN_WORDS.get(layout_id, ()):
+        if bad in last_line:
+            return bad
+    return None
+
+
+def sync_post_cta_with_layout(
+    post_text: str,
+    layout_id: str,
+    *,
+    is_night: bool = False,
+    seed_key: str = "",
+    max_weighted_len: int = 240,
+) -> str:
+    """
+    Ensure the post's closing image lead-in CTA matches the actual rendered layout_id
+    and that trailing punctuation ('。') is unified across bullets and CTA.
+    """
+    s = normalize_post_punctuation(post_text)
+    if not s or layout_id not in VALID_LAYOUT_IDS:
+        return s
+
+    cta_map = NIGHT_LAYOUT_DIAGRAM_CTAS if is_night else LAYOUT_DIAGRAM_CTAS
+    pool = cta_map.get(layout_id) or LAYOUT_DIAGRAM_CTAS["layout_flow"]
+    idx = sum(ord(c) * (i + 1) for i, c in enumerate(seed_key or s[:24])) % len(pool)
+    chosen_cta = pool[idx]
+
+    lines = s.splitlines()
+    last_idx = next((i for i in range(len(lines) - 1, -1, -1) if lines[i].strip()), -1)
+    if last_idx < 0:
+        return s
+
+    last_line = lines[last_idx].strip()
+    is_cta_line = any(k in last_line for k in ("図解", "画像", "下の図", "👇", "リプ欄"))
+
+    def _wlen(t: str) -> int:
+        return sum(1 if ord(ch) <= 0x7F else 2 for ch in t)
+
+    if is_cta_line:
+        if has_layout_cta_mismatch(s, layout_id):
+            lines[last_idx] = chosen_cta
+            cand = normalize_post_punctuation("\n".join(lines))
+            if _wlen(cand) <= max_weighted_len:
+                return cand
+    else:
+        # Missing image CTA (e.g. dropped by trimming): append layout-matched CTA if within budget
+        cand = normalize_post_punctuation(f"{s}\n\n{chosen_cta}")
+        if _wlen(cand) <= max_weighted_len:
+            return cand
+
+    return s
 
 EXPERIENCE_YEAR_RE = re.compile(r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目")
 
@@ -403,6 +572,10 @@ def _has_incomplete_ending(text: str) -> bool:
         return True
     if s.endswith(("...", "…")):
         return True
+    # Detect unclosed Japanese or ASCII brackets (strong signal of mid-phrase slicing)
+    for open_b, close_b in (("（", "）"), ("(", ")"), ("「", "」"), ("『", "』"), ("【", "】")):
+        if s.count(open_b) != s.count(close_b):
+            return True
     return bool(INCOMPLETE_END_RE.search(s))
 
 
@@ -681,7 +854,7 @@ def _is_post_copy_paste(card_text: str, post_bullets: list[str]) -> bool:
         bi_b = {nb[i : i + 2] for i in range(len(nb) - 1)}
         if bi_c and bi_b:
             jaccard = len(bi_c & bi_b) / len(bi_c | bi_b)
-            if jaccard >= 0.72:
+            if jaccard >= 0.85:
                 return True
     return False
 
@@ -752,6 +925,22 @@ def validate_x_card_dict(
                 errors.append(
                     f"layout_matrixでは左(×)ちょうど2項目・右(◎)ちょうど2項目に厳密に揃えてください（現在×={neg_count}, ◎={pos_count}）"
                 )
+            else:
+                # Strictly forbid OK-side solutions/recommendations leaking into Left (NG) items
+                for ng_idx, e in enumerate(elements, start=1):
+                    if not isinstance(e, dict):
+                        continue
+                    sym = str(e.get("symbol") or "").strip()
+                    if sym not in ("×", "✕", "✖"):
+                        continue
+                    ng_text = f"{e.get('focus', '')} {e.get('interpretation', '')}"
+                    for sol_phrase in MATRIX_NG_FORBIDDEN_SOLUTION_PHRASES:
+                        if sol_phrase in ng_text:
+                            errors.append(
+                                f"layout_matrixの左側NG（elements[{ng_idx}]）に解決策・OK側の表現（『{sol_phrase}』）が混入しています。"
+                                "左(×)には問題点・誤解・従来アプローチの限界のみを記載してください"
+                            )
+                            break
 
         if layout_id == "layout_timeline" and len(elements) == 3:
             step2 = elements[1] if isinstance(elements[1], dict) else {}
@@ -790,14 +979,17 @@ def validate_x_card_dict(
                 continue
             focus = str(el.get("focus") or "").strip()
             interp = str(el.get("interpretation") or "").strip()
+            label = str(el.get("label") or "").strip()
+            if label and (_visual_len(label) > MAX_LABEL_CHARS + 0.5 or _has_incomplete_ending(label)):
+                errors.append(f"elements[{i}].label不正（全角{MAX_LABEL_CHARS}字以内・途中切れ禁止）: {label}")
             if not focus:
                 errors.append(f"elements[{i}].focusが空です")
-            elif _visual_len(focus) > MAX_FOCUS_CHARS + 1.5 or _has_incomplete_ending(focus):
-                errors.append(f"elements[{i}].focus不正（全角9字以内・途中切れ禁止）: {focus}")
+            elif _visual_len(focus) > MAX_FOCUS_CHARS + 0.5 or _has_incomplete_ending(focus):
+                errors.append(f"elements[{i}].focus不正（全角{MAX_FOCUS_CHARS}字以内・途中切れ禁止）: {focus}")
             if not interp:
                 errors.append(f"elements[{i}].interpretationが空です")
-            elif _visual_len(interp) > MAX_INTERP_CHARS + 2.0 or _has_incomplete_ending(interp):
-                errors.append(f"elements[{i}].interpretation不正（全角18字以内・途中切れ禁止）: {interp}")
+            elif _visual_len(interp) > MAX_INTERP_CHARS + 1.0 or _has_incomplete_ending(interp):
+                errors.append(f"elements[{i}].interpretation不正（全角{MAX_INTERP_CHARS}字以内・途中切れ禁止）: {interp}")
             if focus and interp and _is_duplicate_text(focus, interp):
                 errors.append(f"elements[{i}]内でfocusとinterpretationが重複しています")
             if focus and title and _is_duplicate_text(focus, title):
@@ -975,6 +1167,7 @@ def summarize_for_x_card_via_llm(
             extra_rules += (
                 "※layout_matrix のため、elements は必ず左右2項目ずつ（左×が2つ・右◎が2つ）の計4項目とし、"
                 "トピック専用の left_header と right_header を必ず設定してください。\n"
+                "※重要：左(×)の2項目には「問題点・誤解・従来アプローチの限界」のみを入れ、右(◎)の解決策や推奨介入を絶対に混入させないでください。\n"
             )
         elif preferred_layout == "layout_timeline":
             extra_rules += (
@@ -990,18 +1183,19 @@ def summarize_for_x_card_via_llm(
     if preferred_relation in ("flow", "contrast"):
         extra_rules += f'\n※relation_type は可能なら "{preferred_relation}" を選んでください。\n'
 
-    post_section = f"\n【生成済みのX投稿文（連動＆コピペ回避対象）】\n{linked_post}\n" if linked_post else ""
+    post_section = f"\n【参考：生成済みのX投稿文（切り貼り禁止・テーマ整合のみ確認）】\n{linked_post}\n" if linked_post else ""
     base_user_prompt = (
-        "以下の臨床記事・知見データから、図解カード専用の構造化JSONを作成してください。\n"
-        "※タイトルは12〜16文字以内の強いフック、見出しは全角9字以内、本文は全角18字以内で、"
-        "プレースホルダー・空文字・重複・投稿文の丸コピペを一切含めないこと。\n"
+        "以下の臨床記事・知見データから、X投稿文とは独立した図解カード専用の構造化JSONを作成してください。\n"
+        f"※文字数上限（全角換算・厳守）：conclusion_titleは12〜20字以内、labelは{MAX_LABEL_CHARS}字以内、"
+        f"focusは{MAX_FOCUS_CHARS}字以内、interpretationは{MAX_INTERP_CHARS}字以内。\n"
+        "※単語や文節の途中切れ（例：『陽』『立脚初期〜中』など）・プレースホルダー・空文字・重複を一切含めないこと。\n"
         f"{extra_rules}"
         f"{post_section}\n"
         f"【元データ】\n{source_text[:6000]}"
     )
 
     feedback = ""
-    for _attempt in range(4):
+    for _attempt in range(5):
         prompt = (
             f"{base_user_prompt}\n\n【前回のバリデーションNG（すべて必ず修正して再生成すること）】\n{feedback}"
             if feedback
@@ -1224,58 +1418,8 @@ def _sanitize_placeholder(text: str) -> str:
     return s
 
 
-def _split_sentence_to_focus_interp(sentence: str, topic: str) -> tuple[str, str]:
-    """
-    Split a raw Japanese clinical bullet/sentence into a topic-specific
-    (focus <= 9 chars, interpretation <= 18 chars) pair without EVER using generic boilerplate.
-    """
-    s = _strip_prefixes(sentence)
-    s = re.sub(r"[。．!?！？]+$", "", s).strip()
-    if not s:
-        t = complete_clinical_phrase(topic, MAX_FOCUS_CHARS, "")
-        return t, complete_clinical_phrase(topic, MAX_INTERP_CHARS, t)
-
-    split_m = re.split(r"[：:→⇔]+", s, maxsplit=1)
-    if len(split_m) == 2 and len(split_m[0].strip()) >= 2 and len(split_m[1].strip()) >= 2:
-        f_txt = complete_clinical_phrase(split_m[0], MAX_FOCUS_CHARS, "")
-        i_txt = complete_clinical_phrase(split_m[1], MAX_INTERP_CHARS, "")
-        if f_txt and i_txt and not _is_duplicate_text(f_txt, i_txt):
-            return f_txt, i_txt
-
-    clause_patterns = (
-        r"^(.{2,12}?)(?:には|では|とは)\s*(.{3,})$",
-        r"^(.{2,14}?)、\s*(.{3,})$",
-        r"^(.{2,12}?)(?:すると|すれば|して)\s*(.{3,})$",
-        r"^(.{2,12}?)(?:は|が)\s*(.{3,})$",
-    )
-    for pat in clause_patterns:
-        m = re.match(pat, s)
-        if m:
-            left_raw = re.sub(r"^「[^」]{6,}」の", "", m.group(1).strip(" 、，,")).strip(" 、，,「」")
-            right_raw = _strip_prefixes(m.group(2).strip(" 、，,"))
-            f_txt = complete_clinical_phrase(left_raw, MAX_FOCUS_CHARS, "")
-            i_txt = complete_clinical_phrase(right_raw, MAX_INTERP_CHARS, "")
-            if f_txt and i_txt and not _is_duplicate_text(f_txt, i_txt):
-                return f_txt, i_txt
-
-    nouns = re.findall(r"[一-龥ァ-ヴーA-Za-z0-9％%]{2,9}", s)
-    lead = nouns[0] if nouns else complete_clinical_phrase(topic, MAX_FOCUS_CHARS, "")
-    f_txt = complete_clinical_phrase(lead, MAX_FOCUS_CHARS, lead[:MAX_FOCUS_CHARS])
-    i_txt = complete_clinical_phrase(s, MAX_INTERP_CHARS, s[:MAX_INTERP_CHARS])
-    if _is_duplicate_text(f_txt, i_txt) and len(nouns) >= 2:
-        f_txt = complete_clinical_phrase(nouns[0], MAX_FOCUS_CHARS, nouns[0][:MAX_FOCUS_CHARS])
-        i_txt = complete_clinical_phrase("・".join(nouns[1:3]), MAX_INTERP_CHARS, nouns[1][:MAX_INTERP_CHARS])
-    return f_txt, i_txt
-
-
 def _derive_matrix_headers(topic: str, post: str) -> tuple[str, str]:
     t = f"{topic} {post}"
-    m_ab = re.search(r"([一-龥ァ-ヴーA-Za-z0-9]{2,8})と([一-龥ァ-ヴーA-Za-z0-9]{2,8})の", topic or "")
-    if m_ab:
-        return (
-            complete_clinical_phrase(m_ab.group(1), MAX_HEADER_CHARS, m_ab.group(1)[:MAX_HEADER_CHARS]),
-            complete_clinical_phrase(m_ab.group(2), MAX_HEADER_CHARS, m_ab.group(2)[:MAX_HEADER_CHARS]),
-        )
     if "主観" in t and ("客観" in t or "継続" in t or "限界" in t):
         return "主観判定の限界", "精度を高める運用"
     if "筋トレ" in t and "バランス" in t:
@@ -1283,48 +1427,6 @@ def _derive_matrix_headers(topic: str, post: str) -> tuple[str, str]:
     if "大振幅" in t or "大きく" in t:
         return "大きく動かすNG", "小振幅・分離OK"
     return "従来の捉え方", "臨床の正解軸"
-
-
-def _ensure_matrix_four_elements(
-    elements: list[XCardElement],
-    topic: str,
-    candidate_pool: list[str],
-) -> list[XCardElement]:
-    """Guarantee strict 2 NG (×) + 2 OK (◎) symmetry for layout_matrix without boilerplate."""
-    neg = [e for e in elements if e.symbol in ("×", "✕", "✖")]
-    pos = [e for e in elements if e.symbol not in ("×", "✕", "✖")]
-
-    # Add distinct items from candidate_pool if fewer than 4 total
-    used_texts = [f"{e.focus} {e.interpretation}" for e in elements]
-    for raw in candidate_pool:
-        if len(neg) >= 2 and len(pos) >= 2:
-            break
-        f_txt, i_txt = _split_sentence_to_focus_interp(raw, topic)
-        if not f_txt or not i_txt:
-            continue
-        if any(_is_duplicate_text(f_txt, u) or _is_duplicate_text(i_txt, u) for u in used_texts):
-            continue
-        if len(neg) < 2:
-            neg.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol="×"))
-        else:
-            pos.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol="◎"))
-        used_texts.append(f"{f_txt} {i_txt}")
-
-    # Rebalance to exact 2 vs 2 if one side has >2
-    while len(neg) < 2 and len(pos) > 2:
-        moved = pos.pop(0)
-        moved.symbol = "×"
-        neg.append(moved)
-    while len(pos) < 2 and len(neg) > 2:
-        moved = neg.pop()
-        moved.symbol = "◎"
-        pos.append(moved)
-
-    for e in neg:
-        e.symbol = "×"
-    for e in pos:
-        e.symbol = "◎"
-    return neg[:2] + pos[:2]
 
 
 def _elements_from_validated_dict(
@@ -1352,18 +1454,10 @@ def _elements_from_validated_dict(
         sym = str(item.get("symbol") or default_syms[idx]).strip()
         if sym not in ("×", "◎", "①", "②", "③", "④", "☑", "⚠"):
             sym = default_syms[idx]
-        focus = complete_clinical_phrase(
-            _sanitize_placeholder(str(item.get("focus") or "")),
-            max_chars=MAX_FOCUS_CHARS,
-            fallback="",
-        )
-        interp = complete_clinical_phrase(
-            _sanitize_placeholder(str(item.get("interpretation") or "")),
-            max_chars=MAX_INTERP_CHARS,
-            fallback="",
-        )
-        raw_label = _sanitize_placeholder(str(item.get("label") or ""))
-        lbl = complete_clinical_phrase(raw_label, max_chars=MAX_LABEL_CHARS, fallback="") if raw_label else ""
+        # Never mechanically slice or regex-chop validated structured fields
+        focus = _sanitize_placeholder(str(item.get("focus") or "")).strip()
+        interp = _sanitize_placeholder(str(item.get("interpretation") or "")).strip()
+        lbl = _sanitize_placeholder(str(item.get("label") or "")).strip()
         if focus and interp:
             out.append(XCardElement(focus=focus, interpretation=interp, symbol=sym, label=lbl))
     return out
@@ -1384,8 +1478,8 @@ def build_x_card_spec_from_structured(
     if relation_type not in ("flow", "contrast"):
         relation_type = "flow"
 
-    raw_title = _sanitize_placeholder(str(data.get("conclusion_title") or ""))
-    title = complete_clinical_phrase(raw_title, max_chars=MAX_TITLE_CHARS, fallback=raw_title[:MAX_TITLE_CHARS])
+    # Preserve validated title verbatim without mechanical character slicing
+    title = _sanitize_placeholder(str(data.get("conclusion_title") or "")).strip()
     title_highlight = str(data.get("title_highlight") or "").strip()
     if title_highlight and title_highlight not in title:
         title_highlight = ""
@@ -1420,29 +1514,17 @@ def build_x_card_spec_from_structured(
         else detect_palette_id(combined_text, domain=badge)
     )
 
-    left_header = complete_clinical_phrase(
-        _sanitize_placeholder(str(data.get("left_header") or "")),
-        max_chars=MAX_HEADER_CHARS,
-        fallback="",
-    )
-    right_header = complete_clinical_phrase(
-        _sanitize_placeholder(str(data.get("right_header") or "")),
-        max_chars=MAX_HEADER_CHARS,
-        fallback="",
-    )
+    left_header = _sanitize_placeholder(str(data.get("left_header") or "")).strip()
+    right_header = _sanitize_placeholder(str(data.get("right_header") or "")).strip()
     if chosen_layout == "layout_matrix" and (not left_header or not right_header):
         fb_l, fb_r = _derive_matrix_headers(title, combined_text)
         left_header = left_header or fb_l
         right_header = right_header or fb_r
 
-    section_header = complete_clinical_phrase(
-        _sanitize_placeholder(str(data.get("section_header") or "")),
-        max_chars=20,
-        fallback="",
-    )
+    section_header = _sanitize_placeholder(str(data.get("section_header") or "")).strip()
 
     big_num = str(data.get("big_number") or "").strip()
-    big_lbl = _sanitize_placeholder(str(data.get("big_number_label") or "").strip())
+    big_lbl = _sanitize_placeholder(str(data.get("big_number_label") or "")).strip()
     hero_metric_type = str(data.get("hero_metric_type") or "").strip().lower()
     try:
         gauge_pct = max(5, min(98, int(round(float(data.get("gauge_pct") or 65)))))
@@ -1466,8 +1548,10 @@ def build_x_card_spec_from_structured(
     if visual_motif not in VALID_VISUAL_MOTIFS:
         visual_motif = _detect_visual_motif(combined_text, chosen_layout)
 
+    clean_badge = _sanitize_placeholder(badge).strip() or "臨床視点"
+
     return XCardSpec(
-        badge=complete_clinical_phrase(badge, max_chars=12, fallback="臨床視点"),
+        badge=clean_badge,
         conclusion_title=title,
         title_highlight=title_highlight,
         elements=elements,
@@ -1482,8 +1566,8 @@ def build_x_card_spec_from_structured(
         left_header=left_header,
         right_header=right_header,
         section_header=section_header,
-        big_number=big_num[:10],
-        big_number_label=complete_clinical_phrase(big_lbl, max_chars=12, fallback="") if big_lbl else "",
+        big_number=big_num,
+        big_number_label=big_lbl,
         gauge_pct=gauge_pct,
         extra_meta=extra_meta or {},
     )
@@ -1497,26 +1581,30 @@ def build_x_card_spec_from_article(
     forced_layout: str | None = None,
     forced_palette: str | None = None,
     use_llm: bool = True,
+    structured_card: dict[str, Any] | None = None,
 ) -> XCardSpec:
-    badge_raw = str(art.get("badge") or "臨床視点").split("｜")[0]
-    badge = complete_clinical_phrase(badge_raw, max_chars=12, fallback="臨床視点")
+    """
+    Build a 16:9 X card spec for a night note-intro post using dedicated LLM-generated
+    (or explicitly provided) structured JSON. Mechanical regex/character-slicing fallback
+    from X post text is intentionally abolished to prevent mid-word truncation & NG/OK corruption.
+    """
+    badge_raw = str(art.get("badge") or "臨床視点").split("｜")[0].strip()
+    badge = _sanitize_placeholder(badge_raw) or "臨床視点"
     effective_night_post = (night_post or str(art.get("post") or "")).strip()
 
-    # 1. Pre-curated structured x_card ONLY when no custom night_post sync is needed
-    curated = art.get("x_card")
-    if (
-        not effective_night_post
-        and isinstance(curated, dict)
-        and not validate_x_card_dict(curated, mode="note_intro")
-    ):
+    # 1. Explicitly passed structured card JSON (validated)
+    if isinstance(structured_card, dict):
+        errs = validate_x_card_dict(structured_card, mode="note_intro")
+        if errs:
+            raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
         return build_x_card_spec_from_structured(
-            curated,
+            structured_card,
             badge=badge,
             mode="note_intro",
             layout_id=forced_layout,
             palette_id=forced_palette,
             avoid_layouts=avoid_layouts,
-            extra_meta={"article_key": art.get("key", ""), "source": "curated"},
+            extra_meta={"article_key": art.get("key", ""), "source": "structured_arg"},
         )
 
     art_title = str(art.get("title") or "")
@@ -1526,7 +1614,6 @@ def build_x_card_spec_from_article(
             [
                 f"記事タイトル: {art_title}",
                 f"核心メッセージ: {strip_html(art.get('header_msg', ''))}",
-                f"夜用X投稿文: {effective_night_post}",
                 f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_tag', ''))} / {strip_html(art.get('box1_desc', ''))}",
                 f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_tag', ''))} / {strip_html(art.get('box2_desc', ''))}",
                 f"臨床推論: {strip_html(art.get('mid_text', ''))}",
@@ -1552,7 +1639,7 @@ def build_x_card_spec_from_article(
     )
     pref_rel = "contrast" if layout_id == "layout_matrix" else "flow"
 
-    # 2. Dedicated LLM structured JSON generation synced 1-to-1 with the generated night X post
+    # 2. Dedicated LLM structured JSON generation independent of X post mechanical slicing
     if use_llm:
         llm_data = summarize_for_x_card_via_llm(
             combined,
@@ -1573,115 +1660,23 @@ def build_x_card_spec_from_article(
                 extra_meta={"article_key": art.get("key", ""), "source": "llm"},
             )
 
-    # 3. Deterministic offline extractor synced with night_post bullets (zero fixed boilerplate)
-    raw_head = strip_html(art.get("header_msg") or art.get("header_title") or art_title)
-    conclusion_title = complete_clinical_phrase(raw_head, max_chars=MAX_TITLE_CHARS, fallback=raw_head[:MAX_TITLE_CHARS])
+    # 3. Pre-curated structured x_card on article if available & valid (still zero regex slicing)
+    curated = art.get("x_card")
+    if isinstance(curated, dict) and not validate_x_card_dict(curated, mode="note_intro"):
+        return build_x_card_spec_from_structured(
+            curated,
+            badge=badge,
+            mode="note_intro",
+            layout_id=forced_layout,
+            palette_id=forced_palette or palette_id,
+            avoid_layouts=avoid_layouts,
+            extra_meta={"article_key": art.get("key", ""), "source": "curated"},
+        )
 
-    target_count = MATRIX_ELEMENTS if layout_id == "layout_matrix" else MAX_ELEMENTS
-    default_syms = ("×", "×", "◎", "◎") if layout_id == "layout_matrix" else ("①", "②", "③")
-    elements: list[XCardElement] = []
-
-    raw_pairs: list[tuple[str, str]] = []
-    for step in art.get("steps", []):
-        if len(step) >= 3:
-            raw_pairs.append((strip_html(step[1]), strip_html(step[2])))
-    raw_pairs.extend([
-        (strip_html(art.get("box1_title", "")), strip_html(art.get('box1_tag') or art.get('box1_desc', ''))),
-        (strip_html(art.get("box2_title", "")), strip_html(art.get('box2_tag') or art.get('box2_desc', ''))),
-    ])
-
-    # When night_post has bullet points, align elements 1-to-1 with each bullet's theme
-    night_bullets = _extract_post_bullets(effective_night_post)
-    used_pair_indices: set[int] = set()
-    if night_bullets and layout_id != "layout_matrix":
-        for b_idx, bullet in enumerate(night_bullets[:target_count]):
-            b_nouns = re.findall(r"[一-龥ァ-ヴーA-Za-z0-9％%]{2,8}", bullet)
-            best_p_idx = -1
-            best_score = -1
-            for p_idx, (pf, pi) in enumerate(raw_pairs):
-                if p_idx in used_pair_indices:
-                    continue
-                score = sum(1 for n in b_nouns if n in pf or n in pi)
-                if score > best_score:
-                    best_score = score
-                    best_p_idx = p_idx
-            b_focus, b_interp = _split_sentence_to_focus_interp(bullet, conclusion_title)
-            if best_p_idx >= 0 and best_score > 0:
-                used_pair_indices.add(best_p_idx)
-                pf, pi = raw_pairs[best_p_idx]
-                f_txt = complete_clinical_phrase(_sanitize_placeholder(b_focus or pf), MAX_FOCUS_CHARS, "")
-                # Prefer concrete detail from article step/box so we don't copy-paste the post bullet
-                i_cand = complete_clinical_phrase(_sanitize_placeholder(pi or pf), MAX_INTERP_CHARS, "")
-                if not i_cand or _is_post_copy_paste(i_cand, night_bullets):
-                    i_cand = complete_clinical_phrase(_sanitize_placeholder(pf), MAX_INTERP_CHARS, b_interp)
-                i_txt = i_cand or b_interp
-            elif b_idx < len(raw_pairs) and b_idx not in used_pair_indices:
-                used_pair_indices.add(b_idx)
-                pf, pi = raw_pairs[b_idx]
-                f_txt = complete_clinical_phrase(_sanitize_placeholder(b_focus or pf), MAX_FOCUS_CHARS, "")
-                i_txt = complete_clinical_phrase(_sanitize_placeholder(pi or pf), MAX_INTERP_CHARS, b_interp)
-            else:
-                f_txt, i_txt = b_focus, b_interp
-            if f_txt and i_txt and not any(_is_duplicate_text(f_txt, e.focus) for e in elements):
-                elements.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol=default_syms[len(elements)]))
-
-    for p_idx, (f_raw, i_raw) in enumerate(raw_pairs):
-        if len(elements) >= target_count:
-            break
-        if p_idx in used_pair_indices or (not f_raw and not i_raw):
-            continue
-        f_txt = complete_clinical_phrase(_sanitize_placeholder(f_raw), MAX_FOCUS_CHARS, "")
-        i_txt = complete_clinical_phrase(_sanitize_placeholder(i_raw), MAX_INTERP_CHARS, "")
-        if not f_txt or not i_txt or _is_duplicate_text(f_txt, i_txt):
-            f_txt, i_txt = _split_sentence_to_focus_interp(f_raw or i_raw, conclusion_title)
-        if f_txt and i_txt and not any(_is_duplicate_text(f_txt, e.focus) or _is_duplicate_text(i_txt, e.interpretation) for e in elements):
-            elements.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol=default_syms[len(elements)]))
-
-    post_lines = [
-        _strip_prefixes(s)
-        for s in re.split(r"[\n。！？!?]+", URL_RE.sub("", effective_night_post))
-        if len(s.strip()) >= 5 and "図解" not in s and "リプ" not in s
-    ]
-    for line in post_lines:
-        if len(elements) >= target_count:
-            break
-        f_txt, i_txt = _split_sentence_to_focus_interp(line, conclusion_title)
-        if f_txt and i_txt and not any(_is_duplicate_text(f_txt, e.focus) or _is_duplicate_text(i_txt, e.interpretation) for e in elements):
-            elements.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol=default_syms[len(elements)]))
-
-    if layout_id == "layout_matrix":
-        elements = _ensure_matrix_four_elements(elements, conclusion_title, post_lines)
-
-    left_header, right_header = ("", "")
-    if layout_id == "layout_matrix":
-        left_header, right_header = _derive_matrix_headers(conclusion_title, combined)
-
-    big_num, big_lbl, gauge_pct, hero_metric_type = ("", "", 65, "cutoff")
-    if layout_id == "layout_hero":
-        big_num, big_lbl, gauge_pct, hero_metric_type = _extract_big_number(combined)
-        if not big_num:
-            layout_id = "layout_flow"
-        if not big_num:
-            layout_id = "layout_flow"
-
-    return XCardSpec(
-        badge=badge,
-        conclusion_title=conclusion_title,
-        elements=elements[:target_count],
-        takeaway="",
-        relation_type=pref_rel,
-        mode="note_intro",
-        footer_right=DEFAULT_X_HANDLE,
-        layout_id=layout_id,
-        palette_id=palette_id,
-        visual_motif=_detect_visual_motif(combined, layout_id),
-        hero_metric_type=hero_metric_type,
-        left_header=left_header,
-        right_header=right_header,
-        big_number=big_num,
-        big_number_label=big_lbl,
-        gauge_pct=gauge_pct,
-        extra_meta={"article_key": art.get("key", ""), "source": "offline_extractor"},
+    raise RuntimeError(
+        "夜用X図解カード用JSONのLLM生成に失敗しました（X本文の正規表現・文字数スライスによる"
+        "フォールバックは崩れ防止のため廃止済み）。GEMINI_API_KEY / OPENAI_API_KEY の設定、"
+        "または記事データの構造化 x_card JSON を確認してください。"
     )
 
 
@@ -1693,7 +1688,7 @@ def _clean_noon_badge(domain: str, palette_id: str) -> str:
     ).strip(" ・｜|")
     cleaned = _strip_forbidden_noon_words(cleaned)
     if cleaned:
-        return complete_clinical_phrase(cleaned, max_chars=12, fallback="臨床評価")
+        return _sanitize_placeholder(cleaned).strip() or "臨床評価"
     if palette_id == "eval_reasoning":
         return "臨床評価"
     if palette_id == "pain_neuro":
@@ -1712,16 +1707,18 @@ def build_x_card_spec_from_noon(
     forced_layout: str | None = None,
     forced_palette: str | None = None,
     use_llm: bool = True,
+    structured_card: dict[str, Any] | None = None,
 ) -> XCardSpec:
     """
-    Build a standalone ultra-concise 16:9 X card spec for a clinical pearl post.
-    Strictly link-free & zero-promotion (no 'note' or URL text anywhere on the card).
+    Build a standalone ultra-concise 16:9 X card spec for a clinical pearl post
+    using dedicated LLM-generated (or explicitly provided) structured JSON.
+    Mechanical regex/character-slicing fallback from X post text is intentionally abolished.
     """
-    combined = f"領域: {domain}\nトピック: {topic}\n要約: {summary}\n投稿文:\n{post}\n参考: {reference}"
+    combined = f"領域: {domain}\nトピック: {topic}\n要約: {summary}\n参考: {reference}"
     layout_id = (
         forced_layout
         if forced_layout in VALID_LAYOUT_IDS
-        else select_layout_id(combined, title=topic, avoid_layouts=avoid_layouts)
+        else select_layout_id(f"{combined}\n{post}", title=topic, avoid_layouts=avoid_layouts)
     )
     palette_id = (
         forced_palette
@@ -1730,6 +1727,21 @@ def build_x_card_spec_from_noon(
     )
     pref_rel = "contrast" if layout_id == "layout_matrix" else "flow"
     clean_badge = _clean_noon_badge(domain, palette_id)
+
+    if isinstance(structured_card, dict):
+        errs = validate_x_card_dict(structured_card, mode="noon_pearl")
+        if errs:
+            raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
+        return build_x_card_spec_from_structured(
+            structured_card,
+            badge=clean_badge,
+            mode="noon_pearl",
+            footer_right=DEFAULT_X_HANDLE,
+            layout_id=forced_layout,
+            palette_id=forced_palette or palette_id,
+            avoid_layouts=avoid_layouts,
+            extra_meta={"source": "structured_arg"},
+        )
 
     if use_llm:
         llm_data = summarize_for_x_card_via_llm(
@@ -1752,110 +1764,10 @@ def build_x_card_spec_from_noon(
                 extra_meta={"source": "llm"},
             )
 
-    # Deterministic offline extractor (zero fixed boilerplate, strict symmetry for matrix)
-    raw_post_no_url = URL_RE.sub("", post or "")
-    clean_summary = strip_html(summary or "")
-    if clean_summary.startswith("記事テーマ『"):
-        clean_summary = ""
-
-    bullet_lines = [
-        _strip_prefixes(ln)
-        for ln in raw_post_no_url.splitlines()
-        if ln.strip().startswith(("・", "-", "●", "①", "②", "③"))
-    ]
-    non_bullet_lines = [
-        _strip_prefixes(s)
-        for ln in raw_post_no_url.splitlines()
-        if not ln.strip().startswith(("・", "-", "●", "①", "②", "③"))
-        for s in re.split(r"[。！？!?]+", ln)
-        if len(s.strip()) >= 5 and "図解" not in s and "画像" not in s
-    ]
-    summary_chunks = [
-        _strip_prefixes(s)
-        for s in re.split(r"[\n。！？!?]+", clean_summary)
-        if len(s.strip()) >= 5
-    ]
-
-    conclusion_title = complete_clinical_phrase(topic, max_chars=MAX_TITLE_CHARS, fallback=topic[:MAX_TITLE_CHARS])
-
-    target_count = MATRIX_ELEMENTS if layout_id == "layout_matrix" else MAX_ELEMENTS
-    if layout_id == "layout_matrix":
-        default_syms: tuple[str, ...] = ("×", "×", "◎", "◎")
-    elif layout_id == "layout_grid":
-        default_syms = ("⚠", "⚠", "⚠")
-    elif layout_id == "layout_flow":
-        default_syms = ("☑", "☑", "☑")
-    else:
-        default_syms = ("①", "②", "③")
-
-    ordered_raw = (
-        (non_bullet_lines[:1] + bullet_lines + non_bullet_lines[1:] + summary_chunks)
-        if layout_id == "layout_matrix"
-        else (bullet_lines + non_bullet_lines + summary_chunks)
-    )
-    unique_candidates: list[str] = []
-    for cand in ordered_raw:
-        if cand and not any(_is_duplicate_text(cand, u) for u in unique_candidates):
-            unique_candidates.append(cand)
-
-    if layout_id == "layout_matrix":
-        neg_kw = ("限界", "ブレ", "誤解", "課題", "単発", "有意差なし", "低下", "不足", "リスク", "頼る", "だけ", "変わる", "サボる", "NG")
-        pos_kw = ("抑制", "継続", "統一", "捉える", "優位", "上回る", "改善", "客観", "経過", "対策", "推奨", "併用", "正解", "OK")
-        neg_pool = [c for c in unique_candidates if any(k in c for k in neg_kw) and not any(k in c for k in ("抑制", "優位", "上回る", "捉える", "正解"))]
-        pos_pool = [c for c in unique_candidates if c not in neg_pool and any(k in c for k in pos_kw)]
-        rest_pool = [c for c in unique_candidates if c not in neg_pool and c not in pos_pool]
-        for r in rest_pool:
-            if len(neg_pool) < 2:
-                neg_pool.append(r)
-            elif len(pos_pool) < 2:
-                pos_pool.append(r)
-        while len(neg_pool) < 2 and len(pos_pool) > 2:
-            neg_pool.append(pos_pool.pop(0))
-        while len(pos_pool) < 2 and len(neg_pool) > 2:
-            pos_pool.append(neg_pool.pop())
-        selected_lines = neg_pool[:2] + pos_pool[:2]
-    else:
-        selected_lines = unique_candidates[:target_count]
-
-    elements: list[XCardElement] = []
-    for idx, raw_item in enumerate(selected_lines[:target_count]):
-        f_txt, i_txt = _split_sentence_to_focus_interp(raw_item, topic)
-        f_txt = _strip_forbidden_noon_words(f_txt)
-        i_txt = _strip_forbidden_noon_words(i_txt)
-        if f_txt and i_txt:
-            elements.append(XCardElement(focus=f_txt, interpretation=i_txt, symbol=default_syms[idx]))
-
-    if layout_id == "layout_matrix":
-        elements = _ensure_matrix_four_elements(elements, topic, unique_candidates)
-
-    left_header, right_header = ("", "")
-    if layout_id == "layout_matrix":
-        left_header, right_header = _derive_matrix_headers(topic, post)
-
-    big_num, big_lbl, gauge_pct, hero_metric_type = ("", "", 65, "cutoff")
-    if layout_id == "layout_hero":
-        big_num, big_lbl, gauge_pct, hero_metric_type = _extract_big_number(combined)
-        if not big_num:
-            layout_id = "layout_flow"
-
-    return XCardSpec(
-        badge=clean_badge,
-        conclusion_title=conclusion_title,
-        elements=elements,
-        takeaway="",
-        relation_type=pref_rel,
-        mode="noon_pearl",
-        footer_right=DEFAULT_X_HANDLE,
-        layout_id=layout_id,
-        palette_id=palette_id,
-        visual_motif=_detect_visual_motif(combined, layout_id),
-        hero_metric_type=hero_metric_type,
-        left_header=left_header,
-        right_header=right_header,
-        big_number=big_num,
-        big_number_label=big_lbl,
-        gauge_pct=gauge_pct,
-        extra_meta={"source": "offline_extractor"},
+    raise RuntimeError(
+        f"臨床知見X図解カード用JSONのLLM生成に失敗しました（トピック: {topic}）。"
+        "X本文の正規表現・文字数スライスによるフォールバックは崩れ防止のため廃止済みです。"
+        "GEMINI_API_KEY / OPENAI_API_KEY を設定するか、構造化カードJSONを渡してください。"
     )
 
 
@@ -1868,15 +1780,60 @@ def _esc(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
+def _format_focus_html(s: str) -> str:
+    """Escape focus text and break cleanly after ' ／ ' so paired items never split mid-word."""
+    txt = s or ""
+    if " ／ " in txt:
+        parts = [p.strip() for p in txt.split(" ／ ") if p.strip()]
+        if len(parts) == 2:
+            return f"{_esc(parts[0])} ／<br>{_esc(parts[1])}"
+    return _esc(txt)
+
+
 def _title_font_size(title: str) -> int:
     n = _visual_len(title)
     if n <= 13:
         return 58
-    if n <= 15:
-        return 55
-    if n <= 17.5:
-        return 52
-    return 46
+    if n <= 15.5:
+        return 54
+    if n <= 18.5:
+        return 49
+    if n <= 21:
+        return 44
+    return 40
+
+
+def _card_focus_font_size(focus: str, *, is_matrix: bool = False) -> int:
+    n = _visual_len(focus)
+    if is_matrix:
+        if n <= 10:
+            return 27
+        if n <= 14:
+            return 24
+        return 21
+    # 3-column cards (timeline / flow / grid)
+    if n <= 9:
+        return 29
+    if n <= 12.5:
+        return 25
+    if n <= 15.5:
+        return 22
+    return 20
+
+
+def _card_interp_font_size(interp: str, *, is_matrix: bool = False) -> int:
+    n = _visual_len(interp)
+    if is_matrix:
+        if n <= 18:
+            return 21
+        if n <= 24:
+            return 19
+        return 17
+    if n <= 18:
+        return 22
+    if n <= 23:
+        return 20
+    return 18
 
 
 def _big_num_font_size(num_str: str) -> int:
@@ -2311,8 +2268,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
         <div class="split-item is-ng">
           <div class="split-icon is-ng">×</div>
           <div class="split-txt">
-            <div class="split-head">{_esc(el.focus)}</div>
-            <div class="split-sub">{_esc(el.interpretation)}</div>
+            <div class="split-head" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_esc(el.focus)}</div>
+            <div class="split-sub" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_esc(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2323,8 +2280,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
         <div class="split-item is-ok">
           <div class="split-icon is-ok">◎</div>
           <div class="split-txt">
-            <div class="split-head is-ok">{_esc(el.focus)}</div>
-            <div class="split-sub is-ok">{_esc(el.interpretation)}</div>
+            <div class="split-head is-ok" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_esc(el.focus)}</div>
+            <div class="split-sub is-ok" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_esc(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2424,8 +2381,8 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
                 <span class="chain-num {cls}">0{idx}</span>
                 <span class="chain-tag {cls}">{_esc(pill_tag)}</span>
               </div>
-              <div class="chain-focus {cls}">{_esc(el.focus)}</div>
-              <div class="chain-interp {cls}">{_esc(el.interpretation)}</div>
+              <div class="chain-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_esc(el.focus)}</div>
+              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_esc(el.interpretation)}</div>
             </div>
             """
         )
@@ -2458,8 +2415,8 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
                 <span class="flow-num {cls}">0{idx}</span>
                 {label_html}
               </div>
-              <div class="flow-focus {cls}">{_esc(el.focus)}</div>
-              <div class="flow-interp {cls}">{_esc(el.interpretation)}</div>
+              <div class="flow-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_focus_html(el.focus)}</div>
+              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_esc(el.interpretation)}</div>
             </div>
             """
         )
@@ -3186,21 +3143,44 @@ def find_chrome() -> str:
 
 def render_x_card_png(html_path: Path, png_path: Path) -> None:
     chrome = find_chrome()
+    import sys as _sys
+    is_mac = _sys.platform == "darwin"
+    # On macOS, Chrome --headless=new includes ~87px of invisible window chrome in --window-size,
+    # which causes a bottom tile wrap at exact 675px; render taller and crop the clean top 2400x1350.
+    win_h = CARD_HEIGHT + 125 if is_mac else CARD_HEIGHT
+    cmd = [
+        chrome,
+        "--headless=new",
+        "--no-sandbox",
+        "--disable-gpu",
+        "--disable-dev-shm-usage",
+        "--ignore-certificate-errors",
+        "--hide-scrollbars",
+        "--run-all-compositor-stages-before-draw",
+        "--virtual-time-budget=1000",
+        f"--window-size={CARD_WIDTH},{win_h}",
+        "--force-device-scale-factor=2",
+        f"--screenshot={png_path}",
+    ]
     with tempfile.TemporaryDirectory() as user_data_dir:
         subprocess.run(
+            [*cmd, f"--user-data-dir={user_data_dir}", f"file://{html_path.resolve()}"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    if is_mac and shutil.which("sips"):
+        # Note: macOS sips treats --cropOffset 0 0 as center; 1 1 anchors cleanly to top-left
+        subprocess.run(
             [
-                chrome,
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                "--disable-dev-shm-usage",
-                "--ignore-certificate-errors",
-                "--hide-scrollbars",
-                f"--user-data-dir={user_data_dir}",
-                f"--window-size={CARD_WIDTH},{CARD_HEIGHT}",
-                "--force-device-scale-factor=2",
-                f"--screenshot={png_path}",
-                f"file://{html_path.resolve()}",
+                "sips",
+                "--cropOffset",
+                "1",
+                "1",
+                "-c",
+                str(CARD_HEIGHT * 2),
+                str(CARD_WIDTH * 2),
+                str(png_path),
             ],
             check=True,
             stdout=subprocess.DEVNULL,
