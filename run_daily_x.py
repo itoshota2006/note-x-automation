@@ -39,14 +39,16 @@ from noon_post_generator import (  # noqa: E402
     load_noon_history,
     record_noon_history,
     save_noon_history,
-    trim_post_to_x_limit,
-    x_weighted_length,
 )
 from x_card_renderer import (  # noqa: E402
     LAYOUT_LABELS,
     PALETTES,
     VALID_LAYOUT_IDS,
+    VISUAL_MOTIF_LABELS,
+    X_CARD_SUMMARY_SYSTEM_PROMPT,
     GoogleFlowRecommendation,
+    _call_llm_text,
+    _extract_json_object,
     build_x_card_spec_from_article,
     evaluate_google_flow_recommendation,
     format_google_flow_section,
@@ -54,9 +56,11 @@ from x_card_renderer import (  # noqa: E402
     get_recent_layout_ids,
     has_layout_cta_mismatch,
     normalize_post_punctuation,
-    select_layout_id,
+    rewrite_post_to_x_limit,
     strip_html,
     sync_post_cta_with_layout,
+    validate_x_card_dict,
+    x_weighted_length,
 )
 from theme_cooldown import (  # noqa: E402
     DEFAULT_COOLDOWN_DAYS,
@@ -1123,379 +1127,6 @@ ARTICLES = [{'key': 'n54ecf41be216',
             ('SIGN 3', '着座（座面接地）', 'ドスンと落下（下肢伸筋の遠心性破綻）')],
   'footer_sub': '5回立ち上がり×TUG評価（@pt110pt）'}]
 
-def build_card_html(art: dict) -> str:
-    cols = len(art["steps"])
-    steps_html = ""
-    for num, st_title, st_detail in art["steps"]:
-        steps_html += f"""
-        <div class="step-card">
-          <div class="step-num">{num}</div>
-          <div class="step-title">{st_title}</div>
-          <div class="step-detail">{st_detail}</div>
-        </div>"""
-
-    return f"""<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap');
-  * {{
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }}
-  html, body {{
-    width: 1200px;
-    height: 900px;
-    overflow: hidden;
-    background-color: #f8fafc;
-    font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
-    color: #0f172a;
-  }}
-  .container {{
-    width: 1200px;
-    height: 900px;
-    padding: 24px 32px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }}
-  .header {{
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-    color: #ffffff;
-    border-radius: 16px;
-    padding: 18px 28px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
-  }}
-  .header-left .badge {{
-    display: inline-block;
-    background-color: #3b82f6;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 3px 12px;
-    border-radius: 999px;
-    margin-bottom: 6px;
-    letter-spacing: 0.04em;
-  }}
-  .header-left h1 {{
-    font-size: 24.5px;
-    font-weight: 900;
-    line-height: 1.25;
-    white-space: nowrap;
-  }}
-  .header-left h1 span {{
-    color: #93c5fd;
-  }}
-  .header-right {{
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 12px;
-    padding: 10px 18px;
-    text-align: right;
-    white-space: nowrap;
-  }}
-  .header-right .sub {{
-    font-size: 13px;
-    color: #bfdbfe;
-    font-weight: 700;
-  }}
-  .header-right .main-msg {{
-    font-size: 15.5px;
-    font-weight: 900;
-    color: #ffffff;
-    margin-top: 3px;
-  }}
-
-  .grid-2 {{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }}
-  .card {{
-    background: #ffffff;
-    border-radius: 14px;
-    border: 2px solid #cbd5e1;
-    padding: 18px 22px;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
-  }}
-  .card.navy {{
-    border-color: #1e3a8a;
-    border-top: 6px solid #1e3a8a;
-  }}
-  .card.blue {{
-    border-color: #2563eb;
-    border-top: 6px solid #2563eb;
-  }}
-  .card-title-row {{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }}
-  .card-title {{
-    font-size: 20.5px;
-    font-weight: 900;
-    color: #0f172a;
-  }}
-  .tag {{
-    font-size: 13px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-  }}
-  .tag-navy {{
-    background: #dbeafe;
-    color: #1e3a8a;
-  }}
-  .tag-blue {{
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
-  }}
-  .card-desc {{
-    font-size: 15px;
-    font-weight: 700;
-    color: #334155;
-    line-height: 1.45;
-    margin-bottom: 10px;
-  }}
-  .point-box {{
-    background: #f1f5f9;
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: #1e293b;
-    font-weight: 500;
-  }}
-  .point-box strong {{
-    color: #1e3a8a;
-    font-weight: 900;
-  }}
-
-  .evidence-bar {{
-    background: #eff6ff;
-    border: 2px solid #93c5fd;
-    border-left: 8px solid #1d4ed8;
-    border-radius: 14px;
-    padding: 14px 20px;
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    gap: 18px;
-  }}
-  .evidence-label {{
-    font-size: 13.5px;
-    font-weight: 900;
-    color: #1d4ed8;
-    margin-bottom: 4px;
-  }}
-  .evidence-text {{
-    font-size: 15.5px;
-    font-weight: 900;
-    color: #0f172a;
-    line-height: 1.45;
-  }}
-  .evidence-note {{
-    background: #ffffff;
-    border: 1.5px solid #bfdbfe;
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #1e3a8a;
-    line-height: 1.45;
-  }}
-
-  .step-section {{
-    background: #ffffff;
-    border: 2px solid #cbd5e1;
-    border-radius: 14px;
-    padding: 16px 22px;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
-  }}
-  .step-header {{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }}
-  .step-header h2 {{
-    font-size: 19px;
-    font-weight: 900;
-    color: #0f172a;
-  }}
-  .step-header span {{
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e3a8a;
-    background: #e0f2fe;
-    padding: 4px 12px;
-    border-radius: 999px;
-  }}
-  .steps-grid {{
-    display: grid;
-    grid-template-columns: repeat({cols}, 1fr);
-    gap: 14px;
-  }}
-  .step-card {{
-    background: #f8fafc;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 12px 14px;
-  }}
-  .step-num {{
-    display: inline-block;
-    background: #1e3a8a;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 900;
-    padding: 2px 8px;
-    border-radius: 5px;
-    margin-bottom: 6px;
-  }}
-  .step-title {{
-    font-size: 15.5px;
-    font-weight: 900;
-    color: #0f172a;
-    margin-bottom: 5px;
-    line-height: 1.3;
-  }}
-  .step-detail {{
-    font-size: 13.5px;
-    color: #334155;
-    line-height: 1.45;
-    font-weight: 500;
-  }}
-  .step-detail strong {{
-    color: #1d4ed8;
-    font-weight: 900;
-  }}
-
-  .cta-footer {{
-    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
-    color: #ffffff;
-    border-radius: 12px;
-    padding: 13px 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
-  }}
-  .cta-main {{
-    font-size: 18px;
-    font-weight: 900;
-    letter-spacing: 0.02em;
-  }}
-  .cta-sub {{
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #dbeafe;
-  }}
-</style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="header-left">
-        <div class="badge">{art["badge"]}</div>
-        <h1>{art["header_title"]}</h1>
-      </div>
-      <div class="header-right">
-        <div class="sub">{art["header_sub"]}</div>
-        <div class="main-msg">{art["header_msg"]}</div>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="card navy">
-        <div class="card-title-row">
-          <div class="card-title">{art["box1_title"]}</div>
-          <span class="tag tag-navy">{art["box1_tag"]}</span>
-        </div>
-        <div class="card-desc">{art["box1_desc"]}</div>
-        <div class="point-box">{art["box1_point"]}</div>
-      </div>
-
-      <div class="card blue">
-        <div class="card-title-row">
-          <div class="card-title">{art["box2_title"]}</div>
-          <span class="tag tag-blue">{art["box2_tag"]}</span>
-        </div>
-        <div class="card-desc">{art["box2_desc"]}</div>
-        <div class="point-box">{art["box2_point"]}</div>
-      </div>
-    </div>
-
-    <div class="evidence-bar">
-      <div>
-        <div class="evidence-label">{art["mid_label"]}</div>
-        <div class="evidence-text">{art["mid_text"]}</div>
-      </div>
-      <div class="evidence-note">{art["mid_note"]}</div>
-    </div>
-
-    <div class="step-section">
-      <div class="step-header">
-        <h2>{art["steps_title"]}</h2>
-        <span>{art["steps_badge"]}</span>
-      </div>
-      <div class="steps-grid">{steps_html}
-      </div>
-    </div>
-
-    <div class="cta-footer">
-      <div class="cta-main">▼ 具体的な評価基準と臨床での使い方はnote記事で解説</div>
-      <div class="cta-sub">{art["footer_sub"]}</div>
-    </div>
-  </div>
-</body>
-</html>
-"""
-
-
-def find_chrome() -> str:
-    for b in ("google-chrome", "google-chrome-stable", "chromium-browser", "chromium"):
-        p = shutil.which(b)
-        if p:
-            return p
-    for mac_path in (
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    ):
-        if Path(mac_path).exists():
-            return mac_path
-    raise RuntimeError("Chrome binary not found")
-
-
-def render_png(html_path: Path, png_path: Path) -> None:
-    chrome = find_chrome()
-    subprocess.run(
-        [
-            chrome,
-            "--headless=new",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--disable-dev-shm-usage",
-            "--ignore-certificate-errors",
-            "--hide-scrollbars",
-            "--window-size=1200,900",
-            "--force-device-scale-factor=2",
-            f"--screenshot={png_path}",
-            f"file://{html_path}",
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
-
 def send_email(subject: str, body_path: Path, attachments: list[Path]) -> str:
     # 1. If running in Antigravity VM with `gmail` plugin CLI available, try it first
     gmail_cli = shutil.which("gmail")
@@ -1725,16 +1356,6 @@ BANNED_NIGHT_TEMPLATE_PHRASES = (
     "明日の臨床で迷わないための具体策",
     "詳しい解説はこちら👇",
     "続きはこちら👇",
-    "図解にまとめました",
-    "図解で比較しました",
-)
-
-NATURAL_NIGHT_DIAGRAM_CTAS: tuple[str, ...] = (
-    "具体的な数値と判断基準は下の図解でチェック（記事はリプ欄へ）👇",
-    "迷いやすい見極めラインは図解に凝縮。詳細はリプ欄のnoteから👇",
-    "NGと正解の分かれ目は下の図で確認できます（解説はリプ欄へ）👇",
-    "臨床で使う分岐と手順は図解へ。深掘り解説はリプ欄に置いています👇",
-    "現場の判断軸を1枚の図に整理。実践手順はリプ欄から👇",
 )
 
 BANNED_NIGHT_HOOK_PATTERNS = (
@@ -1849,59 +1470,8 @@ def _validate_night_two_part_post(
     return errs
 
 
-def _extract_json_dict(raw: str) -> dict | None:
-    text = (raw or "").strip()
-    if not text:
-        return None
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE | re.DOTALL).strip()
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1 or end <= start:
-        return None
-    try:
-        obj = json.loads(text[start : end + 1])
-        return obj if isinstance(obj, dict) else None
-    except Exception:
-        return None
-
-
-def _sanitize_night_fallback_main(text: str, seed_key: str = "", layout_id: str = "") -> str:
-    """Ensure fallback Night main post removes legacy boilerplate, unifies punctuation, and fits 240 weighted chars."""
-    s = normalize_post_punctuation((text or "").strip())
-    lines = [ln.strip() for ln in s.splitlines()]
-    # Replace legacy fixed closer with a natural varied CTA
-    if lines:
-        last_non_empty = next((i for i in range(len(lines) - 1, -1, -1) if lines[i]), -1)
-        if last_non_empty >= 0 and any(b in lines[last_non_empty] for b in BANNED_NIGHT_TEMPLATE_PHRASES):
-            idx = sum(ord(c) for c in (seed_key or s[:24])) % len(NATURAL_NIGHT_DIAGRAM_CTAS)
-            lines[last_non_empty] = NATURAL_NIGHT_DIAGRAM_CTAS[idx]
-    s = normalize_post_punctuation("\n".join(lines).strip())
-    if layout_id:
-        s = sync_post_cta_with_layout(
-            s,
-            layout_id,
-            is_night=True,
-            seed_key=seed_key,
-            max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
-        )
-    if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
-        return s
-    # Trim cleanly while preserving the final CTA line if possible
-    non_empty = [ln for ln in s.splitlines() if ln.strip()]
-    if len(non_empty) >= 2 and ("図解" in non_empty[-1] or "👇" in non_empty[-1] or "リプ" in non_empty[-1]):
-        cta = non_empty[-1]
-        body = "\n".join(non_empty[:-1])
-        budget = MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n\n" + cta)
-        if budget >= 80:
-            trimmed_body = normalize_post_punctuation(trim_post_to_x_limit(body, max_weighted_len=budget))
-            candidate = normalize_post_punctuation(f"{trimmed_body}\n\n{cta}")
-            if x_weighted_length(candidate) <= MAX_X_POST_WEIGHTED_LEN:
-                return candidate
-    return normalize_post_punctuation(trim_post_to_x_limit(s, max_weighted_len=MAX_X_POST_WEIGHTED_LEN))
-
-
-def _sanitize_night_fallback_reply(reply_text: str, url: str) -> str:
-    """Ensure fallback Night reply post keeps URL intact and strictly fits 240 weighted chars."""
+def _enforce_reply_limit(reply_text: str, url: str) -> str:
+    """Ensure Night reply post keeps URL intact and strictly fits <= 240 X-weighted chars."""
     s = (reply_text or "").strip()
     if url not in s:
         s = f"{s}\n{url}" if s else url
@@ -1909,30 +1479,40 @@ def _sanitize_night_fallback_reply(reply_text: str, url: str) -> str:
         return s
     body_lines = [ln.strip() for ln in s.splitlines() if ln.strip() and url not in ln]
     body = "\n".join(body_lines)
-    budget = MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n" + url)
-    trimmed_body = trim_post_to_x_limit(body, max_weighted_len=max(40, budget))
-    return f"{trimmed_body}\n{url}"
+    budget = max(60, MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n" + url))
+    rewritten_body = rewrite_post_to_x_limit(
+        body,
+        max_weighted_len=budget,
+        is_night=True,
+        is_clinical_standalone=False,
+    )
+    return f"{rewritten_body}\n{url}"
 
 
-def generate_night_post_and_reply(
+def generate_night_post_and_card(
     art: dict,
     *,
     is_paid: bool = False,
-    target_layout_id: str = "",
-) -> tuple[str, str]:
+    avoid_layouts: list[str] | None = None,
+) -> tuple[str, str, dict | None]:
     """
-    Generate original 2-part Night X post (no URL in main post + clinical hint/status & URL in 1st reply).
-    Uses LLM API when available to tailor the hook and clinical hint to the article content;
-    falls back cleanly to the article-specific original curated `post` & `reply` (zero boilerplate, <= 240 weighted chars).
+    Dynamically generate BOTH the Night 2-part X post (main_post + reply_hook)
+    AND an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif
+    respecting avoid_layouts) as a single cohesive set.
     """
     url = str(art["url"]).strip()
     status_label = "有料記事" if is_paid else "無料記事"
-    fallback_main = _sanitize_night_fallback_main(
+    seed_key = str(art.get("key") or art.get("title") or "")
+    clean_avoid = [lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS]
+
+    fallback_main = rewrite_post_to_x_limit(
         str(art.get("post") or "").strip(),
-        seed_key=str(art.get("key") or art.get("title") or ""),
-        layout_id=target_layout_id,
+        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+        is_night=True,
+        is_clinical_standalone=False,
+        seed_key=seed_key,
     )
-    fallback_reply = _sanitize_night_fallback_reply(
+    fallback_reply = _enforce_reply_limit(
         str(
             art.get("reply")
             or f"評価の前に動作の崩れ始めを1点だけ絞って観察すると、介入の狙いが一気に明確になります。\n明日の臨床から使える評価と介入の整理はこちら（{status_label}）▼\n{url}"
@@ -1943,46 +1523,49 @@ def generate_night_post_and_reply(
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
-        return fallback_main, fallback_reply
+        return fallback_main, fallback_reply, None
 
     steps_summary = "\n".join(
         f"- {strip_html(st[1])}: {strip_html(st[2])}"
         for st in art.get("steps", [])
         if len(st) >= 3
     )
+    avoid_rule = ""
+    if clean_avoid:
+        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
+        avoid_rule = (
+            f"\n【レイアウト連続回避（厳守）】\n"
+            f"- 直近の配信で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
+            f"- 許可候補（{', '.join(allowed)}）の中から、この記事テーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
+        )
+
     system_prompt = (
-        "あなたは運動器・急性期リハの臨床に携わる理学療法士です。"
-        "対象note記事のX夜用告知を、対等な臨床家同士のトーンでクリック・保存率を最大化する2パーツ形式（親ポスト＋リプ欄1つ目）でJSON出力してください。\n"
-        "【厳守ルール】\n"
-        "1. 毎回同じ定型文（『明日の臨床で迷わないための具体策はこちら👇』『〜は図解にまとめました。』『〜を図解にまとめました👇』『違いを図解で比較しました👇』など）は絶対禁止。\n"
-        "2. `main_post`（夜用・親ポスト）:\n"
-        "   - URL・note.comは絶対に含めない。\n"
-        "   - 1行目（フック）の絶対禁止：論文タイトル調や硬い文末（『慢性足関節不安定症では〜』『〜不適切です』『〜のケースがあります』）、『〜していませんか？』『〜いませんか？』『〜について解説します』『〜とは？』。\n"
-        "   - 1行目（フック）の必須型：臨床現場の『迷い・失敗・あるある』を突く疑問形または断定形で書き始めること（例：『座位で体幹を大きく傾けさせているのに、実は「体幹筋がサボっている」患者さんがいます。』）。\n"
-        "   - トーン厳守：論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）は完全禁止。対等な臨床家同士の自然なトーンにすること。\n"
-        "   - 役割分担（図解とのコピペ重複禁止）：本文の箇条書き3点（・〜）は『なぜ重要か・どこで迷うか』の3視点に留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（記事の目次コピペ禁止）。\n"
-        "   - 改行と余白：1行目のフックのあとに必ず空行（改行2つ）を入れ、文字の壁を作らない。\n"
-        "   - 締めの一文：『〜は図解にまとめました。』の固定定型文を避け、実際の図解レイアウト（比較図／フロー図／運動連鎖図／数値図／警告図）と矛盾しない自然な一文＋リプ欄のnote記事への誘導（末尾👇・句点なし）で締める。\n"
-        "   - 句点「。」の統一：箇条書き（・〜）の各行末には句点「。」を付けないこと。1行目（フック）のみ「。」または「？」で結ぶこと。\n"
-        "   - 文字数：**X換算240文字以内（全角約110〜120字以内）厳守**。240ウェイトを1文字でも超えないこと。\n"
-        "   - 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現や、指示口調（〜してください／〜しましょう／〜すべきです）は一切使わない。\n"
-        "3. `reply_hook`（夜用・リプ欄1つ目の文言／URLは含めない。コード側で改行＋URLを付与する）:\n"
-        "   - 禁止パターン：URLのみ、記事タイトルのコピー＆ペースト。\n"
-        "   - 必須パターン：まず1〜2行で『臨床での具体的な確認ポイント・実践のヒント』を提示し、その後に改行して"
-        f"『明日の臨床から使える〜はこちら（{status_label}）▼』と記載すること。\n"
-        f"   - URLを含めた全体が**X換算240文字以内**（reply_hook本体は全角約85〜95字以内目安）に収まるよう簡潔に書くこと。\n"
-        "4. JSONのみを返すこと: {\"main_post\": \"...\", \"reply_hook\": \"...\"}"
+        "あなたは運動器・急性期リハの臨床に携わる理学療法士かつインフォグラフィック・アートディレクターです。\n"
+        "対象note記事から、『夜用X投稿（main_post + reply_hook）』と『本文とは独立して構造化した図解カード用JSON（card）』を"
+        "セットで1つのJSONオブジェクトとして新規生成してください。\n\n"
+        "【1. main_post（夜用・本投稿）の厳守ルール】\n"
+        "- URL・note.comは絶対に含めない（URLはリプ欄1つ目のみ）。\n"
+        "- **必ずX換算240文字以内（全角約110〜116字以内目安）**厳守。\n"
+        "- 1行目（フック）：論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』『〜いませんか？』）を禁止し、臨床現場の迷い・失敗・あるあるを突く自然な一文で始め、文末は「。」または「？」で結ぶ。\n"
+        "- 1行目のあとに必ず空行を入れ、箇条書き（・〜）を2〜3点書く（各行末に句点「。」は付けない）。\n"
+        "- 箇条書きのあとに空行を入れ、**card.layout_id と必ず一致する画像誘導文＋リプ欄誘導（末尾👇・句点なし）**で締める。\n"
+        "  - layout_timeline 時例：『運動連鎖の整理は図解、詳細はリプ欄へ👇』\n"
+        "  - layout_flow 時例：『評価フローの全体像は図解、詳細はリプ欄へ👇』\n"
+        "  - layout_matrix 時例：『NG例と臨床の正解軸は図解、詳細はリプ欄へ👇』\n"
+        "- 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数ラベルや、指示口調（〜してください／〜しましょう／〜すべきです）は一切禁止。\n\n"
+        "【2. reply_hook（夜用・リプ欄1つ目の文言／URLはコード側で付与するため含めない）】\n"
+        "- 記事タイトルの丸コピペ禁止。まず1〜2行で臨床の確認ポイント・実践ヒントを示し、改行して"
+        f"『▼〜はこちら（{status_label}）』と記載すること（URL込みでX換算240文字以内）。\n\n"
+        "【3. card（図解カード用JSON）の厳守ルール】\n"
+        f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
+        f"{avoid_rule}\n"
+        "【出力JSON形式（このスキーマのみを返すこと）】\n"
+        '{"main_post": "...", "reply_hook": "...", "card": { ...図解カード用JSON... }}'
     )
-    layout_hint = (
-        f"添付図解レイアウト: {target_layout_id}（{LAYOUT_LABELS[target_layout_id]}）"
-        " ※締めの画像誘導文はこのレイアウト内容と必ず一致させてください。\n"
-        if target_layout_id in LAYOUT_LABELS
-        else ""
-    )
+
     base_user_prompt = (
         f"記事タイトル: {art.get('title', '')}\n"
         f"記事ステータス: {status_label}\n"
-        f"{layout_hint}"
         f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
         f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_point', ''))}\n"
         f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_point', ''))}\n"
@@ -1992,79 +1575,43 @@ def generate_night_post_and_reply(
     )
 
     feedback = ""
-    for _attempt in range(3):
+    for _attempt in range(4):
         user_prompt = (
-            f"{base_user_prompt}\n【前回のNG理由（すべて必ず修正すること）】\n{feedback}\n"
+            f"{base_user_prompt}\n【前回のNG理由（すべて必ず修正して再生成すること）】\n{feedback}\n"
             if feedback
             else base_user_prompt
         )
-        raw_text = ""
-        try:
-            if gemini_key:
-                model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-                api_url = (
-                    f"https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{urllib.parse.quote(model, safe='')}:generateContent"
-                    f"?key={urllib.parse.quote(gemini_key, safe='')}"
-                )
-                payload = {
-                    "systemInstruction": {"parts": [{"text": system_prompt}]},
-                    "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                    "generationConfig": {"temperature": 0.55, "maxOutputTokens": 512},
-                }
-                req = urllib.request.Request(
-                    api_url,
-                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                raw_text = "".join(
-                    p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-                )
-            elif openai_key:
-                model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-                payload = {
-                    "model": model,
-                    "temperature": 0.55,
-                    "max_tokens": 512,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                }
-                req = urllib.request.Request(
-                    "https://api.openai.com/v1/chat/completions",
-                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                    headers={
-                        "Content-Type": "application/json",
-                        "Authorization": f"Bearer {openai_key}",
-                    },
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                raw_text = str(data["choices"][0]["message"]["content"])
-        except Exception as e:
-            print(f"[night][llm] API generation failed, using curated original post: {e}")
-            return fallback_main, fallback_reply
+        raw_text = _call_llm_text(system_prompt, user_prompt)
+        if not raw_text:
+            return fallback_main, fallback_reply, None
 
-        parsed = _extract_json_dict(raw_text)
-        if not parsed:
-            feedback = "有効なJSONオブジェクトのみを返してください。"
+        parsed = _extract_json_object(raw_text)
+        if not parsed or not isinstance(parsed.get("card"), dict):
+            feedback = "有効なJSONオブジェクト（キー: main_post, reply_hook, card）のみを返してください。"
             continue
 
+        card_dict = parsed["card"]
+        layout_id = str(card_dict.get("layout_id") or "").strip()
+
         main_post = normalize_post_punctuation(str(parsed.get("main_post") or "").strip())
-        if target_layout_id:
+        if layout_id in VALID_LAYOUT_IDS:
             main_post = sync_post_cta_with_layout(
                 main_post,
-                target_layout_id,
+                layout_id,
                 is_night=True,
-                seed_key=str(art.get("key") or art.get("title") or ""),
+                seed_key=seed_key,
                 max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
             )
+        if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
+            main_post = rewrite_post_to_x_limit(
+                main_post,
+                max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+                layout_id=layout_id,
+                is_night=True,
+                is_clinical_standalone=False,
+                seed_key=seed_key,
+            )
+
         raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
         reply_hook_lines = [
             _URL_IN_TEXT_RE.sub("", ln).strip()
@@ -2072,22 +1619,30 @@ def generate_night_post_and_reply(
             if _URL_IN_TEXT_RE.sub("", ln).strip()
         ]
         reply_hook = "\n".join(reply_hook_lines)
-        reply_post = f"{reply_hook}\n{url}" if reply_hook else fallback_reply
+        reply_post = _enforce_reply_limit(f"{reply_hook}\n{url}" if reply_hook else fallback_reply, url)
 
-        errs = _validate_night_two_part_post(
+        post_errs = _validate_night_two_part_post(
             main_post,
             reply_post,
             url,
             article_title=str(art.get("title") or ""),
             expected_status=status_label,
-            layout_id=target_layout_id,
+            layout_id=layout_id,
         )
-        if not errs:
-            return main_post, reply_post
-        feedback = "\n".join(f"- {e}" for e in errs)
+        card_errs = validate_x_card_dict(
+            card_dict,
+            mode="note_intro",
+            post_text=main_post,
+            avoid_layouts=clean_avoid or None,
+        )
+        if not post_errs and not card_errs:
+            return main_post, reply_post, card_dict
+        feedback = "\n".join(
+            [f"- [post] {e}" for e in post_errs] + [f"- [card] {e}" for e in card_errs]
+        )
 
-    print(f"[night][llm] Generated post failed validation after retries ({feedback}), using curated original post.")
-    return fallback_main, fallback_reply
+    print(f"[night][llm] Generated set failed validation after retries ({feedback}), falling back.")
+    return fallback_main, fallback_reply, None
 
 
 def _format_clinical_email_section(
@@ -2106,6 +1661,9 @@ def _format_clinical_email_section(
     )
     ref_line = f"参考根拠：{cand.reference}\n" if cand.reference else ""
     layout_label = LAYOUT_LABELS.get(result.layout_id, result.layout_id)
+    motif_id = getattr(result, "visual_motif", "") or ""
+    motif_label = VISUAL_MOTIF_LABELS.get(motif_id, motif_id)
+    motif_line = f"図解ビジュアル：{motif_id}（{motif_label}）\n" if motif_id else ""
     palette_label = PALETTES.get(result.palette_id, {}).get("label", result.palette_id)
     flow_rec = result.flow_recommendation or evaluate_google_flow_recommendation(
         image_filename=image_filename,
@@ -2122,6 +1680,7 @@ def _format_clinical_email_section(
         f"抽出元：{result.source_origin_label}（{result.cycle}周目 / source_id: {cand.source_id}）\n"
         f"トピック：{cand.topic}\n"
         f"図解レイアウト：{result.layout_id}（{layout_label}）\n"
+        f"{motif_line}"
         f"図解配色：{palette_label}\n"
         f"{ref_line}"
         f"文字数チェック：X換算 {wlen}/240（全角約 {wlen / 2:.1f} 字）\n"
@@ -2166,6 +1725,9 @@ def build_daily_email_body(
             ("翌日 昼用", noon_flow_rec),
         ]
     )
+    night_motif = night_card_meta.get("visual_motif", "")
+    night_motif_label = night_card_meta.get("visual_motif_label", night_motif)
+    night_motif_line = f"図解ビジュアル：{night_motif}（{night_motif_label}）\n" if night_motif else ""
 
     return (
         f"毎日06:30 JST 自動生成X投稿まとめ（{today_str} 配信）\n"
@@ -2175,6 +1737,7 @@ def build_daily_email_body(
         f"【夜用】（{today_str} 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）\n"
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
+        f"{night_motif_line}"
         f"図解配色：{night_card_meta['palette_label']}\n"
         f"文字数チェック：本投稿 X換算 {night_main_wlen}/240（全角約 {night_main_wlen / 2:.1f} 字）｜"
         f"リプ欄1つ目 X換算 {night_reply_wlen}/240\n"
@@ -2359,30 +1922,6 @@ def select_next_one(
     )[0]
 
 
-def select_next_two(
-    state: dict,
-    noon_state: dict | None = None,
-    *,
-    today_str: str | None = None,
-    cooldown_days: int = DEFAULT_COOLDOWN_DAYS,
-    verify_live: bool = True,
-    exclude_keys: set[str] | None = None,
-    articles_pool: list[dict] | None = None,
-    base_dir: Path | None = None,
-) -> list[dict]:
-    return select_next_articles(
-        state,
-        noon_state,
-        today_str=today_str,
-        cooldown_days=cooldown_days,
-        count=2,
-        verify_live=verify_live,
-        exclude_keys=exclude_keys,
-        articles_pool=articles_pool,
-        base_dir=base_dir,
-    )
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate daily X posts (Morning & Noon clinical pearls + Night note intro) and send email."
@@ -2461,37 +2000,32 @@ def main() -> None:
     layout_window = int(state.get("layout_rotation_window", 2))
     rolling_layouts = get_recent_layout_ids(state, existing_noon_state, window=layout_window)
 
-    # 1. Generate Evening note-intro 2-part post (main post without URL + 1st reply with URL) + 16:9 card (1 post/day)
+    # 1. Generate Evening note-intro 2-part post + independent 16:9 card JSON as a cohesive set (1 post/day)
     paid_keys = load_paid_article_keys(BASE_DIR)
     night_is_paid = is_article_paid_or_funnel(night_art, paid_keys)
-    night_layout_source = " ".join(
-        str(night_art.get(k) or "")
-        for k in ("title", "header_msg", "box1_title", "box2_title", "mid_text")
-    )
-    night_target_layout = select_layout_id(
-        night_layout_source,
-        title=str(night_art.get("title") or ""),
-        avoid_layouts=rolling_layouts[-layout_window:],
-    )
-    night_main_post, night_reply_post = generate_night_post_and_reply(
+    night_avoid = rolling_layouts[-layout_window:]
+    night_main_post, night_reply_post, night_card_dict = generate_night_post_and_card(
         night_art,
         is_paid=night_is_paid,
-        target_layout_id=night_target_layout,
+        avoid_layouts=night_avoid,
     )
     night_art_for_card = dict(night_art, post=night_main_post)
     night_spec = build_x_card_spec_from_article(
         night_art_for_card,
         night_post=night_main_post,
-        avoid_layouts=rolling_layouts[-layout_window:],
-        forced_layout=night_target_layout,
+        avoid_layouts=night_avoid,
+        structured_card=night_card_dict,
     )
-    night_main_post = sync_post_cta_with_layout(
+    night_seed = str(night_art.get("key") or night_art.get("title") or "")
+    night_main_post = rewrite_post_to_x_limit(
         night_main_post,
-        night_spec.layout_id,
-        is_night=True,
-        seed_key=str(night_art.get("key") or night_art.get("title") or ""),
         max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+        layout_id=night_spec.layout_id,
+        is_night=True,
+        is_clinical_standalone=False,
+        seed_key=night_seed,
     )
+    night_reply_post = _enforce_reply_limit(night_reply_post, str(night_art["url"]).strip())
     night_post_path.write_text(
         f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
         encoding="utf-8",
@@ -2541,6 +2075,24 @@ def main() -> None:
         render_card=not args.skip_cards,
     )
     morning_result, noon_result = clinical_results[0], clinical_results[1]
+
+    # Final pre-email 240-char & punctuation guard across all 3 posts
+    morning_result.post = rewrite_post_to_x_limit(
+        morning_result.post,
+        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+        layout_id=morning_result.layout_id,
+        is_night=False,
+        is_clinical_standalone=True,
+        seed_key=f"next_morning:{morning_result.candidate.source_id}",
+    )
+    noon_result.post = rewrite_post_to_x_limit(
+        noon_result.post,
+        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
+        layout_id=noon_result.layout_id,
+        is_night=False,
+        is_clinical_standalone=True,
+        seed_key=f"next_noon:{noon_result.candidate.source_id}",
+    )
     morning_post_path.write_text(morning_result.post + "\n", encoding="utf-8")
     noon_post_path.write_text(noon_result.post + "\n", encoding="utf-8")
 
@@ -2609,6 +2161,7 @@ def main() -> None:
             "title": night_art["title"],
             "url": night_art["url"],
             "layout_id": night_card_meta["layout_id"],
+            "visual_motif": night_card_meta.get("visual_motif", ""),
             "palette_id": night_card_meta["palette_id"],
             "google_flow_recommend": "YES" if night_flow_rec.recommend else "NO",
             "post_file": str(night_post_path),

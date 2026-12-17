@@ -35,10 +35,14 @@ from pathlib import Path
 from typing import Any
 
 from x_card_renderer import (
-    LAYOUT_DIAGRAM_CTAS,
+    LAYOUT_COMPATIBLE_MOTIFS,
     LAYOUT_LABELS,
     VALID_LAYOUT_IDS,
+    VISUAL_MOTIF_LABELS,
+    X_CARD_SUMMARY_SYSTEM_PROMPT,
     GoogleFlowRecommendation,
+    _call_llm_text,
+    _extract_json_object,
     build_x_card_spec_from_noon,
     evaluate_google_flow_recommendation,
     format_google_flow_section,
@@ -46,8 +50,10 @@ from x_card_renderer import (
     get_recent_layout_ids,
     has_layout_cta_mismatch,
     normalize_post_punctuation,
-    select_layout_id,
+    rewrite_post_to_x_limit,
     sync_post_cta_with_layout,
+    validate_x_card_dict,
+    x_weighted_length,
 )
 from theme_cooldown import (
     DEFAULT_COOLDOWN_DAYS,
@@ -594,61 +600,22 @@ NOON_THEME_KEYWORDS = (
 
 MAX_NOON_WEIGHTED_LEN = 240
 
-BANNED_FIXED_CLOSER_PATTERNS = (
-    re.compile(r"図解にまとめました"),
-    re.compile(r"図解で比較しました"),
-)
-
-NATURAL_DIAGRAM_CTAS: tuple[str, ...] = (
-    "判断の分かれ目は下の図で整理しています👇",
-    "具体的な数値と分岐は図解でチェック👇",
-    "臨床で迷う境界線を1枚の図に凝縮👇",
-    "評価の優先順と基準値は図解から確認できます👇",
-    "NGと正解の分かれ目は画像で一目でわかります👇",
-    "現場で使う判断軸は下の図解に落とし込みました👇",
-    "迷いやすい見極めラインは図解で確認👇",
-    "手順とカットオフの全体像は下の図を参照👇",
-)
-
-
-def _replace_fixed_diagram_closer(
-    text: str,
-    seed_key: str = "",
-    slot: str = "",
-    layout_id: str = "",
-) -> str:
-    """Replace legacy fixed '〜図解にまとめました' closer with a layout-matched natural CTA."""
-    lines = text.splitlines()
-    if not lines:
-        return text
-    last = lines[-1].strip()
-    if any(p.search(last) for p in BANNED_FIXED_CLOSER_PATTERNS):
-        if layout_id in LAYOUT_DIAGRAM_CTAS:
-            pool = LAYOUT_DIAGRAM_CTAS[layout_id]
-        else:
-            pool = LAYOUT_DIAGRAM_CTAS["layout_flow"]
-        idx = sum(ord(c) * (i + 1) for i, c in enumerate(seed_key or text[:24])) % len(pool)
-        lines[-1] = pool[idx]
-        return normalize_post_punctuation("\n".join(lines).strip())
-    return normalize_post_punctuation(text)
-
-
 SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
     "next_morning": (
         "【翌朝用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
         "- 通勤中の理学療法士が『今日の臨床でまさにそれ確認しよう』と指が止まる内容にすること。\n"
         "- 1行目（フック）は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』）を避け、"
         "臨床現場の迷い・失敗・あるあるを突く疑問形または断定形で書き始めること。\n"
-        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）だけに留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
-        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』の固定定型文を禁止し、図解をタップしたくなる自然な一文を毎回変化させて締めること。"
+        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）を簡潔に示し、図解を見る理由を残すこと（図解とコピペ重複させない）。\n"
+        "- 結びは実際の図解レイアウトと一致する自然な画像誘導文（末尾👇・句点なし）で締めること。"
     ),
     "next_noon": (
         "【翌日昼用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
         "- 昼休みに思わず保存（ブックマーク）し、添付の図解カードを拡大したくなる内容にすること。\n"
         "- 1行目（フック）は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』）を避け、"
         "臨床現場の迷い・失敗・あるある・逆説を突く疑問形または断定形で書き始めること。\n"
-        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）だけに留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
-        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』の固定定型文を禁止し、図解をタップしたくなる自然な一文を毎回変化させて締めること。"
+        "- 空行のあとに『なぜ重要か・どこで迷うか』の要点3点（・〜）を簡潔に示し、図解を見る理由を残すこと（図解とコピペ重複させない）。\n"
+        "- 結びは実際の図解レイアウトと一致する自然な画像誘導文（末尾👇・句点なし）で締めること。"
     ),
 }
 
@@ -678,6 +645,7 @@ class NoonResult:
     generation_method: str
     slot: str = "next_noon"
     layout_id: str = ""
+    visual_motif: str = ""
     palette_id: str = ""
     card_file: str = ""
     flow_recommendation: GoogleFlowRecommendation | None = None
@@ -709,14 +677,6 @@ NLM_META_REPLACEMENTS = [
 
 def normalize_text(text: str) -> str:
     return unicodedata.normalize("NFKC", text or "").strip()
-
-
-def x_weighted_length(text: str) -> int:
-    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; standard limit = 280)."""
-    weight = 0
-    for ch in text:
-        weight += 1 if ord(ch) <= 0x7F else 2
-    return weight
 
 
 def clean_generated_post(raw: str) -> str:
@@ -756,79 +716,6 @@ def clean_generated_post(raw: str) -> str:
             normalized.append(ln)
             prev_blank = False
     return normalize_post_punctuation("\n".join(normalized).strip())
-
-
-def trim_post_to_x_limit(text: str, max_weighted_len: int = MAX_NOON_WEIGHTED_LEN) -> str:
-    """
-    Intelligently summarize/trim an overly long X post to fit within `max_weighted_len`
-    (240 weighted chars = 120 fullwidth Japanese chars) at clean sentence/clause boundaries.
-    """
-    cleaned = clean_generated_post(text)
-    if x_weighted_length(cleaned) <= max_weighted_len:
-        return cleaned
-
-    # 1. Try keeping complete sentences (split after 。！？ or newline)
-    chunks = re.findall(r"[^\n。！？]+[。！？]|\n|[^\n。！？]+$", cleaned)
-    kept: list[str] = []
-    for ch in chunks:
-        if ch == "\n":
-            candidate = "".join(kept) + "\n"
-        else:
-            candidate = "".join(kept) + ch
-        if x_weighted_length(candidate.strip()) <= max_weighted_len:
-            kept.append(ch)
-        else:
-            break
-
-    sentence_trimmed = "".join(kept).strip()
-    # Accept sentence-level trim if it keeps a meaningful clinical body (>= 120 weighted = ~60 fullwidth chars)
-    if x_weighted_length(sentence_trimmed) >= 120 and sentence_trimmed[-1:] in ("。", "！", "？"):
-        return sentence_trimmed
-
-    # 2. Otherwise trim cleanly at clause boundary (、 or space or closing paren) within budget
-    budget = max_weighted_len - 2  # reserve room for trailing "。"
-    acc: list[str] = []
-    w = 0
-    for ch in cleaned:
-        cw = 1 if ord(ch) <= 0x7F else 2
-        if w + cw > budget:
-            break
-        acc.append(ch)
-        w += cw
-    prefix = "".join(acc).rstrip()
-
-    # Prefer cutting at the last sentence or clause boundary in the second half
-    min_cut = max(len(prefix) // 2, 10)
-    cut_pos = -1
-    for delim in ("。", "！", "？", "\n", "、", "）", ")"):
-        idx = prefix.rfind(delim)
-        if idx >= min_cut:
-            cut_pos = max(cut_pos, idx)
-
-    if cut_pos != -1:
-        ch = prefix[cut_pos]
-        if ch in ("。", "！", "？"):
-            prefix = prefix[: cut_pos + 1].strip()
-        elif ch in ("）", ")"):
-            prefix = prefix[: cut_pos + 1].strip()
-        else:
-            prefix = prefix[:cut_pos].strip()
-
-    # Strip trailing dangling particles/punctuation; only append "。" for non-bullet prose lines
-    prefix = re.sub(r"[、,・:：/／\-\s]+$", "", prefix)
-    last_ln = prefix.splitlines()[-1].strip() if prefix.splitlines() else ""
-    is_bullet_end = last_ln.startswith(("・", "-", "●", "①", "②", "③"))
-    if prefix and not is_bullet_end and prefix[-1] not in ("。", "！", "？", "👇"):
-        prefix = re.sub(r"(?:は|が|を|に|で|の|と|や|も|へ|から|まで|より|ため|など)$", "", prefix).rstrip("、")
-        if prefix and prefix[-1] not in ("。", "！", "？", "👇"):
-            prefix = prefix + "。"
-
-    # Final safety guard against budget overflow
-    while x_weighted_length(prefix) > max_weighted_len and len(prefix) > 10:
-        prefix = prefix[:-2].rstrip("、。")
-        if not is_bullet_end and prefix and prefix[-1] not in ("。", "！", "？", "👇"):
-            prefix += "。"
-    return normalize_post_punctuation(prefix.strip())
 
 
 def has_refusal_phrase(text: str) -> list[str]:
@@ -952,12 +839,6 @@ def validate_noon_post(
         errors.append("1行目に禁止フック『〜していませんか？』を検出")
     if re.search(r"ケースがあります[。.]?$", first_line):
         errors.append("1行目に禁止フック『〜ケースがあります』を検出")
-
-    for pat in BANNED_FIXED_CLOSER_PATTERNS:
-        if pat.search(cleaned):
-            errors.append(
-                f"固定定型文（{pat.pattern}）を検出。図解をタップしたくなる自然な一文へ毎回変化させてください"
-            )
 
     if layout_id:
         mismatch = has_layout_cta_mismatch(cleaned, layout_id)
@@ -1657,122 +1538,128 @@ def query_nlm_for_spinoff_pair(
 # Optional LLM API Helper (Gemini / OpenAI, zero external dependencies)
 # ---------------------------------------------------------------------------
 
-def generate_noon_post_via_llm(
+def generate_clinical_post_and_card_via_llm(
     candidate: NoonCandidate,
     *,
     slot: str = "next_noon",
+    avoid_layouts: list[str] | None = None,
     previous_post_preview: str = "",
-    validation_feedback: str = "",
     avoid_theme: str = "",
-    target_layout_id: str = "",
-) -> str | None:
+) -> tuple[str, dict[str, Any]] | None:
+    """
+    Generate BOTH a standalone clinical X post (<= 240 weighted chars, no URL/note)
+    AND an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif)
+    as a cohesive set from the clinical source data.
+    """
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
         return None
 
     slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
+    clean_avoid = [lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS]
+    avoid_rule = ""
+    if clean_avoid:
+        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
+        avoid_rule = (
+            f"\n【レイアウト連続回避（厳守）】\n"
+            f"- 直近で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
+            f"- 許可候補（{', '.join(allowed)}）の中から、このテーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
+        )
+
     system_prompt = (
-        "あなたは運動器・リハビリテーションの臨床に携わる理学療法士です。"
-        "提供された一次文献・知見メモのみを根拠に、対等な臨床家同士で要点と判断を端的に共有する"
-        "X（旧Twitter）単体完結の投稿文を作成してください。\n"
+        "あなたは運動器・リハビリテーションの臨床に携わる理学療法士かつインフォグラフィック・アートディレクターです。\n"
+        "提供された一次文献・知見メモのみを根拠に、『X（旧Twitter）単体完結の投稿本文（post）』と"
+        "『本文とは独立して構造化した図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
         f"{slot_directive}\n"
-        "【1行目（フック）と構成・トーンの必須ルール】\n"
-        "- 論文タイトル調や硬い書き出し・文末（『慢性足関節不安定症では〜』『〜不適切です』『〜のケースがあります』）や、『〜していませんか？』『〜いませんか？』というテンプレ疑問形は絶対禁止。\n"
-        "- 1行目（フック）は臨床現場の『迷い・失敗・あるある』を突く疑問形または断定形で書き始める（例：『足首の捻挫を繰り返す患者さんに「筋トレだけ」続けても、本人の不安感はなぜ消えないのか。』『評価表は満点なのに、病棟でふらつく患者さんが必ずいます。』）。\n"
-        "- 1行目のフックのあとに必ず空行（改行2つ）を入れ、本文は『なぜ重要か・どこで迷うか』の要点3点（・〜）に留め、具体的な数値・分岐・判断基準は図解を見る理由として残すこと（図解とコピペ重複させない）。\n"
-        "- 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）や評論口調（『〜が重要です』『〜という視点が大切』）を完全に避け、対等な臨床家同士の自然な口調にする。\n"
-        "- 結びは『〜は図解にまとめました。』『〜を図解にまとめました👇』『違いを図解で比較しました👇』の固定定型文を避け、実際の図解レイアウト（比較図／フロー図／運動連鎖図／数値図／警告図）と矛盾しない自然な画像誘導文（末尾👇・句点なし）で締めること。\n"
-        "- 句点「。」の統一：箇条書き（・〜）の各行末には句点「。」を付けないこと。1行目（フック）のみ「。」または「？」で結ぶこと。\n"
-        "【絶対禁止事項】\n"
-        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』という語句・誘導表現やURLは理由を問わず絶対に使用しないこと（単体完結・リプ欄なし）。\n"
-        "- ソースに記載のない数値・論文名・基準の捏造は禁止。\n"
-        "- Markdown記号（**、#等）、引用番号（[1]）、前置き解説は禁止。投稿本文のみ出力すること。\n"
-        "【文字数・表現制約】\n"
-        "- **必ずX換算240文字以内（全角約110〜120字以内）**厳守。\n"
-        "- 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現は一切禁止。\n"
-        "- 『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は禁止。"
+        "【X投稿本文（post）の厳守ルール】\n"
+        "- **必ずX換算240文字以内（全角約110〜116字以内目安）**に収めること（240超過は厳禁）。\n"
+        "- 1行目（フック）：論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』『〜いませんか？』）を禁止し、臨床の迷い・失敗・あるある・逆説を突く自然な一文で始め、文末は「。」または「？」で結ぶ。\n"
+        "- 1行目のあとに必ず空行を入れ、箇条書き（・〜）を2〜3点書く（各行末に句点「。」は付けない）。\n"
+        "- 箇条書きのあとに空行を入れ、**card.layout_id の内容と必ず一致する画像誘導文（末尾👇・句点なし）**で締める。\n"
+        "  - layout_matrix 時例：『NG例と臨床の正解軸は図解で整理しました👇』\n"
+        "  - layout_flow 時例：『テストの組み合わせと判定基準は図解にまとめました👇』\n"
+        "  - layout_timeline 時例：『原因→代償→評価の流れは図解にまとめました👇』\n"
+        "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。\n"
+        "- 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数ラベルは絶対禁止。\n"
+        "- 指示口調（〜してください／〜しましょう／〜すべきです／〜するように）や論文調の硬い文末は絶対禁止。\n\n"
+        "【図解カード用JSON（card）の厳守ルール】\n"
+        f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
+        f"{avoid_rule}\n"
+        "【出力JSON形式（このスキーマのみを返すこと）】\n"
+        '{"post": "X投稿本文（改行は\\n）", "card": { ...図解カード用JSON... }}'
     )
 
     extra_note = ""
-    if target_layout_id in LAYOUT_LABELS:
-        extra_note += (
-            f"\n※添付図解のレイアウトは `{target_layout_id}`（{LAYOUT_LABELS[target_layout_id]}）です。"
-            "最後の画像誘導文は必ずこのレイアウト内容と一致させてください（例：フロー図なのに『NGと正解の比較』と書かないこと）。\n"
-        )
     if avoid_theme:
         extra_note += (
             f"\n※元のテーマ『{avoid_theme}』そのものの要約は避け、文献内の別の臨床ポイント・評価のコツを切り出すこと。\n"
         )
     if previous_post_preview:
         extra_note += f"\n※前回投稿（表現・切り口を変えて新しく作成すること）:\n{previous_post_preview}\n"
-    if validation_feedback:
-        extra_note += f"\n※前回の修正点（必ず解消すること）: {validation_feedback}\n"
 
-    user_prompt = (
+    base_user_prompt = (
         f"トピック: {candidate.topic}\n"
         f"領域: {candidate.domain}\n"
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
         f"{extra_note}\n"
-        "上記のみを根拠に、X換算240文字以内（全角120文字以内）・『note』『ノート』不使用・固定定型文不使用でX投稿本文のみを出力してください。"
+        "上記のみを根拠に、X換算240文字以内の `post` と、独立構造化された `card` のセットJSONを出力してください。"
     )
 
-    try:
-        if gemini_key:
-            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{urllib.parse.quote(model, safe='')}:generateContent"
-                f"?key={urllib.parse.quote(gemini_key, safe='')}"
-            )
-            payload = {
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                "generationConfig": {"temperature": 0.4, "maxOutputTokens": 512},
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            text = "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-            )
-            return clean_generated_post(text) if text.strip() else None
+    feedback = ""
+    for _attempt in range(4):
+        prompt = (
+            f"{base_user_prompt}\n\n【前回のバリデーションNG（すべて必ず修正して再生成すること）】\n{feedback}"
+            if feedback
+            else base_user_prompt
+        )
+        raw = _call_llm_text(system_prompt, prompt)
+        if not raw:
+            return None
+        parsed = _extract_json_object(raw)
+        if not parsed or not isinstance(parsed.get("card"), dict):
+            feedback = "有効なJSONオブジェクト（キー: post, card）のみを返してください。"
+            continue
 
-        if openai_key:
-            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-            url = "https://api.openai.com/v1/chat/completions"
-            payload = {
-                "model": model,
-                "temperature": 0.4,
-                "max_tokens": 512,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {openai_key}",
-                },
-                method="POST",
+        post_text = clean_generated_post(str(parsed.get("post") or ""))
+        card_dict = parsed["card"]
+        layout_id = str(card_dict.get("layout_id") or "").strip()
+
+        if layout_id in VALID_LAYOUT_IDS:
+            post_text = sync_post_cta_with_layout(
+                post_text,
+                layout_id,
+                is_night=False,
+                seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+                max_weighted_len=MAX_NOON_WEIGHTED_LEN,
             )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            text = data["choices"][0]["message"]["content"]
-            return clean_generated_post(text) if text.strip() else None
-    except Exception as e:
-        print(f"[noon][llm] API generation failed, falling back: {e}")
-        return None
+
+        if x_weighted_length(post_text) > MAX_NOON_WEIGHTED_LEN:
+            post_text = rewrite_post_to_x_limit(
+                post_text,
+                max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+                layout_id=layout_id,
+                is_night=False,
+                is_clinical_standalone=True,
+                seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+            )
+
+        post_ok, post_errs = validate_noon_post(
+            post_text,
+            max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+            layout_id=layout_id,
+        )
+        card_errs = validate_x_card_dict(
+            card_dict,
+            mode="noon_pearl",
+            post_text=post_text,
+            avoid_layouts=clean_avoid or None,
+        )
+        all_errs = [f"[post] {e}" for e in post_errs] + [f"[card] {e}" for e in card_errs]
+        if post_ok and not card_errs:
+            return post_text, card_dict
+        feedback = "\n".join(f"- {e}" for e in all_errs)
 
     return None
 
@@ -1788,58 +1675,38 @@ def ensure_valid_noon_post(
     layout_id: str = "",
 ) -> tuple[str, bool, list[str]]:
     """
-    Validate a generated noon post, automatically retrying via LLM / nlm on forbidden words,
-    fixed boilerplate closers, layout-CTA mismatch, or length overflow, and applying layout-aware
-    CTA sync & clean sentence-boundary trimming as final fallback so output ALWAYS respects 240 weighted chars.
+    Validate a standalone clinical post, syncing layout CTA and auto-rewriting via LLM
+    whenever it exceeds 240 X-weighted characters or fails validation.
     """
+    seed_key = f"{slot}:{candidate.source_id}:{candidate.topic}"
     current = clean_generated_post(raw_text)
-    if layout_id:
+    if layout_id in VALID_LAYOUT_IDS:
         current = sync_post_cta_with_layout(
             current,
             layout_id,
             is_night=False,
-            seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+            seed_key=seed_key,
             max_weighted_len=max_weighted_len,
         )
-    # Immediately reject NotebookLM/LLM refusal or "no clinical info" error responses without retrying or trimming
+
     refusals = has_refusal_phrase(current)
     if refusals:
         return current, False, [f"拒否・エラー文言検出: {r}" for r in refusals]
+
+    if x_weighted_length(current) > max_weighted_len:
+        current = rewrite_post_to_x_limit(
+            current,
+            max_weighted_len=max_weighted_len,
+            layout_id=layout_id,
+            is_night=False,
+            is_clinical_standalone=True,
+            seed_key=seed_key,
+        )
 
     ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
     if ok:
         return current, True, []
 
-    # Step 1: If forbidden words, fixed closer, or length overflow, attempt concise rewrite via LLM API first
-    llm_refined = generate_noon_post_via_llm(
-        NoonCandidate(
-            source_id=candidate.source_id,
-            origin=candidate.origin,
-            topic=candidate.topic,
-            domain=candidate.domain,
-            reference=candidate.reference,
-            summary=current,
-        ),
-        slot=slot,
-        validation_feedback="; ".join(errs),
-        avoid_theme=avoid_theme,
-        target_layout_id=layout_id,
-    )
-    if llm_refined:
-        current = clean_generated_post(llm_refined)
-        if layout_id:
-            current = sync_post_cta_with_layout(
-                current,
-                layout_id,
-                is_night=False,
-                seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
-                max_weighted_len=max_weighted_len,
-            )
-        ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
-        if ok:
-            return current, True, []
-
-    # Step 2: If nlm CLI is available and candidate has a notebook_id, retry nlm query once with explicit error feedback
     if nlm_bin and candidate.notebook_id:
         try:
             retried = query_nlm_for_noon_post(
@@ -1851,52 +1718,20 @@ def ensure_valid_noon_post(
                 previous_draft=current,
             )
             current = clean_generated_post(retried)
+            if x_weighted_length(current) > max_weighted_len:
+                current = rewrite_post_to_x_limit(
+                    current,
+                    max_weighted_len=max_weighted_len,
+                    layout_id=layout_id,
+                    is_night=False,
+                    is_clinical_standalone=True,
+                    seed_key=seed_key,
+                )
             ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
             if ok:
                 return current, True, []
         except Exception as e:
             print(f"[noon][nlm] Retry rewrite failed: {e}")
-
-    # Step 3: Replace legacy fixed boilerplate closer ("図解にまとめました" etc.) with a layout-matched CTA
-    replaced = _replace_fixed_diagram_closer(
-        current,
-        seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
-        slot=slot,
-        layout_id=layout_id,
-    )
-    if layout_id:
-        replaced = sync_post_cta_with_layout(
-            replaced,
-            layout_id,
-            is_night=False,
-            seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
-            max_weighted_len=max_weighted_len,
-        )
-    if replaced != current:
-        current = replaced
-        ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
-        if ok:
-            return current, True, []
-
-    # Step 4: Automatic summarization/trimming if length overflow remains
-    if x_weighted_length(current) > max_weighted_len:
-        trimmed = trim_post_to_x_limit(current, max_weighted_len=max_weighted_len)
-        if layout_id:
-            trimmed = sync_post_cta_with_layout(
-                trimmed,
-                layout_id,
-                is_night=False,
-                seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
-                max_weighted_len=max_weighted_len,
-            )
-        ok_trim, errs_trim = validate_noon_post(trimmed, max_weighted_len=max_weighted_len, layout_id=layout_id)
-        if ok_trim:
-            print(
-                f"[noon][trim] Auto-trimmed post from {x_weighted_length(current)} "
-                f"-> {x_weighted_length(trimmed)} weighted chars."
-            )
-            return trimmed, True, []
-        current, errs = trimmed, errs_trim
 
     return current, False, errs
 
@@ -2253,7 +2088,11 @@ def _generate_single_clinical_post(
     card_png_path: Path | None = None,
     render_card: bool = False,
 ) -> NoonResult:
-    """Select one non-overlapping clinical source, generate post text, and build its 16:9 card."""
+    """
+    Select one non-overlapping clinical source, dynamically generate BOTH the standalone X post
+    and an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif
+    avoiding recent layouts), enforce <= 240 X-weighted chars, and render the card.
+    """
     picked, was_reset = select_candidate_with_rotation(
         all_candidates,
         existing_ctx,
@@ -2265,32 +2104,25 @@ def _generate_single_clinical_post(
     )
     cycle = int(history_state.get("cycle", 1))
 
-    # Determine target diagram layout BEFORE generating the post so image lead-in CTA matches the layout
-    target_layout_id = select_layout_id(
-        f"{picked.domain} {picked.topic} {picked.summary} {picked.post}",
-        title=picked.topic,
-        avoid_layouts=avoid_layouts,
-    )
-
     post_text = ""
+    structured_card: dict[str, Any] | None = None
     generation_method = ""
 
-    # Generate post text depending on origin
+    # 1. If live nlm CLI candidate, query NotebookLM for fresh clinical source text first
     if picked.origin == "nlm" and nlm_bin:
         try:
             raw_post = query_nlm_for_noon_post(nlm_bin, picked, slot=slot)
             final_post, ok, errs = ensure_valid_noon_post(
-                raw_post, picked, slot=slot, nlm_bin=nlm_bin, layout_id=target_layout_id
+                raw_post, picked, slot=slot, nlm_bin=nlm_bin
             )
             if ok:
                 post_text = final_post
                 generation_method = "nlm_cli_query"
             else:
-                print(f"[noon][nlm] Query output remained invalid after retry/trim ({errs}); falling back to KB.")
+                print(f"[noon][nlm] Query output remained invalid ({errs}); falling back to KB.")
         except Exception as e:
             print(f"[noon][nlm] Live query failed ({e}); falling back to repository KB.")
 
-        # If live nlm generation failed, re-select from repository KB cleanly
         if not post_text:
             picked, was_reset = select_candidate_with_rotation(
                 repo_candidates,
@@ -2302,43 +2134,24 @@ def _generate_single_clinical_post(
                 cooldown_theme_tags=cooldown_theme_tags,
             )
             cycle = int(history_state.get("cycle", 1))
-            target_layout_id = select_layout_id(
-                f"{picked.domain} {picked.topic} {picked.summary} {picked.post}",
-                title=picked.topic,
-                avoid_layouts=avoid_layouts,
-            )
 
+    # 2. Unified dynamic LLM generation: X post + independent card JSON as a cohesive set
     if not post_text:
-        rewrite_flag = os.environ.get("X_NOON_REWRITE_WITH_LLM", "").strip() == "1"
-        # For next_morning, optimize angle via LLM if an API key is available (falls back to curated post cleanly)
-        needs_llm = (not picked.post) or (cycle >= 2) or rewrite_flag or (slot == "next_morning")
-        if needs_llm:
-            prev_preview = _find_previous_preview(history_state, picked.source_id)
-            llm_post = generate_noon_post_via_llm(
-                picked,
-                slot=slot,
-                previous_post_preview=prev_preview,
-                avoid_theme=picked.parent_theme,
-                target_layout_id=target_layout_id,
-            )
-            if llm_post:
-                final_post, ok, errs = ensure_valid_noon_post(
-                    llm_post,
-                    picked,
-                    slot=slot,
-                    avoid_theme=picked.parent_theme,
-                    layout_id=target_layout_id,
-                )
-                if ok:
-                    post_text = final_post
-                    generation_method = "kb_plus_llm_api"
-                else:
-                    print(f"[noon][llm] Generated post invalid even after trim: {errs}")
-
-    if not post_text and picked.post:
-        final_post, ok, errs = ensure_valid_noon_post(
-            picked.post, picked, slot=slot, layout_id=target_layout_id
+        prev_preview = _find_previous_preview(history_state, picked.source_id)
+        llm_bundle = generate_clinical_post_and_card_via_llm(
+            picked,
+            slot=slot,
+            avoid_layouts=avoid_layouts,
+            previous_post_preview=prev_preview,
+            avoid_theme=picked.parent_theme,
         )
+        if llm_bundle:
+            post_text, structured_card = llm_bundle
+            generation_method = "kb_plus_llm_set"
+
+    # 3. Offline curated KB post fallback (only when LLM API key is unavailable)
+    if not post_text and picked.post:
+        final_post, ok, errs = ensure_valid_noon_post(picked.post, picked, slot=slot)
         if not ok:
             raise RuntimeError(f"KB entry '{picked.source_id}' failed validation: {errs}")
         post_text = final_post
@@ -2347,7 +2160,7 @@ def _generate_single_clinical_post(
     if not post_text:
         raise RuntimeError(
             f"候補 '{picked.source_id}' ({picked.topic}) の投稿文を生成できませんでした。"
-            "knowledge/*.md に post を記載するか GEMINI_API_KEY を設定してください。"
+            "GEMINI_API_KEY / OPENAI_API_KEY を設定してください。"
         )
 
     origin_labels = {
@@ -2364,15 +2177,20 @@ def _generate_single_clinical_post(
         reference=picked.reference,
         summary=picked.summary,
         avoid_layouts=avoid_layouts,
-        forced_layout=target_layout_id,
+        structured_card=structured_card,
     )
-    # Final sync so post CTA and punctuation always match the actual rendered card layout
-    post_text = sync_post_cta_with_layout(
+
+    # Final strict guard: sync CTA with actual rendered layout, unify punctuation, enforce <= 240 weighted chars
+    seed_key = f"{slot}:{picked.source_id}:{picked.topic}"
+    post_text = rewrite_post_to_x_limit(
         post_text,
-        card_spec.layout_id,
+        max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+        layout_id=card_spec.layout_id,
         is_night=False,
-        seed_key=f"{slot}:{picked.source_id}:{picked.topic}",
+        is_clinical_standalone=True,
+        seed_key=seed_key,
     )
+
     rendered_card_path = ""
     if card_html_path and card_png_path:
         generate_x_card_files(card_spec, card_html_path, card_png_path, render=render_card)
@@ -2398,6 +2216,7 @@ def _generate_single_clinical_post(
         generation_method=generation_method,
         slot=slot,
         layout_id=card_spec.layout_id,
+        visual_motif=card_spec.visual_motif,
         palette_id=card_spec.palette_id,
         card_file=rendered_card_path,
         flow_recommendation=flow_rec,
@@ -2578,6 +2397,7 @@ def record_noon_history(
             "domain": cand.domain,
             "reference": cand.reference,
             "layout_id": result.layout_id,
+            "visual_motif": result.visual_motif,
             "palette_id": result.palette_id,
             "google_flow_recommend": "YES" if (flow_rec and flow_rec.recommend) else "NO",
             "post_preview": result.post,

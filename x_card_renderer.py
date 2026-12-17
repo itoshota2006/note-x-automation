@@ -63,13 +63,38 @@ VALID_LAYOUT_IDS: tuple[str, ...] = (
 )
 
 VALID_VISUAL_MOTIFS: tuple[str, ...] = (
-    "posture",
-    "emg",
-    "joint",
-    "balance",
-    "alert",
-    "metric",
+    "posture",          # layout_timeline: 人の立位・歩行・代償・正中位のピクトグラム
+    "joint",            # layout_timeline: 関節軸・角度・荷重ベクトルの図解
+    "emg",              # layout_timeline: 筋活動・筋電図波形・協調活動
+    "flow_eval",        # layout_flow: スクリーニング→鑑別フィルタ→判定ターゲット
+    "cluster_test",     # layout_flow: 複数テスト項目統合→組み合わせ判定→確度UP
+    "compare_chart",    # layout_matrix: NG低下曲線 vs OK回復曲線の比較グラフ
+    "compare_load",     # layout_matrix: NG過負荷/不足バー vs OK適正漸増バーの比較グラフ
+    "compare_posture",  # layout_matrix: NG代償姿勢ピクトグラム vs OK正中位ピクトグラム
+    "metric",           # layout_hero: 割合ドーナツ/棒グラフ または カットオフ曲線ゲージ
+    "alert",            # layout_grid: 危険サイン・パルス警告波形
 )
+
+VISUAL_MOTIF_LABELS: dict[str, str] = {
+    "posture": "立位・代償・正中位ピクトグラム",
+    "joint": "関節軸・荷重ベクトル図",
+    "emg": "筋活動・EMG波形図",
+    "flow_eval": "診断・評価フローアイコン",
+    "cluster_test": "テストクラスター統合アイコン",
+    "compare_chart": "NG低下 vs OK回復 比較グラフ",
+    "compare_load": "NG負荷ミス vs OK適正漸増 比較バー",
+    "compare_posture": "NG代償姿勢 vs OK正中位 ピクトグラム",
+    "metric": "割合・カットオフゲージ図",
+    "alert": "危険サイン・パルス警告波形",
+}
+
+LAYOUT_COMPATIBLE_MOTIFS: dict[str, tuple[str, ...]] = {
+    "layout_timeline": ("posture", "joint", "emg"),
+    "layout_flow": ("flow_eval", "cluster_test"),
+    "layout_matrix": ("compare_chart", "compare_load", "compare_posture"),
+    "layout_hero": ("metric",),
+    "layout_grid": ("alert",),
+}
 
 # Internal labels for logs/email metadata ONLY — NEVER rendered inside the PNG image.
 LAYOUT_LABELS: dict[str, str] = {
@@ -171,9 +196,10 @@ PALETTES: dict[str, dict[str, str]] = {
 X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォグラフィック・アートディレクターです。
 提供された臨床記事・知見から、Xのタイムラインで「一目で指が止まる」サムネ級の図解カード専用JSONを設計してください。
 
-【最重要デザインルール（本文とは独立設計＆途中切れ完全禁止）】
+【最重要デザインルール（本文とは独立設計＆文字切れ・単語割れ完全禁止）】
 - **X投稿文の機械的抜粋・ぶつ切り禁止**：図解カード用JSONは、X投稿文の切り貼りではなく、臨床元データから図解専用に独立して構造化すること。
 - **単語・文節の途中切れ絶対禁止**：文字数超過による途中切断（例：「陽」「立脚初期〜中」「A陽性・患側回旋」など助詞・単語の途中で切れる表現）は厳禁。必ず各スロットの文字数上限内に収まる、意味が完結した自然な日本語フレーズで書くこと。
+- **単語割れ（例：「骨 / 盤回旋」「歩 / 幅」）防止**：可能な限り1行で収まる簡潔な表現、または自然な文節の区切りで改行（`\\n`）を入れても読みやすい短文設計にすること。
 - 【スロット別 文字数上限（全角換算・厳守）】
   - `conclusion_title`：記事タイトルの丸コピペ禁止。**全角12〜20文字以内**のサムネ級タイトル（疑問形・途中切れ禁止）。
   - `title_highlight`：`conclusion_title` 内でアクセント色で強調する最重要語句（必ず部分文字列）。
@@ -184,42 +210,55 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 - スロット間での文言重複は絶対禁止（同じ単語やフレーズを別カードで繰り返さない）。
 - **X投稿文との役割分担**：投稿文の箇条書きをそのまま丸コピペせず、図解として一目で因果・手順・対比が伝わる見出しと補足に再構成すること。
 
-【レイアウト選択（5種）】
-  1. "layout_matrix"   : 誤解 vs 正解／A vs B／限界 vs 対策（左右2項目ずつ・計4項目の完全対称スプリット）
-  2. "layout_hero"     : 数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等の明確な基準数値・割合データが存在する場合のみ使用可。単なる項目数「3原則の3」等は絶対禁止）
-  3. "layout_flow"     : 評価手順・鑑別フロー・負荷設定サイクル（3ステップの診断・運用ルート）
-  4. "layout_grid"     : 危険サイン・リスク管理（レッドフラッグ・禁忌・中止基準のトピックに限定）
-  5. "layout_timeline" : 運動連鎖・メカニズム・段階フロー（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）
+【レイアウト自動選択（テーマに最も合う1種をLLM自身が選ぶ）】
+  1. "layout_timeline" : 運動連鎖・メカニズム・段階ステップ（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）
+  2. "layout_flow"     : 評価手順・鑑別フロー・テストクラスター・判定基準（3ステップの診断・運用ルート）
+  3. "layout_matrix"   : NG vs 正解／従来の捉え方 vs 臨床の正解軸（左右2項目ずつ・計4項目の完全対称スプリット）
+  4. "layout_hero"     : 数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等の明確な臨床基準数値・割合データがある場合のみ。単なる項目数「3原則の3」等は絶対禁止）
+  5. "layout_grid"     : 危険サイン・リスク管理（レッドフラッグ・禁忌・中止基準のトピックに限定）
+  ※「直近で使用済み（回避指定）」のレイアウトが指示された場合は、それ以外からテーマに最も合うレイアウトを選ぶこと。
+
+【上段SVGビジュアル（visual_motif）の自動選択（テーマと直感的に結びつくものを選択）】
+  - `layout_timeline` 時：
+    - `"posture"` : 人の立位・歩行・代償・正中位のピクトグラム（歩行・姿勢・体幹・骨盤・起立・バランス）
+    - `"joint"`   : 関節軸・角度・荷重ベクトルの図解（可動域・伸展/屈曲/回旋・靭帯・荷重・インピンジメント）
+    - `"emg"`     : 筋活動・筋電図波形・協調活動（筋出力・サボり・過活動・筋電図）
+  - `layout_flow` 時：
+    - `"cluster_test"` : 複数テスト項目を統合→組み合わせ判定→確度UPのクラスター評価アイコン（Wainnerクラスター・複合テスト・複数項目判定）
+    - `"flow_eval"`    : スクリーニング→鑑別フィルタ→判定ターゲットの診断フローアイコン（鑑別手順・評価順・負荷更新フロー）
+  - `layout_matrix` 時：
+    - `"compare_load"`    : NG負荷ミス（不足/過負荷）vs OK適正漸増バーの比較グラフ（筋トレ・高負荷・Windlass・遠心性・ストレッチのみvs負荷）
+    - `"compare_posture"` : NG代償姿勢ピクトグラム vs OK正中位ピクトグラムの比較（動作・姿勢・フォームのNG vs 正解）
+    - `"compare_chart"`   : NG低下・停滞曲線 vs OK回復・上昇曲線の比較グラフ（一般的な誤解 vs 正解・主観 vs 客観）
+  - `layout_hero` 時：`"metric"`
+  - `layout_grid` 時：`"alert"`
 
 【レイアウト別の厳守ルール】
 1. `layout_matrix`：
-   - `elements` は必ず**ちょうど4項目**（先頭2つが左側NG用 `symbol: "×"`、後ろ2つが右側OK用 `symbol: "◎"`）。左右の項目数を必ず2対2で対称にする。
-   - **厳守（NG側への解決策混入禁止）**：左側（`symbol: "×"` の2項目）には**問題点・よくある誤解・従来アプローチの限界のみ**を書くこと。右側（OK側）の解決策・推奨エクササイズ・正解基準を左側（NG側）に絶対に混入させないこと。
+   - `elements` は必ず**ちょうど4項目**（先頭2つが左側NG用 `symbol: "×"`、後ろ2つが右側OK用 `symbol: "◎"`）。左右2対2で対称にする。
+   - **厳守（NG側への解決策混入禁止）**：左側（`symbol: "×"` の2項目）には**問題点・よくある誤解・陥りやすい落とし穴・従来アプローチの限界のみ**を書くこと。解決策（OK側の内容・推奨エクササイズ・正解基準）を左側（NG側）に絶対に混入させないこと。
    - 右側（`symbol: "◎"` の2項目）には**臨床の正解軸・推奨アプローチ・適切な判定基準のみ**を書くこと。
    - `left_header`（10字以内、例：「従来の捉え方」）と `right_header`（10字以内、例：「臨床の正解軸」）を必ず設定する。
 2. `layout_timeline`：
-   - `elements` は必ず**ちょうど3項目**とし、以下の因果関係を厳守する：
-     - elements[0]（STEP1）：`label: "原因"` など、**原因・引き金**（例：矢状面（伸展）だけの評価）
-     - elements[1]（STEP2）：`label: "代償"` など、**起きる問題・代償現象**（例：立脚後期の回旋コントロール低下）※STEP2に解決策・介入策・改善方法を混ぜることは絶対禁止！
-     - elements[2]（STEP3）：`label: "評価・介入"` など、**評価・介入の正解**（例：3部位を横断的に観察）
-   - `visual_motif` にテーマに最も合うSVG図解タイプを指定する："posture"（姿勢・体幹・骨盤・歩行・起立）| "emg"（筋活動・筋電図・サボり・過活動）| "joint"（関節・角度・荷重・靭帯）。
-3. `layout_hero`：
-   - `big_number` に根拠のある実数値（例："53%", "45点", "13.5秒"）を必ず設定する。
-   - `hero_metric_type` を必ず判定して設定する：
-     - 割合データ（%・割・天井効果・満点到達率・発生率など）→ `"ratio"`（割合グラフSVGを描画）
-     - 閾値・カットオフデータ（点数・秒数・角度・距離など）→ `"cutoff"`（カットオフ曲線SVGを描画）
-   - `gauge_pct` には、ratioならそのパーセント数値（例：53%→53）、cutoffなら0〜100での目安位置（15〜85）を設定する。
-   - `elements` はちょうど3項目。3番目（elements[2]）に一番伝えたい結論・臨床アクションを置く。
-4. `layout_flow` / `layout_grid`：
-   - `elements` はちょうど3項目。各ステップに分かりやすい `label`（例：「項目1・2」「項目3・4」「判定基準」）を付け、3番目（elements[2]）に最重要の最終判断・対応を置く。
+   - `elements` は必ず**ちょうど3項目**とし、因果関係を厳守する：
+     - elements[0]（STEP1）：`label: "原因"` など、**原因・引き金**
+     - elements[1]（STEP2）：`label: "代償"` など、**起きる問題・代償現象**（※STEP2に解決策・介入策・改善方法を混ぜることは絶対禁止！）
+     - elements[2]（STEP3）：`label: "評価・介入"` など、**評価・介入の正解**
+3. `layout_flow`：
+   - `elements` は必ず**ちょうど3項目**。評価項目やカットオフ値（例：`60度未満`、`3項目以上`、`13.5秒` 等）が元データにある場合は**絶対に欠落させず明記**すること。
+   - 3番目（elements[2]）に最終的な判定基準・臨床アクションを置く。
+4. `layout_hero`：
+   - `big_number` に根拠のある実数値（例："53%", "45点", "13.5秒"）を必ず設定し、`hero_metric_type`（割合なら `"ratio"`、閾値・カットオフなら `"cutoff"`）と `gauge_pct`（5〜98）を設定する。`elements` は3項目。
+5. `layout_grid`：
+   - `elements` は3項目。3番目（elements[2]）に最重要の最終判断・中止/連携アクションを置く。
 
 【出力JSONスキーマ（厳守）】
 {
-  "layout_id": "layout_matrix | layout_hero | layout_flow | layout_grid | layout_timeline",
+  "layout_id": "layout_timeline | layout_flow | layout_matrix | layout_hero | layout_grid",
+  "visual_motif": "posture | joint | emg | flow_eval | cluster_test | compare_chart | compare_load | compare_posture | metric | alert",
   "conclusion_title": "全角12〜20文字以内の完結したキャッチコピー（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
   "relation_type": "contrast または flow",
-  "visual_motif": "posture | emg | joint | balance | alert | metric",
   "hero_metric_type": "ratio または cutoff（layout_hero時のみ。他は空文字）",
   "left_header": "layout_matrix時の左見出し（10字以内。他は空文字）",
   "right_header": "layout_matrix時の右見出し（10字以内。他は空文字）",
@@ -234,7 +273,7 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 【絶対禁止事項】
 - 固定フォールバック・汎用テンプレート文言の全面禁止：
   「条件を揃え反応確認」「測定条件を揃えて記録」「臨床判断の重要ポイント」「局所と動作を統合」「前後変化を記録」「見逃せないサイン」「即確認すべき項目」「前提チェック」「鑑別ポイント」「確認ポイント」「よくある誤解」「現場の正解」「原因・起点」「起きる現象」「結果・介入」などは一切禁止。
-- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「〇年目」などの経験年数表記は禁止。
+- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記は禁止。
 - 英語メタラベル（「STEP 1」「KEY NUMBER」「CONCLUSION FIRST」等）禁止。
 - 根拠にない数値や研究結果の捏造禁止。
 - JSONオブジェクトのみを出力すること（コードフェンスや解説文なし）。
@@ -369,15 +408,22 @@ _LAYOUT_CTA_FORBIDDEN_WORDS: dict[str, tuple[str, ...]] = {
 }
 
 
+def x_weighted_length(text: str) -> int:
+    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; target limit = 240)."""
+    return sum(1 if ord(ch) <= 0x7F else 2 for ch in (text or ""))
+
+
 def normalize_post_punctuation(text: str) -> str:
     """
-    Unify trailing '。' punctuation across X posts:
-    - Bullet lines (starting with ・, -, ●, ①..③) NEVER end with '。'
-    - Closing CTA lines ending with '👇' NEVER have '。' right before or after '👇'
+    Unify trailing '。' punctuation across all 3 daily X posts:
+    - Opening hook line (1st non-empty line): always ends with '。', '？', '！', '?', or '!' (appends '。' if missing)
+    - Bullet lines (starting with ・, -, ●, ①..③): NEVER end with '。'
+    - Closing CTA lines containing '👇': NEVER have '。' right before or after '👇'
     """
     if not text:
         return ""
     out_lines: list[str] = []
+    first_non_empty_seen = False
     for raw_ln in text.splitlines():
         ln = raw_ln.rstrip()
         stripped = ln.strip()
@@ -389,6 +435,10 @@ def normalize_post_punctuation(text: str) -> str:
         elif "👇" in stripped:
             ln = re.sub(r"[。．]+(?=👇)", "", ln)
             ln = re.sub(r"(?<=👇)[。．]+$", "", ln)
+        elif not first_non_empty_seen:
+            if not stripped.endswith(("。", "？", "！", "?", "!", "▼", "👇")):
+                ln = ln + "。"
+        first_non_empty_seen = True
         out_lines.append(ln)
     return "\n".join(out_lines).strip()
 
@@ -417,7 +467,7 @@ def sync_post_cta_with_layout(
 ) -> str:
     """
     Ensure the post's closing image lead-in CTA matches the actual rendered layout_id
-    and that trailing punctuation ('。') is unified across bullets and CTA.
+    and that trailing punctuation ('。') is unified across hook, bullets, and CTA.
     """
     s = normalize_post_punctuation(post_text)
     if not s or layout_id not in VALID_LAYOUT_IDS:
@@ -436,22 +486,169 @@ def sync_post_cta_with_layout(
     last_line = lines[last_idx].strip()
     is_cta_line = any(k in last_line for k in ("図解", "画像", "下の図", "👇", "リプ欄"))
 
-    def _wlen(t: str) -> int:
-        return sum(1 if ord(ch) <= 0x7F else 2 for ch in t)
-
     if is_cta_line:
         if has_layout_cta_mismatch(s, layout_id):
             lines[last_idx] = chosen_cta
             cand = normalize_post_punctuation("\n".join(lines))
-            if _wlen(cand) <= max_weighted_len:
+            if x_weighted_length(cand) <= max_weighted_len:
                 return cand
     else:
-        # Missing image CTA (e.g. dropped by trimming): append layout-matched CTA if within budget
         cand = normalize_post_punctuation(f"{s}\n\n{chosen_cta}")
-        if _wlen(cand) <= max_weighted_len:
+        if x_weighted_length(cand) <= max_weighted_len:
             return cand
 
     return s
+
+
+def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: float = 0.25, max_tokens: int = 512) -> str | None:
+    """Call Gemini or OpenAI for plain-text output (used for 240-char auto-rewrite)."""
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not gemini_key and not openai_key:
+        return None
+    try:
+        if gemini_key:
+            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{urllib.parse.quote(model, safe='')}:generateContent"
+                f"?key={urllib.parse.quote(gemini_key, safe='')}"
+            )
+            payload = {
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            return "".join(
+                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+            ).strip()
+        if openai_key:
+            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
+            payload = {
+                "model": model,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            }
+            req = urllib.request.Request(
+                "https://api.openai.com/v1/chat/completions",
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {openai_key}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return str(data["choices"][0]["message"]["content"]).strip()
+    except Exception as exc:
+        print(f"[x_post][rewrite] LLM rewrite failed: {exc}")
+        return None
+    return None
+
+
+def rewrite_post_to_x_limit(
+    post_text: str,
+    *,
+    max_weighted_len: int = 240,
+    layout_id: str = "",
+    is_night: bool = False,
+    is_clinical_standalone: bool = False,
+    seed_key: str = "",
+) -> str:
+    """
+    Strictly enforce the 240 X-weighted character limit.
+    If post_text exceeds max_weighted_len, automatically rewrites it via LLM
+    (preserving hook, bullets, layout-matched CTA, unified punctuation, and forbidden-word rules)
+    so the final text ALWAYS fits <= max_weighted_len before email generation.
+    """
+    current = normalize_post_punctuation((post_text or "").strip())
+    if layout_id in VALID_LAYOUT_IDS:
+        current = sync_post_cta_with_layout(
+            current,
+            layout_id,
+            is_night=is_night,
+            seed_key=seed_key,
+            max_weighted_len=max_weighted_len,
+        )
+    if x_weighted_length(current) <= max_weighted_len:
+        return current
+
+    layout_desc = f"{layout_id}（{LAYOUT_LABELS[layout_id]}）" if layout_id in LAYOUT_LABELS else "添付図解"
+    standalone_rule = (
+        "- 『note』『ノート』『記事』『URL』『リンク』『リプ欄』は絶対に使用しないこと。\n"
+        if is_clinical_standalone
+        else "- URLやnote.comは含めないこと。リプ欄への誘導（末尾👇）は維持すること。\n"
+    )
+    sys_prompt = (
+        "あなたは理学療法士のX投稿編集者です。"
+        f"与えられたX投稿文の意味・構成（1行目フック→空行→箇条書き→空行→画像誘導文👇）を保ったまま、"
+        f"**必ずX換算{max_weighted_len}文字以内（全角約{max_weighted_len // 2 - 6}字以内目安）**に簡潔にリライトしてください。\n"
+        "【厳守ルール】\n"
+        f"- 1行目フックの文末は「。」または「？」、箇条書き（・〜）の各行末は句点「。」なし、結びの画像誘導文（末尾👇）は句点なしに統一すること。\n"
+        f"- 結びの画像誘導文は実際の図解レイアウト（{layout_desc}）と矛盾しないこと。\n"
+        f"{standalone_rule}"
+        "- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルは絶対に使わないこと。\n"
+        "- 単語の途中切れや意味の欠落を起こさず、自然な日本語で本文のみ出力すること（前置き・コードブロック禁止）。"
+    )
+
+    candidate = current
+    for attempt in range(3):
+        cur_w = x_weighted_length(candidate)
+        over = cur_w - max_weighted_len
+        user_prompt = (
+            f"現在のX換算文字数: {cur_w}/{max_weighted_len}（{over}ウェイト超過・全角約{(over + 1) // 2 + 4}字分以上削ってください）\n\n"
+            f"【リライト対象】\n{candidate}"
+        )
+        rewritten = _call_llm_plain_text(sys_prompt, user_prompt, temperature=0.2 + 0.1 * attempt)
+        if not rewritten:
+            break
+        rewritten = re.sub(r"^```[a-zA-Z0-9_-]*\s*|\s*```$", "", rewritten).strip()
+        rewritten = normalize_post_punctuation(rewritten)
+        if layout_id in VALID_LAYOUT_IDS:
+            rewritten = sync_post_cta_with_layout(
+                rewritten,
+                layout_id,
+                is_night=is_night,
+                seed_key=seed_key,
+                max_weighted_len=max_weighted_len,
+            )
+        if x_weighted_length(rewritten) <= max_weighted_len and not has_layout_cta_mismatch(rewritten, layout_id):
+            print(
+                f"[x_post][rewrite] Auto-rewrote post from {x_weighted_length(current)} "
+                f"-> {x_weighted_length(rewritten)}/{max_weighted_len} weighted chars."
+            )
+            return rewritten
+        candidate = rewritten
+
+    # Offline / API-unavailable safety net: drop parentheticals or condense bullet lines cleanly while keeping CTA
+    lines = [ln.strip() for ln in candidate.splitlines() if ln.strip()]
+    if len(lines) >= 2 and any(k in lines[-1] for k in ("図解", "画像", "👇", "リプ欄")):
+        cta = lines[-1]
+        body_lines = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines[:-1]]
+        rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta)
+        if x_weighted_length(rebuilt) <= max_weighted_len:
+            return rebuilt
+        # Drop least-essential trailing bullet if still over budget offline
+        while len(body_lines) > 2:
+            body_lines.pop()
+            rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta)
+            if x_weighted_length(rebuilt) <= max_weighted_len:
+                return rebuilt
+    return candidate
 
 EXPERIENCE_YEAR_RE = re.compile(r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目")
 
@@ -580,8 +777,8 @@ def _has_incomplete_ending(text: str) -> bool:
 
 
 def _visual_len(text: str) -> float:
-    """Visual CJK-equivalent width (ASCII=0.55, full-width=1.0) for accurate Japanese+English sizing."""
-    return sum(0.55 if ord(ch) <= 0x7F else 1.0 for ch in (text or ""))
+    """Visual CJK-equivalent width (ASCII=0.55, full-width=1.0; ignores explicit newlines)."""
+    return sum(0.55 if ord(ch) <= 0x7F else 1.0 for ch in (text or "").replace("\n", ""))
 
 
 def _strip_forbidden_noon_words(text: str) -> str:
@@ -605,98 +802,6 @@ def _find_forbidden_noon_words(text: str) -> list[str]:
         elif bad.lower() in s.lower():
             found.append(bad)
     return found
-
-
-def complete_clinical_phrase(text: str, max_chars: int, fallback: str = "") -> str:
-    """
-    Condense text into a crisp, self-contained clinical phrase <= max_chars (visual CJK width)
-    without EVER producing mid-sentence truncation, dangling particles, or generic boilerplate.
-    """
-    s = _strip_prefixes(text)
-    s = re.sub(r"[。．!?！？]+$", "", s).strip()
-    if not s:
-        return fallback
-
-    min_pref = 6 if max_chars >= 12 else 2
-
-    # Strip parenthetical glosses if over limit
-    if _visual_len(s) > max_chars:
-        s_no_paren = re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", s).strip()
-        if min_pref <= _visual_len(s_no_paren) <= max_chars and not _has_incomplete_ending(s_no_paren):
-            return s_no_paren
-        if s_no_paren and _visual_len(s_no_paren) >= min_pref:
-            s = s_no_paren
-
-    # Try splitting into clauses / sentences and pick the richest self-contained chunk
-    if _visual_len(s) > max_chars:
-        chunks = [
-            c.strip(" 、，,。．・：:｜|「」『』")
-            for c in re.split(r"[。！？!?｜|／/\n]+", s)
-            if c.strip()
-        ]
-        valid_chunks = [
-            c for c in chunks
-            if 2 <= _visual_len(c) <= max_chars and not _has_incomplete_ending(c)
-        ]
-        if valid_chunks:
-            return max(valid_chunks, key=_visual_len)
-
-        sub_chunks = [
-            c.strip(" 、，,：:「」『』")
-            for c in re.split(r"[、，,：:・]+", s)
-            if c.strip()
-        ]
-        valid_subs = [
-            c for c in sub_chunks
-            if 2 <= _visual_len(c) <= max_chars and not _has_incomplete_ending(c)
-        ]
-        if valid_subs:
-            best_sub = max(valid_subs, key=_visual_len)
-            if _visual_len(best_sub) >= min_pref:
-                return best_sub
-
-        # Try stripping verbose predicate endings
-        compact = re.sub(
-            r"(?:することが重要です|することが大切です|が判断の軸になります|が重要です|が有効です|"
-            r"につながります|を確認します|を見極めます|を意識します|を切り分けます|を評価します|"
-            r"を避けます|を防ぎます|になりがち|になりやすい|が多いです|が少なくありません|"
-            r"で説明できますか|から考える|と臨床推論)$",
-            "",
-            s,
-        ).strip(" 、，,をにがはでと")
-        if min_pref <= _visual_len(compact) <= max_chars and not _has_incomplete_ending(compact):
-            return compact
-
-        # Try stripping leading context prefixes
-        short_lead = re.sub(r"^[^、，,]{2,14}(?:における|に対する|での|による)", "", s).strip()
-        if min_pref <= _visual_len(short_lead) <= max_chars and not _has_incomplete_ending(short_lead):
-            return short_lead
-
-        # Try extracting a clean quoted phrase
-        quoted = re.findall(r"[「『]([^」』]{2,})[」』]", s)
-        for q in quoted:
-            if _visual_len(q) <= max_chars and not _has_incomplete_ending(q):
-                return q
-
-        # Combine top 2 topic-specific nouns if single noun is too short for a title
-        nouns = re.findall(r"[一-龥ァ-ヴーA-Za-z0-9％%°・\-]{2,}", s)
-        if max_chars >= 12 and len(nouns) >= 2:
-            combined_nouns = f"{nouns[0]}と{nouns[1]}"
-            if _visual_len(combined_nouns) <= max_chars and not _has_incomplete_ending(combined_nouns):
-                return combined_nouns
-        for cand in sorted(nouns, key=_visual_len, reverse=True):
-            if 2 <= _visual_len(cand) <= max_chars and not _has_incomplete_ending(cand):
-                return cand
-
-        return fallback
-
-    if _has_incomplete_ending(s):
-        trimmed = re.sub(INCOMPLETE_END_RE, "", s).strip(" 、，,")
-        if 2 <= _visual_len(trimmed) <= max_chars and not _has_incomplete_ending(trimmed):
-            return trimmed
-        return fallback
-
-    return s
 
 
 def _detect_hero_metric_type(big_num: str, big_lbl: str = "", context: str = "") -> str:
@@ -785,16 +890,30 @@ def _extract_big_number(text: str) -> tuple[str, str, int, str]:
 
 
 def _detect_visual_motif(text: str, layout_id: str = "") -> str:
+    """Default visual_motif if a curated dict omits it; LLM-generated JSON always specifies visual_motif explicitly."""
     t = (text or "").lower()
-    if layout_id == "layout_grid" or any(k in t for k in ("レッドフラッグ", "危険", "禁忌", "中止基準", "脊髄症", "圧迫骨折")):
+    if layout_id == "layout_hero":
+        return "metric"
+    if layout_id == "layout_grid":
         return "alert"
+    if layout_id == "layout_flow":
+        if any(k in t for k in ("クラスター", "wainner", "4項目", "3項目", "複数テスト", "組み合わせ")):
+            return "cluster_test"
+        return "flow_eval"
+    if layout_id == "layout_matrix":
+        if any(k in t for k in ("高負荷", "カーフレイズ", "筋トレ", "遠心性", "windlass", "負荷", "レジスタンス")):
+            return "compare_load"
+        if any(k in t for k in ("姿勢", "体幹", "骨盤", "歩行", "起立", "座位", "立位", "代償")):
+            return "compare_posture"
+        return "compare_chart"
+    # layout_timeline
     if any(k in t for k in ("筋電図", "emg", "筋活動", "サボる", "過活動", "過剰", "三角筋", "棘上筋", "腹横筋", "多裂筋", "中殿筋", "中臀筋", "筋出力")):
         return "emg"
-    if any(k in t for k in ("姿勢", "体幹", "骨盤", "重心", "歩行", "起立", "立ち上がり", "離殿", "座位", "立位", "バランス", "転倒", "リーチ", "振り子")):
+    if any(k in t for k in ("姿勢", "体幹", "骨盤", "重心", "歩行", "起立", "立ち上がり", "離殿", "座位", "立位", "バランス", "転倒", "リーチ")):
         return "posture"
     if any(k in t for k in ("関節", "可動域", "rom", "背屈", "底屈", "屈曲", "伸展", "回旋", "靭帯", "半月板", "軟骨", "膝", "足首", "足関節", "肩", "股関節")):
         return "joint"
-    return "metric"
+    return "posture"
 
 
 def _normalize_for_dup(text: str) -> str:
@@ -864,6 +983,7 @@ def validate_x_card_dict(
     *,
     mode: str = "note_intro",
     post_text: str = "",
+    avoid_layouts: list[str] | None = None,
 ) -> list[str]:
     """
     Strict validator for LLM-generated card JSON.
@@ -874,6 +994,7 @@ def validate_x_card_dict(
         return ["JSONオブジェクトではありません"]
 
     layout_id = str(data.get("layout_id") or "").strip()
+    visual_motif = str(data.get("visual_motif") or "").strip().lower()
     title = str(data.get("conclusion_title") or "").strip()
     title_highlight = str(data.get("title_highlight") or "").strip()
     takeaway = str(data.get("takeaway") or "").strip()
@@ -885,13 +1006,27 @@ def validate_x_card_dict(
     hero_metric_type = str(data.get("hero_metric_type") or "").strip().lower()
     elements = data.get("elements")
 
-    if layout_id and layout_id not in VALID_LAYOUT_IDS:
-        errors.append(f"layout_id不正: {layout_id}")
+    if layout_id not in VALID_LAYOUT_IDS:
+        errors.append(f"layout_idが未指定または不正です（有効値: {', '.join(VALID_LAYOUT_IDS)}）: {layout_id}")
+    elif avoid_layouts and layout_id in set(avoid_layouts):
+        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(avoid_layouts)]
+        errors.append(
+            f"layout_id（{layout_id}）は直近の配信と重複するため回避対象です。"
+            f"別のレイアウト（{', '.join(allowed)}）からテーマに合うものを選んでください"
+        )
+
+    if layout_id in LAYOUT_COMPATIBLE_MOTIFS:
+        compat = LAYOUT_COMPATIBLE_MOTIFS[layout_id]
+        if visual_motif and visual_motif not in compat:
+            errors.append(
+                f"visual_motif（{visual_motif}）は{layout_id}と不整合です。"
+                f"許可値（{', '.join(compat)}）からテーマに最も合うものを選んでください"
+            )
 
     if not title:
         errors.append("conclusion_titleが空です")
     elif _visual_len(title) > MAX_TITLE_CHARS + 2.0:
-        errors.append(f"conclusion_titleが長すぎます（12〜16文字以内にしてください: {title}）")
+        errors.append(f"conclusion_titleが長すぎます（12〜20文字以内にしてください: {title}）")
     elif _visual_len(title) < 6:
         errors.append(f"conclusion_titleが短すぎます: {title}")
     elif _has_incomplete_ending(title):
@@ -1136,8 +1271,8 @@ def summarize_for_x_card_via_llm(
     source_text: str,
     *,
     mode: str = "note_intro",
-    preferred_relation: str = "",
-    preferred_layout: str = "",
+    avoid_layouts: list[str] | None = None,
+    forced_layout: str = "",
     linked_post: str = "",
     enforce_night_sync: bool = False,
 ) -> dict[str, Any] | None:
@@ -1158,42 +1293,33 @@ def summarize_for_x_card_via_llm(
             bullet_list = "\n".join(f"  {idx}. {b}" for idx, b in enumerate(post_bullets[:3], start=1))
             extra_rules += (
                 "\n【厳守：夜用ポスト本文と図解カードの1対1完全連動】\n"
-                "以下の夜用X投稿文で提示した3つの視点と、図解内の要素（elements[0]〜[2]、layout_matrixの場合は左右の対比テーマ）を必ず1対1で対応させ、テーマがズレないよう厳密に連動させてください：\n"
+                "以下の夜用X投稿文で提示した視点と、図解内の要素を必ず対応させ、テーマがズレないよう厳密に連動させてください：\n"
                 f"{bullet_list}\n"
             )
-    if preferred_layout in VALID_LAYOUT_IDS:
-        extra_rules += f'\n※layout_id は必ず "{preferred_layout}" を採用してください。\n'
-        if preferred_layout == "layout_matrix":
+    if forced_layout in VALID_LAYOUT_IDS:
+        extra_rules += f'\n※layout_id は必ず "{forced_layout}" を採用してください。\n'
+    elif avoid_layouts:
+        clean_avoid = [lid for lid in avoid_layouts if lid in VALID_LAYOUT_IDS]
+        if clean_avoid:
+            allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
             extra_rules += (
-                "※layout_matrix のため、elements は必ず左右2項目ずつ（左×が2つ・右◎が2つ）の計4項目とし、"
-                "トピック専用の left_header と right_header を必ず設定してください。\n"
-                "※重要：左(×)の2項目には「問題点・誤解・従来アプローチの限界」のみを入れ、右(◎)の解決策や推奨介入を絶対に混入させないでください。\n"
+                f"\n【レイアウト連続回避（厳守）】\n"
+                f"- 直近の配信で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用しないでください。\n"
+                f"- 候補（{', '.join(allowed)}）の中から、このテーマの内容に最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
             )
-        elif preferred_layout == "layout_timeline":
-            extra_rules += (
-                "※layout_timeline のため、STEP1(原因・確認)→STEP2(起きる問題・鑑別)→STEP3(評価・介入の正解)の因果関係を厳守し、"
-                "STEP2に解決策や介入語を絶対に混ぜないでください。\n"
-            )
-        elif preferred_layout == "layout_hero":
-            extra_rules += (
-                "※layout_hero のため、数値が割合(%・天井効果・達成率)なら hero_metric_type='ratio'、"
-                "カットオフ値(点数・秒数・角度・kg・回)なら hero_metric_type='cutoff' を必ず設定してください。"
-                "単なる項目数（3原則の3等）はbig_numberに絶対使わないでください。\n"
-            )
-    if preferred_relation in ("flow", "contrast"):
-        extra_rules += f'\n※relation_type は可能なら "{preferred_relation}" を選んでください。\n'
 
     post_section = f"\n【参考：生成済みのX投稿文（切り貼り禁止・テーマ整合のみ確認）】\n{linked_post}\n" if linked_post else ""
     base_user_prompt = (
         "以下の臨床記事・知見データから、X投稿文とは独立した図解カード専用の構造化JSONを作成してください。\n"
         f"※文字数上限（全角換算・厳守）：conclusion_titleは12〜20字以内、labelは{MAX_LABEL_CHARS}字以内、"
         f"focusは{MAX_FOCUS_CHARS}字以内、interpretationは{MAX_INTERP_CHARS}字以内。\n"
-        "※単語や文節の途中切れ（例：『陽』『立脚初期〜中』など）・プレースホルダー・空文字・重複を一切含めないこと。\n"
+        "※単語や文節の途中切れ（例：『陽』『立脚初期〜中』など）・単語割れ・プレースホルダー・空文字・重複を一切含めないこと。\n"
         f"{extra_rules}"
         f"{post_section}\n"
         f"【元データ】\n{source_text[:6000]}"
     )
 
+    effective_avoid = None if forced_layout in VALID_LAYOUT_IDS else avoid_layouts
     feedback = ""
     for _attempt in range(5):
         prompt = (
@@ -1208,7 +1334,12 @@ def summarize_for_x_card_via_llm(
         if not parsed:
             feedback = "有効なJSONオブジェクトのみを返してください。"
             continue
-        errs = validate_x_card_dict(parsed, mode=mode, post_text=linked_post)
+        errs = validate_x_card_dict(
+            parsed,
+            mode=mode,
+            post_text=linked_post,
+            avoid_layouts=effective_avoid,
+        )
         if not errs:
             return parsed
         feedback = "\n".join(f"- {e}" for e in errs)
@@ -1241,10 +1372,11 @@ def detect_palette_id(text: str, domain: str = "") -> str:
         "アキレス", "足底", "半月板", "acl", "ハムストリング", "外側上顆", "手根管",
     )
     eval_kw = (
-        "評価", "臨床推論", "カットオフ", "mcid", "mdc", "bbs", "tug", "spwt", "tct",
+        "評価", "臨床推論", "推論", "カットオフ", "mcid", "mdc", "bbs", "tug", "spwt", "tct",
         "片脚立位", "検査値", "アルブミン", "crp", "hb", "貧血", "栄養", "glim",
         "測定", "再評価", "質問票", "指標", "スケール", "鑑別", "チェック", "中止基準",
-        "測定条件", "テスト", "判定", "聴診", "観察", "主観", "客観", "精度",
+        "測定条件", "テスト", "クラスター", "wainner", "spurling", "ultt", "陽性", "陰性",
+        "感度", "特異度", "判定", "判定基準", "聴診", "観察", "主観", "客観", "精度",
         "再現性", "信頼性", "検者間", "気道クリアランス", "咳嗽", "評価者", "採点", "天井効果",
     )
 
@@ -1280,138 +1412,18 @@ def get_recent_layout_ids(*states: dict[str, Any] | None, window: int = 2) -> li
     return [item[2] for item in collected[-window:]]
 
 
-_COMPARISON_TITLE_RE = re.compile(
-    r"(?:と|vs\.?|対|か).{1,24}(?:違い|比較|差|優位|使い分け|対比|別物)|"
-    r"違い|比較|対比|使い分け|限界と対策|主観.{0,10}限界|誤解.{0,10}正解|vs\.?",
-    re.IGNORECASE,
-)
-
-_TRUE_ALERT_TITLE_RE = re.compile(
-    r"レッドフラッグ|禁忌|中止基準|危険サイン|見逃せない危険|脊髄症|圧迫骨折|疲労骨折|夜間痛|crps|重篤",
-    re.IGNORECASE,
-)
-
-
-def _extract_topic_head(text: str, title: str = "") -> str:
-    if title.strip():
-        return title.strip()
-    for line in (text or "").splitlines():
-        m = re.match(r"^(?:トピック|記事タイトル)\s*[:：]\s*(.+)$", line.strip())
-        if m:
-            return m.group(1).strip()
-    return (text or "").splitlines()[0].strip() if (text or "").strip() else ""
-
-
-def select_layout_id(
-    text: str,
-    *,
-    title: str = "",
-    avoid_layouts: list[str] | None = None,
-    preferred_layout: str | None = None,
-) -> str:
-    avoid_set = {lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS}
-    if preferred_layout in VALID_LAYOUT_IDS and preferred_layout not in avoid_set:
-        return preferred_layout
-
-    t = (text or "").lower()
-    topic_head = _extract_topic_head(text, title).lower()
-    scores: dict[str, int] = {lid: 0 for lid in VALID_LAYOUT_IDS}
-
-    is_comparison_topic = bool(_COMPARISON_TITLE_RE.search(topic_head))
-    if is_comparison_topic:
-        scores["layout_matrix"] += 8
-
-    for kw in (
-        "vs", "比較", "誤解", "別物", "違う", "違い", "ではなく", "≠", "使い分け",
-        "対比", "決めつけ", "逆効果", "落とし穴", "サボる",
-        "限界と対策", "よくある誤解", "ng", "間違い",
-    ):
-        if kw in t:
-            scores["layout_matrix"] += 2
-    if not is_comparison_topic and scores["layout_matrix"] < 4:
-        scores["layout_matrix"] = min(scores["layout_matrix"], -1)
-
-    if re.search(r"「[^」]{2,12}か[^」]{2,12}か」", text or ""):
-        scores["layout_matrix"] += 4
-
-    extracted_num, extracted_lbl, _, _ = _extract_big_number(text or "")
-    has_real_num = bool(extracted_num) and not _is_non_metric_count(extracted_num, extracted_lbl)
-    if has_real_num:
-        scores["layout_hero"] += 5
-        for kw in ("カットオフ", "mcid", "mdc", "感度", "特異度", "合格率", "割合", "満点", "天井効果", "基準値", "lsi", "握力", "歩行速度"):
-            if kw in t:
-                scores["layout_hero"] += 2
-    else:
-        scores["layout_hero"] = -10
-
-    for kw in (
-        "鑑別", "手順", "フロー", "クラスター", "テスト", "チェック",
-        "slr", "wainner", "wblt", "start back", "spurling", "確認順", "切り分け",
-        "採点", "継続判定", "負荷設定", "負荷更新", "サイクル", "評価順", "ステップ", "再評価",
-    ):
-        if kw in t:
-            scores["layout_flow"] += 2
-
-    is_true_alert_topic = bool(_TRUE_ALERT_TITLE_RE.search(topic_head))
-    if is_true_alert_topic:
-        scores["layout_grid"] += 8
-    alert_kw_hits = 0
-    for kw in (
-        "危険", "レッドフラッグ", "リスク", "見逃", "悪化", "中止基準", "安全管理",
-        "禁忌", "要注意", "crps", "脊髄症", "貧血", "hb低値", "疲労骨折", "圧迫骨折",
-        "夜間痛", "高刺激", "脱臼リスク",
-    ):
-        if kw in t:
-            alert_kw_hits += 1
-            scores["layout_grid"] += 2
-    # Restrict layout_grid to genuine contraindication / red-flag / safety-management topics
-    if not is_true_alert_topic and alert_kw_hits < 2:
-        scores["layout_grid"] = min(scores["layout_grid"], -2)
-
-    if is_comparison_topic and not is_true_alert_topic:
-        scores["layout_grid"] = min(scores["layout_grid"], scores["layout_matrix"] - 4)
-
-    for kw in (
-        "運動連鎖", "メカニズム", "動態", "重心", "回旋", "伸展", "屈曲",
-        "筋活動", "歩行", "起立", "荷重", "離床", "段階", "windlass", "遠心性",
-        "挟み込み", "圧迫ストレス", "代償", "防御性収縮", "負荷設定", "サイクル",
-    ):
-        if kw in t:
-            scores["layout_timeline"] += 2
-
-    ranked = sorted(
-        VALID_LAYOUT_IDS,
-        key=lambda lid: (scores[lid], -VALID_LAYOUT_IDS.index(lid)),
-        reverse=True,
-    )
-    if not has_real_num:
-        ranked = [lid for lid in ranked if lid != "layout_hero"]
-    if not is_true_alert_topic and alert_kw_hits < 2:
-        non_grid = [lid for lid in ranked if lid != "layout_grid"]
-        if non_grid:
-            ranked = non_grid
-
-    if is_comparison_topic and not is_true_alert_topic:
-        if "layout_matrix" not in avoid_set:
-            return "layout_matrix"
-        for lid in ranked:
-            if lid not in avoid_set and lid != "layout_grid":
-                return lid
-        return "layout_matrix"
-
-    for lid in ranked:
-        if lid not in avoid_set:
-            return lid
-    return ranked[0]
-
-
 # ---------------------------------------------------------------------------
 # Spec Builders (Structured, Article, & Clinical Pearl — Zero Boilerplate)
 # ---------------------------------------------------------------------------
 
 
-def _sanitize_placeholder(text: str) -> str:
-    s = strip_html(text or "")
+def _sanitize_placeholder(text: str, *, preserve_newlines: bool = False) -> str:
+    raw = text or ""
+    if preserve_newlines:
+        lines = [strip_html(ln) for ln in raw.splitlines()]
+        s = "\n".join(ln for ln in lines if ln)
+    else:
+        s = strip_html(raw)
     for ph in FORBIDDEN_PLACEHOLDER_PHRASES:
         if ph.lower() in s.lower():
             return ""
@@ -1454,9 +1466,8 @@ def _elements_from_validated_dict(
         sym = str(item.get("symbol") or default_syms[idx]).strip()
         if sym not in ("×", "◎", "①", "②", "③", "④", "☑", "⚠"):
             sym = default_syms[idx]
-        # Never mechanically slice or regex-chop validated structured fields
-        focus = _sanitize_placeholder(str(item.get("focus") or "")).strip()
-        interp = _sanitize_placeholder(str(item.get("interpretation") or "")).strip()
+        focus = _sanitize_placeholder(str(item.get("focus") or ""), preserve_newlines=True).strip()
+        interp = _sanitize_placeholder(str(item.get("interpretation") or ""), preserve_newlines=True).strip()
         lbl = _sanitize_placeholder(str(item.get("label") or "")).strip()
         if focus and interp:
             out.append(XCardElement(focus=focus, interpretation=interp, symbol=sym, label=lbl))
@@ -1478,33 +1489,21 @@ def build_x_card_spec_from_structured(
     if relation_type not in ("flow", "contrast"):
         relation_type = "flow"
 
-    # Preserve validated title verbatim without mechanical character slicing
     title = _sanitize_placeholder(str(data.get("conclusion_title") or "")).strip()
     title_highlight = str(data.get("title_highlight") or "").strip()
     if title_highlight and title_highlight not in title:
         title_highlight = ""
 
     llm_layout = str(data.get("layout_id") or "").strip()
-    raw_elems = data.get("elements") or []
-    raw_text_for_layout = " ".join(
-        [badge, title]
-        + [
-            f"{e.get('focus', '')} {e.get('interpretation', '')}"
-            for e in raw_elems
-            if isinstance(e, dict)
-        ]
-    )
-    preferred = (
-        layout_id
-        if layout_id in VALID_LAYOUT_IDS
-        else (llm_layout if llm_layout in VALID_LAYOUT_IDS else ("layout_matrix" if relation_type == "contrast" else None))
-    )
-    chosen_layout = select_layout_id(
-        raw_text_for_layout,
-        title=title,
-        avoid_layouts=avoid_layouts,
-        preferred_layout=preferred,
-    )
+    if layout_id in VALID_LAYOUT_IDS:
+        chosen_layout = layout_id
+    elif llm_layout in VALID_LAYOUT_IDS:
+        chosen_layout = llm_layout
+    else:
+        avoid_set = set(avoid_layouts or [])
+        fallback_order = ("layout_matrix", "layout_flow", "layout_timeline") if relation_type == "contrast" else ("layout_timeline", "layout_flow", "layout_matrix")
+        chosen_layout = next((lid for lid in fallback_order if lid not in avoid_set), fallback_order[0])
+
     elements = _elements_from_validated_dict(data, relation_type, layout_id=chosen_layout)
 
     combined_text = " ".join([badge, title] + [f"{e.focus} {e.interpretation}" for e in elements])
@@ -1536,7 +1535,6 @@ def build_x_card_spec_from_structured(
             big_num, big_lbl, gauge_pct, hero_metric_type = _extract_big_number(combined_text)
         if hero_metric_type not in ("ratio", "cutoff"):
             hero_metric_type = _detect_hero_metric_type(big_num, big_lbl, combined_text)
-        # Sync gauge_pct to exact percentage if big_number is a percentage
         m_pct = re.search(r"(\d{1,3}(?:\.\d+)?)\s*[%％]", big_num)
         if m_pct:
             hero_metric_type = "ratio"
@@ -1545,7 +1543,8 @@ def build_x_card_spec_from_structured(
         hero_metric_type = "cutoff"
 
     visual_motif = str(data.get("visual_motif") or "").strip().lower()
-    if visual_motif not in VALID_VISUAL_MOTIFS:
+    compat_motifs = LAYOUT_COMPATIBLE_MOTIFS.get(chosen_layout, VALID_VISUAL_MOTIFS)
+    if visual_motif not in compat_motifs:
         visual_motif = _detect_visual_motif(combined_text, chosen_layout)
 
     clean_badge = _sanitize_placeholder(badge).strip() or "臨床視点"
@@ -1585,8 +1584,8 @@ def build_x_card_spec_from_article(
 ) -> XCardSpec:
     """
     Build a 16:9 X card spec for a night note-intro post using dedicated LLM-generated
-    (or explicitly provided) structured JSON. Mechanical regex/character-slicing fallback
-    from X post text is intentionally abolished to prevent mid-word truncation & NG/OK corruption.
+    (or explicitly provided) structured JSON. The LLM selects layout_id and visual_motif
+    dynamically for the theme while avoiding recent layouts.
     """
     badge_raw = str(art.get("badge") or "臨床視点").split("｜")[0].strip()
     badge = _sanitize_placeholder(badge_raw) or "臨床視点"
@@ -1594,7 +1593,7 @@ def build_x_card_spec_from_article(
 
     # 1. Explicitly passed structured card JSON (validated)
     if isinstance(structured_card, dict):
-        errs = validate_x_card_dict(structured_card, mode="note_intro")
+        errs = validate_x_card_dict(structured_card, mode="note_intro", avoid_layouts=None if forced_layout else avoid_layouts)
         if errs:
             raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
         return build_x_card_spec_from_structured(
@@ -1627,25 +1626,19 @@ def build_x_card_spec_from_article(
         )
     )
 
-    layout_id = (
-        forced_layout
-        if forced_layout in VALID_LAYOUT_IDS
-        else select_layout_id(combined, title=art_title, avoid_layouts=avoid_layouts)
-    )
     palette_id = (
         forced_palette
         if forced_palette in PALETTES
         else detect_palette_id(combined, domain=badge_raw)
     )
-    pref_rel = "contrast" if layout_id == "layout_matrix" else "flow"
 
-    # 2. Dedicated LLM structured JSON generation independent of X post mechanical slicing
+    # 2. Dedicated LLM structured JSON generation (LLM dynamically selects layout_id & visual_motif)
     if use_llm:
         llm_data = summarize_for_x_card_via_llm(
             combined,
             mode="note_intro",
-            preferred_relation=pref_rel,
-            preferred_layout=layout_id,
+            avoid_layouts=avoid_layouts,
+            forced_layout=forced_layout or "",
             linked_post=effective_night_post,
             enforce_night_sync=bool(effective_night_post),
         )
@@ -1654,13 +1647,13 @@ def build_x_card_spec_from_article(
                 llm_data,
                 badge=badge,
                 mode="note_intro",
-                layout_id=forced_layout or layout_id,
+                layout_id=forced_layout,
                 palette_id=palette_id,
                 avoid_layouts=avoid_layouts,
                 extra_meta={"article_key": art.get("key", ""), "source": "llm"},
             )
 
-    # 3. Pre-curated structured x_card on article if available & valid (still zero regex slicing)
+    # 3. Pre-curated structured x_card on article if available & valid
     curated = art.get("x_card")
     if isinstance(curated, dict) and not validate_x_card_dict(curated, mode="note_intro"):
         return build_x_card_spec_from_structured(
@@ -1674,9 +1667,8 @@ def build_x_card_spec_from_article(
         )
 
     raise RuntimeError(
-        "夜用X図解カード用JSONのLLM生成に失敗しました（X本文の正規表現・文字数スライスによる"
-        "フォールバックは崩れ防止のため廃止済み）。GEMINI_API_KEY / OPENAI_API_KEY の設定、"
-        "または記事データの構造化 x_card JSON を確認してください。"
+        "夜用X図解カード用JSONのLLM生成に失敗しました。"
+        "GEMINI_API_KEY / OPENAI_API_KEY の設定、または記事データの構造化 x_card JSON を確認してください。"
     )
 
 
@@ -1712,24 +1704,17 @@ def build_x_card_spec_from_noon(
     """
     Build a standalone ultra-concise 16:9 X card spec for a clinical pearl post
     using dedicated LLM-generated (or explicitly provided) structured JSON.
-    Mechanical regex/character-slicing fallback from X post text is intentionally abolished.
     """
     combined = f"領域: {domain}\nトピック: {topic}\n要約: {summary}\n参考: {reference}"
-    layout_id = (
-        forced_layout
-        if forced_layout in VALID_LAYOUT_IDS
-        else select_layout_id(f"{combined}\n{post}", title=topic, avoid_layouts=avoid_layouts)
-    )
     palette_id = (
         forced_palette
         if forced_palette in PALETTES
         else detect_palette_id(combined, domain=domain)
     )
-    pref_rel = "contrast" if layout_id == "layout_matrix" else "flow"
     clean_badge = _clean_noon_badge(domain, palette_id)
 
     if isinstance(structured_card, dict):
-        errs = validate_x_card_dict(structured_card, mode="noon_pearl")
+        errs = validate_x_card_dict(structured_card, mode="noon_pearl", avoid_layouts=None if forced_layout else avoid_layouts)
         if errs:
             raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
         return build_x_card_spec_from_structured(
@@ -1747,8 +1732,8 @@ def build_x_card_spec_from_noon(
         llm_data = summarize_for_x_card_via_llm(
             combined,
             mode="noon_pearl",
-            preferred_relation=pref_rel,
-            preferred_layout=layout_id,
+            avoid_layouts=avoid_layouts,
+            forced_layout=forced_layout or "",
             linked_post=post,
             enforce_night_sync=False,
         )
@@ -1758,7 +1743,7 @@ def build_x_card_spec_from_noon(
                 badge=clean_badge,
                 mode="noon_pearl",
                 footer_right=DEFAULT_X_HANDLE,
-                layout_id=forced_layout or layout_id,
+                layout_id=forced_layout,
                 palette_id=palette_id,
                 avoid_layouts=avoid_layouts,
                 extra_meta={"source": "llm"},
@@ -1766,7 +1751,6 @@ def build_x_card_spec_from_noon(
 
     raise RuntimeError(
         f"臨床知見X図解カード用JSONのLLM生成に失敗しました（トピック: {topic}）。"
-        "X本文の正規表現・文字数スライスによるフォールバックは崩れ防止のため廃止済みです。"
         "GEMINI_API_KEY / OPENAI_API_KEY を設定するか、構造化カードJSONを渡してください。"
     )
 
@@ -1780,9 +1764,12 @@ def _esc(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
-def _format_focus_html(s: str) -> str:
-    """Escape focus text and break cleanly after ' ／ ' so paired items never split mid-word."""
-    txt = s or ""
+def _format_card_text_html(s: str) -> str:
+    """Escape card text while honoring explicit natural phrase breaks ('\\n' or ' ／ ')."""
+    txt = (s or "").strip()
+    if "\n" in txt:
+        lines = [_esc(ln.strip()) for ln in txt.splitlines() if ln.strip()]
+        return "<br>".join(lines)
     if " ／ " in txt:
         parts = [p.strip() for p in txt.split(" ／ ") if p.strip()]
         if len(parts) == 2:
@@ -1895,8 +1882,46 @@ def _render_highlighted_title(title: str, highlight: str = "") -> str:
     return _esc(title)
 
 
-def _svg_matrix_ng(p: dict[str, str]) -> str:
-    """Large inline SVG for NG side of layout_matrix (downward trend + warning emblem)."""
+def _svg_matrix_ng(p: dict[str, str], motif: str = "compare_chart") -> str:
+    """Large inline SVG for NG side of layout_matrix, driven by JSON visual_motif."""
+    if motif == "compare_load":
+        # Insufficient / Erratic Load Bars + Warning Triangle
+        return """
+        <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="28" y1="34" x2="432" y2="34" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 6"/>
+          <line x1="28" y1="78" x2="432" y2="78" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 6"/>
+          <line x1="28" y1="122" x2="432" y2="122" stroke="#475569" stroke-width="2.5"/>
+          <!-- Flat low-load bars + sudden uncontrolled spike -->
+          <rect x="52" y="96" width="44" height="26" rx="7" fill="#EF4444" fill-opacity="0.38" stroke="#EF4444" stroke-width="2.5"/>
+          <rect x="118" y="94" width="44" height="28" rx="7" fill="#EF4444" fill-opacity="0.38" stroke="#EF4444" stroke-width="2.5"/>
+          <rect x="184" y="28" width="44" height="94" rx="7" fill="#EF4444" fill-opacity="0.58" stroke="#FCA5A5" stroke-width="2.5"/>
+          <rect x="250" y="102" width="44" height="20" rx="7" fill="#EF4444" fill-opacity="0.32" stroke="#EF4444" stroke-width="2.5"/>
+          <!-- Warning Emblem -->
+          <g transform="translate(344, 34)">
+            <polygon points="34,4 66,58 2,58" fill="#EF4444" fill-opacity="0.22" stroke="#EF4444" stroke-width="4" stroke-linejoin="round"/>
+            <line x1="34" y1="22" x2="34" y2="40" stroke="#FCA5A5" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="34" cy="49" r="3" fill="#FCA5A5"/>
+          </g>
+        </svg>
+        """
+    if motif == "compare_posture":
+        # Compensated / Tilted Human Pictogram + Red Stress Ring
+        return """
+        <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="230" y1="18" x2="230" y2="134" stroke="#4C1D2A" stroke-width="2.5" stroke-dasharray="5 5"/>
+          <line x1="120" y1="134" x2="340" y2="134" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="266" cy="40" r="14" fill="#FCA5A5"/>
+          <path d="M 262 56 L 234 94 L 210 132 M 234 94 L 258 132 M 252 66 L 296 88" stroke="#EF4444" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 230 30 A 44 44 0 0 1 264 40" stroke="#EF4444" stroke-width="4" stroke-dasharray="5 4"/>
+          <circle cx="234" cy="94" r="18" fill="rgba(239,68,68,0.28)" stroke="#EF4444" stroke-width="3"/>
+          <g transform="translate(352, 24)">
+            <polygon points="30,4 58,52 2,52" fill="#EF4444" fill-opacity="0.22" stroke="#EF4444" stroke-width="3.5" stroke-linejoin="round"/>
+            <line x1="30" y1="20" x2="30" y2="36" stroke="#FCA5A5" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="30" cy="44" r="2.8" fill="#FCA5A5"/>
+          </g>
+        </svg>
+        """
+    # Default compare_chart: downward trend + warning emblem
     return f"""
     <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -1905,30 +1930,62 @@ def _svg_matrix_ng(p: dict[str, str]) -> str:
           <stop offset="100%" stop-color="#EF4444" stop-opacity="0.02"/>
         </linearGradient>
       </defs>
-      <!-- Subtle chart grid -->
       <line x1="24" y1="30" x2="436" y2="30" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 6"/>
       <line x1="24" y1="76" x2="436" y2="76" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 6"/>
       <line x1="24" y1="122" x2="436" y2="122" stroke="#475569" stroke-width="2"/>
-      <!-- Downward unstable curve -->
       <path d="M 38 42 C 110 38, 155 72, 225 68 C 285 65, 330 105, 412 116 L 412 122 L 38 122 Z" fill="url(#ngArea)"/>
       <path d="M 38 42 C 110 38, 155 72, 225 68 C 285 65, 330 105, 412 116" stroke="#EF4444" stroke-width="5.5" stroke-linecap="round"/>
-      <!-- Unstable oscillation markers -->
       <circle cx="135" cy="58" r="7" fill="#1F1726" stroke="#FCA5A5" stroke-width="3.5"/>
       <circle cx="268" cy="79" r="7" fill="#1F1726" stroke="#EF4444" stroke-width="3.5"/>
-      <!-- Red Warning Badge on Right -->
       <g transform="translate(358, 22)">
         <polygon points="34,4 66,58 2,58" fill="#EF4444" fill-opacity="0.22" stroke="#EF4444" stroke-width="4" stroke-linejoin="round"/>
         <line x1="34" y1="22" x2="34" y2="40" stroke="#FCA5A5" stroke-width="4.5" stroke-linecap="round"/>
         <circle cx="34" cy="49" r="3" fill="#FCA5A5"/>
       </g>
-      <!-- Down arrow head -->
       <polygon points="424,118 405,107 408,125" fill="#EF4444"/>
     </svg>
     """
 
 
-def _svg_matrix_ok(p: dict[str, str]) -> str:
-    """Large inline SVG for OK side of layout_matrix (upward recovery curve + shield check)."""
+def _svg_matrix_ok(p: dict[str, str], motif: str = "compare_chart") -> str:
+    """Large inline SVG for OK side of layout_matrix, driven by JSON visual_motif."""
+    if motif == "compare_load":
+        # Progressive Optimal Load Bars + Upward Trend Arrow + Check Crest
+        return """
+        <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="28" y1="34" x2="432" y2="34" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="5 6"/>
+          <line x1="28" y1="78" x2="432" y2="78" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="5 6"/>
+          <line x1="28" y1="122" x2="432" y2="122" stroke="rgba(255,255,255,0.48)" stroke-width="2.5"/>
+          <!-- Progressive ascending bars -->
+          <rect x="134" y="88" width="46" height="34" rx="8" fill="rgba(255,255,255,0.34)" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="202" y="68" width="46" height="54" rx="8" fill="rgba(255,255,255,0.52)" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="270" y="48" width="46" height="74" rx="8" fill="rgba(255,255,255,0.72)" stroke="#FFFFFF" stroke-width="2.5"/>
+          <rect x="338" y="28" width="46" height="94" rx="8" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2.5"/>
+          <!-- Smooth upward trajectory -->
+          <path d="M 156 76 L 225 56 L 293 36 L 361 18" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="6 4" stroke-linecap="round"/>
+          <!-- Check Crest on Left -->
+          <g transform="translate(36, 36)">
+            <circle cx="30" cy="30" r="28" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="3.5"/>
+            <path d="M 17 31 L 26 40 L 44 21" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        """
+    if motif == "compare_posture":
+        # Upright Centered Human Pictogram + Vertical Axis + Check Crest
+        return """
+        <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="230" y1="14" x2="230" y2="136" stroke="rgba(255,255,255,0.65)" stroke-width="3" stroke-dasharray="6 4"/>
+          <line x1="120" y1="134" x2="340" y2="134" stroke="rgba(255,255,255,0.45)" stroke-width="2.5"/>
+          <circle cx="230" cy="34" r="14" fill="#FFFFFF"/>
+          <path d="M 230 50 L 230 94 L 212 132 M 230 94 L 248 132 M 230 62 L 204 86 M 230 62 L 256 86" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="230" cy="92" r="18" fill="rgba(255,255,255,0.24)" stroke="#FFFFFF" stroke-width="3"/>
+          <g transform="translate(36, 20)">
+            <circle cx="28" cy="28" r="26" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="3.5"/>
+            <path d="M 16 29 L 25 38 L 41 20" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        """
+    # Default compare_chart: upward recovery curve + check crest
     return """
     <svg class="matrix-svg" viewBox="0 0 460 148" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -1937,19 +1994,15 @@ def _svg_matrix_ok(p: dict[str, str]) -> str:
           <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.02"/>
         </linearGradient>
       </defs>
-      <!-- Subtle chart grid -->
       <line x1="24" y1="30" x2="436" y2="30" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="5 6"/>
       <line x1="24" y1="76" x2="436" y2="76" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="5 6"/>
       <line x1="24" y1="122" x2="436" y2="122" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
-      <!-- Upward recovery curve -->
       <path d="M 38 112 C 115 108, 175 84, 248 56 C 312 32, 360 28, 412 24 L 412 122 L 38 122 Z" fill="url(#okArea)"/>
       <path d="M 38 112 C 115 108, 175 84, 248 56 C 312 32, 360 28, 412 24" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
-      <!-- Glowing milestone nodes -->
       <circle cx="152" cy="92" r="7.5" fill="#FFFFFF" fill-opacity="0.9"/>
       <circle cx="282" cy="44" r="8.5" fill="#FFFFFF"/>
       <circle cx="412" cy="24" r="14" fill="rgba(255,255,255,0.28)"/>
       <circle cx="412" cy="24" r="8" fill="#FFFFFF"/>
-      <!-- Check Crest on Top-Left -->
       <g transform="translate(36, 16)">
         <circle cx="30" cy="30" r="28" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="3.5"/>
         <path d="M 17 31 L 26 40 L 44 21" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2193,10 +2246,42 @@ def _svg_timeline_mechanism(motif: str, p: dict[str, str]) -> str:
     """
 
 
-def _svg_flow_pipeline(p: dict[str, str]) -> str:
-    """Large full-width diagnostic flowchart pipeline SVG for layout_flow."""
+def _svg_flow_pipeline(p: dict[str, str], motif: str = "flow_eval") -> str:
+    """Large full-width diagnostic flowchart pipeline SVG for layout_flow, driven by JSON visual_motif."""
     accent = p["accent"]
     accent_b = p["accent_bright"]
+    if motif == "cluster_test":
+        # Multi-test cluster integration: 2x2 check grid -> Cluster Plus/Filter -> High-Confidence Target
+        return f"""
+        <svg class="stage-banner-svg" viewBox="0 0 1120 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="172" y1="74" x2="948" y2="74" stroke="#334155" stroke-width="6"/>
+          <line x1="560" y1="74" x2="948" y2="74" stroke="{accent}" stroke-width="6"/>
+          <!-- Node 1: Test Cluster 1 & 2 (Stacked Check Badges) -->
+          <rect x="114" y="28" width="116" height="92" rx="22" fill="#1E293B" stroke="#64748B" stroke-width="3.5"/>
+          <rect x="134" y="46" width="24" height="24" rx="6" fill="{accent_b}" fill-opacity="0.22" stroke="{accent_b}" stroke-width="2.5"/>
+          <path d="M 140 58 L 145 63 L 153 53" stroke="{accent_b}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="168" y1="58" x2="212" y2="58" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+          <rect x="134" y="80" width="24" height="24" rx="6" fill="{accent_b}" fill-opacity="0.22" stroke="{accent_b}" stroke-width="2.5"/>
+          <path d="M 140 92 L 145 97 L 153 87" stroke="{accent_b}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="168" y1="92" x2="212" y2="92" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>
+          <!-- Arrow 1 -> 2 -->
+          <polygon points="376,74 356,62 356,86" fill="#64748B"/>
+          <!-- Node 2: Test Cluster 3 & 4 + Integration -->
+          <rect x="502" y="28" width="116" height="92" rx="22" fill="#1E293B" stroke="{accent_b}" stroke-width="4"/>
+          <rect x="522" y="46" width="24" height="24" rx="6" fill="{accent}" fill-opacity="0.28" stroke="{accent_b}" stroke-width="2.5"/>
+          <path d="M 528 58 L 533 63 L 541 53" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="556" y1="58" x2="600" y2="58" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <rect x="522" y="80" width="24" height="24" rx="6" fill="{accent}" fill-opacity="0.28" stroke="{accent_b}" stroke-width="2.5"/>
+          <path d="M 528 92 L 533 97 L 541 87" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="556" y1="92" x2="600" y2="92" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <!-- Arrow 2 -> 3 -->
+          <polygon points="764,74 744,62 744,86" fill="{accent}"/>
+          <!-- Node 3: Combined High-Confidence Criterion -->
+          <circle cx="948" cy="74" r="54" fill="{accent}" fill-opacity="0.22"/>
+          <circle cx="948" cy="74" r="42" fill="{accent}" stroke="#FFFFFF" stroke-width="4"/>
+          <path d="M 928 74 L 942 88 L 970 58" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        """
     return f"""
     <svg class="stage-banner-svg" viewBox="0 0 1120 148" fill="none" xmlns="http://www.w3.org/2000/svg">
       <!-- Connecting spine -->
@@ -2268,8 +2353,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
         <div class="split-item is-ng">
           <div class="split-icon is-ng">×</div>
           <div class="split-txt">
-            <div class="split-head" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_esc(el.focus)}</div>
-            <div class="split-sub" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_esc(el.interpretation)}</div>
+            <div class="split-head" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_format_card_text_html(el.focus)}</div>
+            <div class="split-sub" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_text_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2280,8 +2365,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
         <div class="split-item is-ok">
           <div class="split-icon is-ok">◎</div>
           <div class="split-txt">
-            <div class="split-head is-ok" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_esc(el.focus)}</div>
-            <div class="split-sub is-ok" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_esc(el.interpretation)}</div>
+            <div class="split-head is-ok" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_format_card_text_html(el.focus)}</div>
+            <div class="split-sub is-ok" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_text_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2298,7 +2383,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <span class="head-chip is-ng">NG</span>
           <span>{_esc(left_h)}</span>
         </div>
-        <div class="matrix-svg-wrap">{_svg_matrix_ng(p)}</div>
+        <div class="matrix-svg-wrap">{_svg_matrix_ng(p, spec.visual_motif)}</div>
         <div class="split-list">{ng_html}</div>
       </div>
 
@@ -2311,7 +2396,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <span class="head-chip is-ok">OK</span>
           <span>{_esc(right_h)}</span>
         </div>
-        <div class="matrix-svg-wrap is-ok">{_svg_matrix_ok(p)}</div>
+        <div class="matrix-svg-wrap is-ok">{_svg_matrix_ok(p, spec.visual_motif)}</div>
         <div class="split-list">{ok_html}</div>
       </div>
     </div>
@@ -2339,8 +2424,8 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str]) -> str:
         <div class="hero-row {'is-goal' if idx == len(elems) else ''}">
           <div class="hero-idx {'is-goal' if idx == len(elems) else ''}">0{idx}</div>
           <div class="hero-row-body">
-            <div class="hero-row-focus {'is-goal' if idx == len(elems) else ''}">{_esc(el.focus)}</div>
-            <div class="hero-row-interp {'is-goal' if idx == len(elems) else ''}">{_esc(el.interpretation)}</div>
+            <div class="hero-row-focus {'is-goal' if idx == len(elems) else ''}">{_format_card_text_html(el.focus)}</div>
+            <div class="hero-row-interp {'is-goal' if idx == len(elems) else ''}">{_format_card_text_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2381,8 +2466,8 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
                 <span class="chain-num {cls}">0{idx}</span>
                 <span class="chain-tag {cls}">{_esc(pill_tag)}</span>
               </div>
-              <div class="chain-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_esc(el.focus)}</div>
-              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_esc(el.interpretation)}</div>
+              <div class="chain-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
             </div>
             """
         )
@@ -2402,7 +2487,7 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
     3. layout_flow: Large Diagnostic Pipeline SVG + 3 step cards with right-end vivid accent goal card.
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    banner_svg = _svg_flow_pipeline(p)
+    banner_svg = _svg_flow_pipeline(p, spec.visual_motif)
     nodes: list[str] = []
     for idx, el in enumerate(elems, start=1):
         is_goal = idx == len(elems)
@@ -2415,8 +2500,8 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
                 <span class="flow-num {cls}">0{idx}</span>
                 {label_html}
               </div>
-              <div class="flow-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_focus_html(el.focus)}</div>
-              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_esc(el.interpretation)}</div>
+              <div class="flow-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
             </div>
             """
         )
@@ -2444,8 +2529,8 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str]) -> str:
             <span class="alert-num {'is-critical' if idx == len(elems) else ''}">⚠ 0{idx}</span>
             {f'<span class="alert-tag {"is-critical" if idx == len(elems) else ""}">{_esc(el.label)}</span>' if el.label else ''}
           </div>
-          <div class="alert-focus {'is-critical' if idx == len(elems) else ''}">{_esc(el.focus)}</div>
-          <div class="alert-interp {'is-critical' if idx == len(elems) else ''}">{_esc(el.interpretation)}</div>
+          <div class="alert-focus {'is-critical' if idx == len(elems) else ''}">{_format_card_text_html(el.focus)}</div>
+          <div class="alert-interp {'is-critical' if idx == len(elems) else ''}">{_format_card_text_html(el.interpretation)}</div>
         </div>
         """
         for idx, el in enumerate(elems, start=1)
@@ -2555,8 +2640,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     line-height: 1.14;
     color: #FFFFFF;
     letter-spacing: -0.025em;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
     text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
@@ -2694,8 +2779,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: #FFFFFF;
     line-height: 1.2;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -2705,8 +2790,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {p["muted"]};
     margin-top: 4px;
     line-height: 1.25;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -2883,8 +2968,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: #FFFFFF;
     line-height: 1.2;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -2894,8 +2979,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {p["muted"]};
     margin-top: 6px;
     line-height: 1.28;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -2993,8 +3078,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: #FFFFFF;
     line-height: 1.2;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -3006,8 +3091,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {p["muted"]};
     line-height: 1.32;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -3081,8 +3166,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: #FFFFFF;
     line-height: 1.22;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -3091,8 +3176,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {p["muted"]};
     line-height: 1.32;
-    word-break: normal;
-    overflow-wrap: anywhere;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
@@ -3203,6 +3288,8 @@ def generate_x_card_files(
     return {
         "layout_id": spec.layout_id,
         "layout_label": LAYOUT_LABELS[spec.layout_id],
+        "visual_motif": spec.visual_motif,
+        "visual_motif_label": VISUAL_MOTIF_LABELS.get(spec.visual_motif, spec.visual_motif),
         "palette_id": spec.palette_id,
         "palette_label": PALETTES[spec.palette_id]["label"],
         "html_path": str(html_path),
