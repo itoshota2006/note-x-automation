@@ -49,9 +49,10 @@ DEFAULT_X_HANDLE = "@pt110pt"
 
 MAX_TITLE_CHARS = 22
 MAX_FOCUS_CHARS = 18
-MAX_INTERP_CHARS = 28
+MAX_INTERP_CHARS = 38
 MAX_HEADER_CHARS = 12
 MAX_LABEL_CHARS = 8
+MAX_BADGE_CHARS = 26
 MAX_ELEMENTS = 3
 MATRIX_ELEMENTS = 4
 
@@ -128,6 +129,18 @@ PALETTES: dict[str, dict[str, str]] = {
         "neg_strong": "#EF4444",
         "neg_text": "#FCA5A5",
         "neg_soft": "rgba(239, 68, 68, 0.16)",
+        "alert_bg": "#1F1726",
+        "alert_border": "#EF4444",
+        "alert_strong": "#EF4444",
+        "alert_bright": "#FCA5A5",
+        "alert_text": "#FCA5A5",
+        "alert_soft": "rgba(239, 68, 68, 0.22)",
+        "alert_beacon_fill": "rgba(234, 88, 12, 0.32)",
+        "alert_beacon_stroke": "#FB923C",
+        "alert_critical_grad": "linear-gradient(145deg, #DC2626 0%, #EA580C 100%)",
+        "alert_critical_shadow": "rgba(220, 38, 38, 0.38)",
+        "alert_critical_num": "#DC2626",
+        "alert_bar": "#EF4444",
         "pos_strong": "#10B981",
         "pos_soft": "rgba(16, 185, 129, 0.18)",
         "text": "#F8FAFC",
@@ -155,6 +168,18 @@ PALETTES: dict[str, dict[str, str]] = {
         "neg_strong": "#EF4444",
         "neg_text": "#FCA5A5",
         "neg_soft": "rgba(239, 68, 68, 0.16)",
+        "alert_bg": "#1F1726",
+        "alert_border": "#EF4444",
+        "alert_strong": "#EF4444",
+        "alert_bright": "#FCA5A5",
+        "alert_text": "#FCA5A5",
+        "alert_soft": "rgba(239, 68, 68, 0.22)",
+        "alert_beacon_fill": "rgba(234, 88, 12, 0.32)",
+        "alert_beacon_stroke": "#FB923C",
+        "alert_critical_grad": "linear-gradient(145deg, #DC2626 0%, #EA580C 100%)",
+        "alert_critical_shadow": "rgba(220, 38, 38, 0.38)",
+        "alert_critical_num": "#DC2626",
+        "alert_bar": "#EF4444",
         "pos_strong": "#10B981",
         "pos_soft": "rgba(16, 185, 129, 0.18)",
         "text": "#F8FAFC",
@@ -176,12 +201,24 @@ PALETTES: dict[str, dict[str, str]] = {
         "accent_soft": "rgba(6, 182, 212, 0.16)",
         "hero_grad": "linear-gradient(145deg, #0284C7 0%, #06B6D4 100%)",
         "hero_shadow": "rgba(6, 182, 212, 0.36)",
-        "secondary": "#F97316",
+        "secondary": "#3B82F6",
         "neg_bg": "#1F1726",
         "neg_border": "#EF4444",
         "neg_strong": "#EF4444",
         "neg_text": "#FCA5A5",
         "neg_soft": "rgba(239, 68, 68, 0.16)",
+        "alert_bg": "#0F2537",
+        "alert_border": "#06B6D4",
+        "alert_strong": "#06B6D4",
+        "alert_bright": "#38BDF8",
+        "alert_text": "#67E8F9",
+        "alert_soft": "rgba(6, 182, 212, 0.22)",
+        "alert_beacon_fill": "rgba(56, 189, 248, 0.28)",
+        "alert_beacon_stroke": "#38BDF8",
+        "alert_critical_grad": "linear-gradient(145deg, #0284C7 0%, #06B6D4 100%)",
+        "alert_critical_shadow": "rgba(6, 182, 212, 0.38)",
+        "alert_critical_num": "#0284C7",
+        "alert_bar": "#06B6D4",
         "pos_strong": "#10B981",
         "pos_soft": "rgba(16, 185, 129, 0.18)",
         "text": "#F8FAFC",
@@ -202,31 +239,34 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 - **単語・文節の途中切れ絶対禁止**：文字数超過による途中切断（例：「陽」「立脚初期〜中」「A陽性・患側回旋」など助詞・単語の途中で切れる表現）は厳禁。必ず各スロットの文字数上限内に収まる、意味が完結した自然な日本語フレーズで書くこと。
 - **単語割れ（例：「骨 / 盤回旋」「歩 / 幅」）防止**：可能な限り1行で収まる簡潔な表現、または自然な文節の区切りで改行（`\\n`）を入れても読みやすい短文設計にすること。
 - 【スロット別 文字数上限（全角換算・厳守）】
-  - `conclusion_title`：記事タイトルの丸コピペ禁止。**全角12〜20文字以内**のサムネ級タイトル（疑問形・途中切れ禁止）。
+  - `badge`（左上バッジ・任意〜推奨）：**全角24文字以内**。元データ・本文で具体的な疾患名・術式名・評価名（例：腰部脊柱管狭窄症（LSS）、TKA術後、変性半月板断裂など）を扱っている場合、`conclusion_title` に含めないときは**必ず `badge` に含める**（例：`臨床評価｜腰部脊柱管狭窄症（LSS）`）。
+  - `conclusion_title`：記事タイトルの丸コピペ禁止。**全角12〜20文字以内**のサムネ級タイトル（疑問形・途中切れ禁止）。画像単体で保存・引用されたときに文脈が分かるよう、対象疾患名・術式名・評価名は `conclusion_title` または `badge` のいずれかに**必ず**含めること。
   - `title_highlight`：`conclusion_title` 内でアクセント色で強調する最重要語句（必ず部分文字列）。
   - 各要素の `label`：**全角8文字以内**の短いステップ名・項目タグ（例：「原因」「代償」「評価・介入」「項目1・2」「判定基準」）。
   - 各要素の `focus`：**全角16文字以内**（`layout_matrix` は**全角12文字以内**推奨）の完結した見出し。
-  - 各要素の `interpretation`：**全角26文字以内**の完結した補足・判断基準・臨床アクション（句点「。」不要、体言止めまたは短い終止形）。
+  - 各要素の `interpretation`：**全角26〜36文字以内**の完結した補足・判断基準・臨床アクション（句点「。」不要、体言止めまたは短い終止形）。
+    - **具体化ルール（厳守）**：中止基準や評価ポイントで「明確な閾値を設ける」「安全に配慮する」「適切に管理する」等の抽象表現だけで終わらせず、臨床で使える具体例（例：`下肢痛・しびれの急増や脱力感など、安全にテストを中断する明確な閾値を設ける`）を必ず1フレーズ添えること。
+    - **日本語表記ルール（厳守）**：箇条書きやカード文言で助詞の「や」を2回以上連続させない（NG例：「腫脹や熱感やAMI」→ OK例：「腫脹・熱感・AMI」のように中黒「・」や読点「、」を使う）。
   - `left_header` / `right_header`（`layout_matrix` 時のみ）：**全角10文字以内**。
 - スロット間での文言重複は絶対禁止（同じ単語やフレーズを別カードで繰り返さない）。
 - **X投稿文との役割分担**：投稿文の箇条書きをそのまま丸コピペせず、図解として一目で因果・手順・対比が伝わる見出しと補足に再構成すること。
 
 【レイアウト自動選択（テーマに最も合う1種をLLM自身が選ぶ）】
-  1. "layout_timeline" : 運動連鎖・メカニズム・段階ステップ（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）
-  2. "layout_flow"     : 評価手順・鑑別フロー・テストクラスター・判定基準（3ステップの診断・運用ルート）
+  1. "layout_timeline" : 運動連鎖・メカニズム（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）※**動作・姿勢・関節・筋活動の因果メカニズム**に限定。
+  2. "layout_flow"     : 評価手順・鑑別フロー・テストクラスター・判定基準・**時期別フェーズ管理**（炎症管理→完全伸展→時期切替、急性期→回復期→生活期などの段階遷移・運用ルート）
   3. "layout_matrix"   : NG vs 正解／従来の捉え方 vs 臨床の正解軸（左右2項目ずつ・計4項目の完全対称スプリット）
   4. "layout_hero"     : 数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等の明確な臨床基準数値・割合データがある場合のみ。単なる項目数「3原則の3」等は絶対禁止）
   5. "layout_grid"     : 危険サイン・リスク管理（レッドフラッグ・禁忌・中止基準のトピックに限定）
   ※「直近で使用済み（回避指定）」のレイアウトが指示された場合は、それ以外からテーマに最も合うレイアウトを選ぶこと。
 
-【上段SVGビジュアル（visual_motif）の自動選択（テーマと直感的に結びつくものを選択）】
+【上段SVGビジュアル（visual_motif）の自動選択（下段ステップ内容との整合性厳守）】
   - `layout_timeline` 時：
-    - `"posture"` : 人の立位・歩行・代償・正中位のピクトグラム（歩行・姿勢・体幹・骨盤・起立・バランス）
+    - `"posture"` : 人の立位・歩行・代償・正中位のピクトグラム（**歩行・姿勢・体幹・骨盤・起立・バランスなど「動作・アライメントの遷移」を直接扱うトピックにのみ割り当てること**。時期別フェーズ管理（例：炎症管理→完全伸展→時期切替）や術後プロトコルでは棒人間の姿勢図と意味がズレるため絶対に使用禁止とし、代わりに `layout_flow`（`flow_eval`）を選ぶこと）
     - `"joint"`   : 関節軸・角度・荷重ベクトルの図解（可動域・伸展/屈曲/回旋・靭帯・荷重・インピンジメント）
     - `"emg"`     : 筋活動・筋電図波形・協調活動（筋出力・サボり・過活動・筋電図）
   - `layout_flow` 時：
     - `"cluster_test"` : 複数テスト項目を統合→組み合わせ判定→確度UPのクラスター評価アイコン（Wainnerクラスター・複合テスト・複数項目判定）
-    - `"flow_eval"`    : スクリーニング→鑑別フィルタ→判定ターゲットの診断フローアイコン（鑑別手順・評価順・負荷更新フロー）
+    - `"flow_eval"`    : スクリーニング→鑑別フィルタ→判定ターゲットの診断・段階フローアイコン（鑑別手順・評価順・負荷更新フロー・**時期別フェーズ管理**）
   - `layout_matrix` 時：
     - `"compare_load"`    : NG負荷ミス（不足/過負荷）vs OK適正漸増バーの比較グラフ（筋トレ・高負荷・Windlass・遠心性・ストレッチのみvs負荷）
     - `"compare_posture"` : NG代償姿勢ピクトグラム vs OK正中位ピクトグラムの比較（動作・姿勢・フォームのNG vs 正解）
@@ -257,6 +297,7 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 {
   "layout_id": "layout_timeline | layout_flow | layout_matrix | layout_hero | layout_grid",
   "visual_motif": "posture | joint | emg | flow_eval | cluster_test | compare_chart | compare_load | compare_posture | metric | alert",
+  "badge": "全角24文字以内の左上バッジ（疾患名・評価名をタイトルに含めない場合は必ずここへ記載。例: '臨床評価｜腰部脊柱管狭窄症（LSS）'）",
   "conclusion_title": "全角12〜20文字以内の完結したキャッチコピー（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
   "relation_type": "contrast または flow",
@@ -1123,6 +1164,21 @@ def _is_post_copy_paste(card_text: str, post_bullets: list[str]) -> bool:
     return False
 
 
+def _has_repeated_ya_particle(text: str) -> bool:
+    """Detect repeated 'や' particle in the same phrase/line (e.g., '腫脹や熱感やAMI')."""
+    if not text:
+        return False
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        # Match 'XやYやZ' pattern within a single clause (excluding punctuation breaks)
+        for clause in re.split(r"[。、！？!?]", s):
+            if re.search(r"[^\sや・、。]{1,12}や[^\sや・、。]{1,12}や[^\s・、。]{1,12}", clause):
+                return True
+    return False
+
+
 def validate_x_card_dict(
     data: dict[str, Any],
     *,
@@ -1140,6 +1196,7 @@ def validate_x_card_dict(
 
     layout_id = str(data.get("layout_id") or "").strip()
     visual_motif = str(data.get("visual_motif") or "").strip().lower()
+    badge_val = str(data.get("badge") or "").strip()
     title = str(data.get("conclusion_title") or "").strip()
     title_highlight = str(data.get("title_highlight") or "").strip()
     takeaway = str(data.get("takeaway") or "").strip()
@@ -1167,6 +1224,9 @@ def validate_x_card_dict(
                 f"visual_motif（{visual_motif}）は{layout_id}と不整合です。"
                 f"許可値（{', '.join(compat)}）からテーマに最も合うものを選んでください"
             )
+
+    if badge_val and _visual_len(badge_val) > MAX_BADGE_CHARS + 1.0:
+        errors.append(f"badgeが長すぎます（全角{MAX_BADGE_CHARS}文字以内にしてください: {badge_val}）")
 
     if not title:
         errors.append("conclusion_titleが空です")
@@ -1232,6 +1292,30 @@ def validate_x_card_dict(
                         "STEP1=原因 → STEP2=起きる問題・代償現象 → STEP3=評価・介入の正解 を厳守してください"
                     )
                     break
+            if visual_motif == "posture":
+                timeline_all = " ".join(
+                    [title]
+                    + [
+                        f"{e.get('label', '')} {e.get('focus', '')} {e.get('interpretation', '')}"
+                        for e in elements
+                        if isinstance(e, dict)
+                    ]
+                )
+                phase_hits = sum(
+                    1
+                    for kw in ("時期別", "フェーズ", "炎症管理", "時期切替", "急性期", "回復期", "生活期", "優先順位", "移行判断", "術後早期")
+                    if kw in timeline_all
+                )
+                posture_hits = sum(
+                    1
+                    for kw in ("代償", "アライメント", "体幹", "骨盤", "重心", "正中位", "立位", "座位", "起立", "前傾", "後傾", "側屈")
+                    if kw in timeline_all
+                )
+                if phase_hits >= 2 and posture_hits <= 1:
+                    errors.append(
+                        "時期別フェーズ管理のトピックに layout_timeline + posture（棒人間ピクトグラム）は不整合です。"
+                        "layout_flow（visual_motif: 'flow_eval'）等の段階フロー型レイアウトを選択してください"
+                    )
 
         if layout_id == "layout_hero":
             if not big_number:
@@ -1298,13 +1382,15 @@ def validate_x_card_dict(
                     break
 
     joined = " ".join(
-        [title, takeaway, left_header, right_header, section_header, big_number_label]
+        [badge_val, title, takeaway, left_header, right_header, section_header, big_number_label]
         + [
             f"{e.get('label', '')} {e.get('focus', '')} {e.get('interpretation', '')}"
             for e in (elements or [])
             if isinstance(e, dict)
         ]
     )
+    if _has_repeated_ya_particle(joined):
+        errors.append("助詞「や」の連続（例：AやBやC）を検出しました。中黒「・」または読点「、」に書き換えてください")
     for bad in FORBIDDEN_DEV_LABELS:
         if bad.lower() in joined.lower():
             errors.append(f"禁止メタラベル混入: {bad}")
@@ -1676,7 +1762,13 @@ def build_x_card_spec_from_structured(
     if visual_motif not in compat_motifs:
         visual_motif = _detect_visual_motif(combined_text, chosen_layout)
 
-    clean_badge = _sanitize_placeholder(badge).strip() or "臨床視点"
+    data_badge = _sanitize_placeholder(str(data.get("badge") or "")).strip()
+    if mode == "noon_pearl" and data_badge:
+        data_badge = _strip_forbidden_noon_words(data_badge)
+    if data_badge and _visual_len(data_badge) <= MAX_BADGE_CHARS + 1.0:
+        clean_badge = data_badge
+    else:
+        clean_badge = _sanitize_placeholder(badge).strip() or "臨床視点"
 
     return XCardSpec(
         badge=clean_badge,
@@ -1949,7 +2041,9 @@ def _card_interp_font_size(interp: str, *, is_matrix: bool = False) -> int:
         return 22
     if n <= 23:
         return 20
-    return 18
+    if n <= 29:
+        return 18
+    return 17
 
 
 def _big_num_font_size(num_str: str) -> int:
@@ -2436,22 +2530,28 @@ def _svg_flow_pipeline(p: dict[str, str], motif: str = "flow_eval") -> str:
 
 
 def _svg_grid_alert(p: dict[str, str]) -> str:
-    """Large full-width clinical alert radar / pulse wave SVG for layout_grid."""
-    return """
+    """Large full-width clinical alert radar / pulse wave SVG for layout_grid, honoring palette colors."""
+    alert_bg = p.get("alert_bg", p["neg_bg"])
+    alert_strong = p.get("alert_strong", p["neg_strong"])
+    alert_bright = p.get("alert_bright", p["neg_text"])
+    alert_soft = p.get("alert_soft", "rgba(239,68,68,0.22)")
+    beacon_fill = p.get("alert_beacon_fill", "rgba(234,88,12,0.32)")
+    beacon_stroke = p.get("alert_beacon_stroke", "#FB923C")
+    return f"""
     <svg class="stage-banner-svg" viewBox="0 0 1120 144" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="4" y="8" width="1112" height="128" rx="18" fill="#1F1726" stroke="#EF4444" stroke-opacity="0.65" stroke-width="2.5"/>
+      <rect x="4" y="8" width="1112" height="128" rx="18" fill="{alert_bg}" stroke="{alert_strong}" stroke-opacity="0.65" stroke-width="2.5"/>
       <!-- Pulse Wave across banner -->
       <path d="M 28 74 L 220 74 L 244 74 L 262 30 L 282 114 L 304 42 L 322 74 L 510 74 L 532 74 L 552 24 L 572 118 L 594 38 L 614 74 L 810 74 L 832 74 L 852 28 L 872 114 L 892 44 L 912 74 L 1092 74"
-            stroke="#EF4444" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            stroke="{alert_strong}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
       <!-- 3 Alert Beacons aligned above cards -->
       <g transform="translate(152, 42)">
-        <polygon points="30,4 58,54 2,54" fill="#EF4444" fill-opacity="0.25" stroke="#FCA5A5" stroke-width="3.5" stroke-linejoin="round"/>
+        <polygon points="30,4 58,54 2,54" fill="{alert_strong}" fill-opacity="0.25" stroke="{alert_bright}" stroke-width="3.5" stroke-linejoin="round"/>
         <line x1="30" y1="20" x2="30" y2="36" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
         <circle cx="30" cy="45" r="2.8" fill="#FFFFFF"/>
       </g>
-      <circle cx="560" cy="74" r="22" fill="rgba(239,68,68,0.22)" stroke="#EF4444" stroke-width="3"/>
-      <circle cx="560" cy="74" r="9" fill="#FCA5A5"/>
-      <circle cx="948" cy="74" r="26" fill="rgba(234,88,12,0.32)" stroke="#FB923C" stroke-width="3.5"/>
+      <circle cx="560" cy="74" r="22" fill="{alert_soft}" stroke="{alert_strong}" stroke-width="3"/>
+      <circle cx="560" cy="74" r="9" fill="{alert_bright}"/>
+      <circle cx="948" cy="74" r="26" fill="{beacon_fill}" stroke="{beacon_stroke}" stroke-width="3.5"/>
       <circle cx="948" cy="74" r="11" fill="#FFFFFF"/>
     </svg>
     """
@@ -2658,8 +2758,8 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str]) -> str:
             <span class="alert-num {'is-critical' if idx == len(elems) else ''}">⚠ 0{idx}</span>
             {f'<span class="alert-tag {"is-critical" if idx == len(elems) else ""}">{_esc(el.label)}</span>' if el.label else ''}
           </div>
-          <div class="alert-focus {'is-critical' if idx == len(elems) else ''}">{_format_card_text_html(el.focus)}</div>
-          <div class="alert-interp {'is-critical' if idx == len(elems) else ''}">{_format_card_text_html(el.interpretation)}</div>
+          <div class="alert-focus {'is-critical' if idx == len(elems) else ''}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
+          <div class="alert-interp {'is-critical' if idx == len(elems) else ''}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
         </div>
         """
         for idx, el in enumerate(elems, start=1)
@@ -2690,7 +2790,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     title_px = _title_font_size(spec.conclusion_title)
     title_html = _render_highlighted_title(spec.conclusion_title, spec.title_highlight)
     is_alert = layout_id == "layout_grid"
-    accent_bar_color = p["neg_strong"] if is_alert else p["accent"]
+    accent_bar_color = p.get("alert_bar", p["neg_strong"]) if is_alert else p["accent"]
 
     return f"""<!DOCTYPE html>
 <html lang="ja">
@@ -3256,8 +3356,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-height: 0;
     overflow: hidden;
     background: {p["surface"]};
-    border: 2.5px solid {p["neg_border"]};
-    border-top: 8px solid {p["neg_strong"]};
+    border: 2.5px solid {p.get("alert_border", p["neg_border"])};
+    border-top: 8px solid {p.get("alert_strong", p["neg_strong"])};
     border-radius: 22px;
     padding: 20px 22px;
     display: flex;
@@ -3267,12 +3367,12 @@ def build_x_card_html(spec: XCardSpec) -> str:
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   }}
   .alert-card.is-critical {{
-    background: linear-gradient(145deg, #DC2626 0%, #EA580C 100%);
+    background: {p.get("alert_critical_grad", "linear-gradient(145deg, #DC2626 0%, #EA580C 100%)")};
     border: 2.5px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 14px 34px rgba(220, 38, 38, 0.38);
+    box-shadow: 0 14px 34px {p.get("alert_critical_shadow", "rgba(220, 38, 38, 0.38)")};
   }}
   .alert-num {{
-    background: {p["neg_strong"]};
+    background: {p.get("alert_strong", p["neg_strong"])};
     color: #FFFFFF;
     font-size: 19px;
     font-weight: 900;
@@ -3282,12 +3382,12 @@ def build_x_card_html(spec: XCardSpec) -> str:
   }}
   .alert-num.is-critical {{
     background: #FFFFFF;
-    color: #DC2626;
+    color: {p.get("alert_critical_num", "#DC2626")};
   }}
   .alert-tag {{
     font-size: 17px;
     font-weight: 900;
-    color: {p["neg_text"]};
+    color: {p.get("alert_text", p["neg_text"])};
   }}
   .alert-tag.is-critical {{ color: rgba(255, 255, 255, 0.95); }}
   .alert-focus {{

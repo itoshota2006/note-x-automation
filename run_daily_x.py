@@ -49,6 +49,7 @@ from x_card_renderer import (  # noqa: E402
     GoogleFlowRecommendation,
     _call_llm_text,
     _extract_json_object,
+    _has_repeated_ya_particle,
     build_x_card_spec_from_article,
     evaluate_google_flow_recommendation,
     format_google_flow_section,
@@ -1428,6 +1429,8 @@ def _validate_night_two_part_post(
     for directive in NIGHT_DIRECTIVE_PHRASES:
         if directive in combined_posts:
             errs.append(f"指示口調を検出: {directive}")
+    if _has_repeated_ya_particle(main_post):
+        errs.append("本投稿の箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
     main_lines = [ln.strip() for ln in main_post.splitlines() if ln.strip()]
     if main_lines:
         first_line = main_lines[0]
@@ -1548,6 +1551,7 @@ def generate_night_post_and_card(
         "- **必ずX換算240文字以内（全角約110〜116字以内目安）**厳守。\n"
         "- 1行目（フック）：論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』『〜いませんか？』）を禁止し、臨床現場の迷い・失敗・あるあるを突く自然な一文で始め、文末は「。」または「？」で結ぶ。\n"
         "- 1行目のあとに必ず空行を入れ、箇条書き（・〜）を2〜3点書く（各行末に句点「。」は付けない）。\n"
+        "- 箇条書きでは助詞の「や」を2回以上連続させない（NG例：『・術後早期は腫脹や熱感やAMIが主敵』→ OK例：『・術後早期は腫脹・熱感・AMIが主敵』のように中黒「・」や読点「、」を使う）。\n"
         "- 箇条書きのあとに空行を入れ、**card.layout_id と必ず一致する画像誘導文＋リプ欄誘導（末尾👇・句点なし）**で締める。\n"
         "  - layout_timeline 時例：『運動連鎖の整理は図解、詳細はリプ欄へ👇』\n"
         "  - layout_flow 時例：『評価フローの全体像は図解、詳細はリプ欄へ👇』\n"
