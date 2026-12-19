@@ -4,16 +4,20 @@
   "cycle": 2,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_flow",
-    "layout_matrix"
+    "layout_grid",
+    "layout_flow"
   ],
   "used_source_ids": [
     "kb-cervical-radiculopathy-wainner",
-    "kb-plantar-heel-windlass"
+    "kb-plantar-heel-windlass",
+    "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
+    "kb-degenerative-meniscus-fidelity"
   ],
   "used_topics": [
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
-    "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング"
+    "足底踵部痛のWindlass機構を活用した高負荷筋力トレーニング",
+    "歩行テストにおける測定条件と中止基準の統一",
+    "変性半月板断裂（ロッキングなし）における運動療法の位置づけ"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -782,6 +786,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-20",
+      "slot": "next_morning",
+      "cycle": 2,
+      "source_id": "75a47cd1-7184-4cc2-903b-b48aea68146d__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": "865201ce-82a7-4c5f-979c-50b6d052e6fb",
+      "topic": "歩行テストにおける測定条件と中止基準の統一",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "腰部脊柱管狭窄症（LSS）の歩行・リハビリテーション文献レビュー.pdf",
+      "layout_id": "layout_grid",
+      "visual_motif": "alert",
+      "palette_id": "eval_reasoning",
+      "google_flow_recommend": "YES",
+      "post_preview": "腰部脊柱管狭窄症の歩行測定で条件がバラバラになるケースはありませんか？\n\n・速度や傾斜の不統一\n・時間や補助具の設定ミス\n・中止基準の曖昧さ\n\n環境が変わると経時変化を追えません。\n\n安全な中止基準と測定条件は図解にまとめました👇",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-20",
+      "slot": "next_noon",
+      "cycle": 2,
+      "source_id": "kb-degenerative-meniscus-fidelity",
+      "source_origin": "knowledge_base",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": null,
+      "topic": "変性半月板断裂（ロッキングなし）における運動療法の位置づけ",
+      "domain": "運動器・膝関節",
+      "reference": "Sihvonen et al., N Engl J Med 2013 / Ann Rheum Dis 2020 (FIDELITY trial); Kise et al., BMJ 2016",
+      "layout_id": "layout_flow",
+      "visual_motif": "flow_eval",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "ロッキングのない変性半月板断裂で手術を急ぐ必要はあるのか？\n\n・シャム手術や運動療法で長期成績に大差はない\n・機械的ロックを伴わない症例は保存が第一選択\n\n適応の判断と運動の組み立て方は図解にまとめました👇",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [
@@ -792,5 +838,5 @@
       "next_cycle": 2
     }
   ],
-  "last_updated_jst": "2026-12-17T19:28:33+09:00"
+  "last_updated_jst": "2026-12-19T22:43:05+09:00"
 }
