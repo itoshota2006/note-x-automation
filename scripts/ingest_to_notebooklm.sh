@@ -550,7 +550,9 @@ gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
 openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
 
 if gemini_key:
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+    if model.startswith("models/"):
+        model = model[len("models/"):]
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
     payload = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],

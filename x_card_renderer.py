@@ -32,6 +32,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -500,7 +501,164 @@ def sync_post_cta_with_layout(
     return s
 
 
-def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: float = 0.25, max_tokens: int = 512) -> str | None:
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-latest",
+)
+_RESOLVED_GEMINI_MODEL: str | None = None
+
+
+def _normalize_gemini_model_name(model: str) -> str:
+    """Strip whitespace and any leading 'models/' prefix so URL encoding never creates 404s."""
+    cleaned = (model or "").strip()
+    if cleaned.startswith("models/"):
+        cleaned = cleaned[len("models/") :].strip()
+    return cleaned or DEFAULT_GEMINI_MODEL
+
+
+def _discover_gemini_models(gemini_key: str) -> list[str]:
+    """Query the Gemini ListModels endpoint to find generateContent-capable Flash models for this key."""
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models"
+        f"?key={urllib.parse.quote(gemini_key, safe='')}"
+    )
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        print(f"[x_card][llm] Gemini ListModels discovery failed: {exc}")
+        return []
+
+    excluded_tokens = ("embedding", "tts", "image", "imagen", "veo", "audio", "aqa", "robotics", "lyria", "bisection")
+    discovered: list[tuple[int, str]] = []
+    for item in data.get("models", []):
+        if not isinstance(item, dict):
+            continue
+        methods = item.get("supportedGenerationMethods") or []
+        if "generateContent" not in methods:
+            continue
+        name = _normalize_gemini_model_name(str(item.get("name") or ""))
+        low = name.lower()
+        if not low.startswith("gemini-"):
+            continue
+        if any(tok in low for tok in excluded_tokens):
+            continue
+        # Prioritize stable flash-lite / flash models (highest version first)
+        score = 0
+        if "flash-lite" in low:
+            score += 300
+        elif "flash" in low:
+            score += 200
+        if "preview" not in low and "exp" not in low:
+            score += 50
+        m_ver = re.search(r"gemini-(\d+)(?:\.(\d+))?", low)
+        if m_ver:
+            major = int(m_ver.group(1))
+            minor = int(m_ver.group(2) or 0)
+            score += major * 20 + minor
+        discovered.append((score, name))
+
+    discovered.sort(key=lambda pair: (-pair[0], pair[1]))
+    return [name for _, name in discovered]
+
+
+def _call_gemini_generate_content(
+    gemini_key: str,
+    system_prompt: str,
+    user_prompt: str,
+    *,
+    temperature: float = 0.25,
+    max_tokens: int = 2048,
+    response_mime_type: str | None = None,
+    log_tag: str = "[x_card][llm]",
+) -> str | None:
+    """Call Gemini v1beta generateContent with automatic 404/429 model fallback and dynamic discovery."""
+    global _RESOLVED_GEMINI_MODEL
+
+    requested = _normalize_gemini_model_name(
+        os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    )
+    candidates: list[str] = []
+    for m in (_RESOLVED_GEMINI_MODEL, requested, *GEMINI_FALLBACK_MODELS):
+        if m:
+            norm = _normalize_gemini_model_name(m)
+            if norm not in candidates:
+                candidates.append(norm)
+
+    generation_config: dict[str, Any] = {
+        "temperature": temperature,
+        "maxOutputTokens": max_tokens,
+    }
+    if response_mime_type:
+        generation_config["responseMimeType"] = response_mime_type
+
+    payload = {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": generation_config,
+    }
+    encoded_payload = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+    tried: set[str] = set()
+    discovered_once = False
+    idx = 0
+    while idx < len(candidates):
+        model = candidates[idx]
+        idx += 1
+        if model in tried:
+            continue
+        tried.add(model)
+
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{urllib.parse.quote(model, safe='')}:generateContent"
+            f"?key={urllib.parse.quote(gemini_key, safe='')}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=encoded_payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            text = "".join(
+                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+            ).strip()
+            if _RESOLVED_GEMINI_MODEL != model:
+                if model != requested:
+                    print(f"{log_tag} Gemini model fallback succeeded: {requested} -> {model}")
+                _RESOLVED_GEMINI_MODEL = model
+            return text
+        except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="ignore").strip().replace("\n", " ")[:300]
+            except Exception:
+                pass
+            print(f"{log_tag} Gemini HTTP {exc.code} for model={model}: {err_body or exc.reason}")
+            if exc.code in (404, 429):
+                if _RESOLVED_GEMINI_MODEL == model:
+                    _RESOLVED_GEMINI_MODEL = None
+                # If all static candidates are exhausted, dynamically discover models available for this key
+                if idx >= len(candidates) and not discovered_once:
+                    discovered_once = True
+                    for dm in _discover_gemini_models(gemini_key)[:6]:
+                        if dm not in tried and dm not in candidates:
+                            candidates.append(dm)
+                continue
+            raise
+    return None
+
+
+def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: float = 0.25, max_tokens: int = 1024) -> str | None:
     """Call Gemini or OpenAI for plain-text output (used for 240-char auto-rewrite)."""
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -508,29 +666,16 @@ def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: f
         return None
     try:
         if gemini_key:
-            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{urllib.parse.quote(model, safe='')}:generateContent"
-                f"?key={urllib.parse.quote(gemini_key, safe='')}"
+            text = _call_gemini_generate_content(
+                gemini_key,
+                system_prompt,
+                user_prompt,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                log_tag="[x_post][rewrite]",
             )
-            payload = {
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            return "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-            ).strip()
+            if text is not None:
+                return text
         if openai_key:
             model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
             payload = {
@@ -1208,33 +1353,17 @@ def _call_llm_text(system_prompt: str, user_prompt: str) -> str | None:
 
     try:
         if gemini_key:
-            model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{urllib.parse.quote(model, safe='')}:generateContent"
-                f"?key={urllib.parse.quote(gemini_key, safe='')}"
+            text = _call_gemini_generate_content(
+                gemini_key,
+                system_prompt,
+                user_prompt,
+                temperature=0.25,
+                max_tokens=4096,
+                response_mime_type="application/json",
+                log_tag="[x_card][llm]",
             )
-            payload = {
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                "generationConfig": {
-                    "temperature": 0.25,
-                    "maxOutputTokens": 2048,
-                    "responseMimeType": "application/json",
-                },
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            return "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-            ).strip()
+            if text is not None:
+                return text
 
         if openai_key:
             model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"

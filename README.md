@@ -26,7 +26,7 @@
 
 `Settings` → `Secrets and variables` → `Actions` → `Variables` で使用モデルを変更できます。
 
-- `GEMINI_MODEL`（既定値：`gemini-2.5-flash`、高品質重視なら `gemini-2.5-pro` など）
+- `GEMINI_MODEL`（既定値：`gemini-3.5-flash-lite`、高品質重視なら `gemini-3.8-flash` など）
 - `OPENAI_MODEL`（既定値：`gpt-4o`）
 
 ## テーマの追加方法
