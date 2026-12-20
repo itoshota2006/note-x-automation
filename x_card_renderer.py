@@ -100,10 +100,10 @@ LAYOUT_COMPATIBLE_MOTIFS: dict[str, tuple[str, ...]] = {
 
 # Internal labels for logs/email metadata ONLY — NEVER rendered inside the PNG image.
 LAYOUT_LABELS: dict[str, str] = {
-    "layout_matrix": "誤解 vs 正解（左右2対2スプリット型）",
+    "layout_matrix": "NG例 vs OK例（左右対比スプリット型）",
     "layout_hero": "数値・割合／カットオフ（ビッグナンバー型）",
-    "layout_flow": "評価手順・鑑別フロー（診断フローチャート型）",
-    "layout_grid": "危険サイン・リスク管理（アラート型）",
+    "layout_flow": "分岐・判断フロー（評価手順・判定フロー型）",
+    "layout_grid": "現場チェックリスト・リスク管理（チェック型）",
     "layout_timeline": "運動連鎖・メカニズム（原因→代償→正解ステップ図）",
 }
 
@@ -232,71 +232,72 @@ PALETTES: dict[str, dict[str, str]] = {
 # ---------------------------------------------------------------------------
 
 X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォグラフィック・アートディレクターです。
-提供された臨床記事・知見から、Xのタイムラインで「一目で指が止まる」サムネ級の図解カード専用JSONを設計してください。
+提供された臨床記事・知見から、「投稿本文の要約」ではなく**「画像単体でインプット・保存できる視覚的な図解」**となるサムネ級カード専用JSONを設計してください。
 
-【最重要デザインルール（本文とは独立設計＆文字切れ・単語割れ完全禁止）】
-- **X投稿文の機械的抜粋・ぶつ切り禁止**：図解カード用JSONは、X投稿文の切り貼りではなく、臨床元データから図解専用に独立して構造化すること。
+【最重要デザインルール（本文との役割分離＆スキャン性最優先＆文字切れ・単語割れ完全禁止）】
+- **本文と画像の役割分離（厳守）**：
+  - 投稿本文で書いた箇条書きをそのまま画像に要約・転記することは**絶対禁止**。
+  - 投稿本文では「課題・結論・要点」を伝え、画像（図解カード）には本文に書ききれなかった**「現場ですぐ使える具体例・記録項目・判断基準」**を入れること。
+  - X投稿文の機械的抜粋・ぶつ切りではなく、臨床元データから図解専用に独立して構造化すること。
+- **1要素内は極力削る（10〜15文字程度の体言止め・スキャン重視）**：
+  - 「箱に長い説明文を並べるだけ」の図解は禁止。ぱっと見て一瞬でスキャンできる情報密度にすること。
+  - 冗長な説明文・作文を省き、**10〜15文字程度の短い体言止め**（複数項目を並べる場合は `\\n` で改行した短いリスト）で具体例・数値・記録項目・判断基準を示すこと。
 - **単語・文節の途中切れ絶対禁止**：文字数超過による途中切断（例：「陽」「立脚初期〜中」「A陽性・患側回旋」など助詞・単語の途中で切れる表現）は厳禁。必ず各スロットの文字数上限内に収まる、意味が完結した自然な日本語フレーズで書くこと。
 - **単語割れ（例：「骨 / 盤回旋」「歩 / 幅」）防止**：可能な限り1行で収まる簡潔な表現、または自然な文節の区切りで改行（`\\n`）を入れても読みやすい短文設計にすること。
 - 【スロット別 文字数上限（全角換算・厳守）】
   - `badge`（左上バッジ・任意〜推奨）：**全角24文字以内**。元データ・本文で具体的な疾患名・術式名・評価名（例：腰部脊柱管狭窄症（LSS）、TKA術後、変性半月板断裂など）を扱っている場合、`conclusion_title` に含めないときは**必ず `badge` に含める**（例：`臨床評価｜腰部脊柱管狭窄症（LSS）`）。
   - `conclusion_title`：記事タイトルの丸コピペ禁止。**全角12〜20文字以内**のサムネ級タイトル（疑問形・途中切れ禁止）。画像単体で保存・引用されたときに文脈が分かるよう、対象疾患名・術式名・評価名は `conclusion_title` または `badge` のいずれかに**必ず**含めること。
   - `title_highlight`：`conclusion_title` 内でアクセント色で強調する最重要語句（必ず部分文字列）。
-  - 各要素の `label`：**全角8文字以内**の短いステップ名・項目タグ（例：「原因」「代償」「評価・介入」「項目1・2」「判定基準」）。
-  - 各要素の `focus`：**全角16文字以内**（`layout_matrix` は**全角12文字以内**推奨）の完結した見出し。
-  - 各要素の `interpretation`：**全角26〜36文字以内**の完結した補足・判断基準・臨床アクション（句点「。」不要、体言止めまたは短い終止形）。
-    - **具体化ルール（厳守）**：中止基準や評価ポイントで「明確な閾値を設ける」「安全に配慮する」「適切に管理する」等の抽象表現だけで終わらせず、臨床で使える具体例（例：`下肢痛・しびれの急増や脱力感など、安全にテストを中断する明確な閾値を設ける`）を必ず1フレーズ添えること。
+  - 各要素の `label`：**全角8文字以内**の短い項目タグ（例：「観察ポイント」「基準値・症状」「即中止基準」「測定条件」「記録項目」「NG設定」「OK設定」）。
+  - 各要素の `focus`：**全角10〜15文字以内**（上限16文字、`layout_matrix` は**全角10〜12文字以内**推奨）の完結した短い体言止め見出し。
+  - 各要素の `interpretation`：**10〜15文字程度の体言止めフレーズ**を基本とし（最大でも全角28文字以内目安、2項目を箇条書き風に並べる場合は `\\n` で改行）、現場ですぐ使える具体例・記録項目・判断基準のみを短く記載すること（句点「。」不要）。
+    - **具体化ルール（厳守）**：中止基準や評価ポイントで「明確な閾値を設ける」「安全に配慮する」「適切に管理する」等の抽象表現だけで終わらせず、臨床で使える具体例（例：`下肢痛・しびれ増悪で即中止\\n脱力・ふらつき出現時も中断`）を必ず入れること。
     - **日本語表記ルール（厳守）**：箇条書きやカード文言で助詞の「や」を2回以上連続させない（NG例：「腫脹や熱感やAMI」→ OK例：「腫脹・熱感・AMI」のように中黒「・」や読点「、」を使う）。
   - `left_header` / `right_header`（`layout_matrix` 時のみ）：**全角10文字以内**。
 - スロット間での文言重複は絶対禁止（同じ単語やフレーズを別カードで繰り返さない）。
-- **X投稿文との役割分担**：投稿文の箇条書きをそのまま丸コピペせず、図解として一目で因果・手順・対比が伝わる見出しと補足に再構成すること。
 
-【レイアウト自動選択（テーマに最も合う1種をLLM自身が選ぶ）】
-  1. "layout_timeline" : 運動連鎖・メカニズム（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）※**動作・姿勢・関節・筋活動の因果メカニズム**に限定。
-  2. "layout_flow"     : 評価手順・鑑別フロー・テストクラスター・判定基準・**時期別フェーズ管理**（炎症管理→完全伸展→時期切替、急性期→回復期→生活期などの段階遷移・運用ルート）
-  3. "layout_matrix"   : NG vs 正解／従来の捉え方 vs 臨床の正解軸（左右2項目ずつ・計4項目の完全対称スプリット）
-  4. "layout_hero"     : 数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等の明確な臨床基準数値・割合データがある場合のみ。単なる項目数「3原則の3」等は絶対禁止）
-  5. "layout_grid"     : 危険サイン・リスク管理（レッドフラッグ・禁忌・中止基準のトピックに限定）
+【図解タイプの優先使い分け（箱に文章を並べるだけからの脱却）】
+テーマに応じて以下の**優先3パターン（A・B・C）**を積極的に使い分けること：
+  - **(A) NG例 vs OK例の左右対比 → `"layout_matrix"`**（優先）：間違いやすい設定・やり方 vs 正しい設定・臨床の正解軸を左右2項目ずつ（計4項目）で対比する。
+  - **(B) 分岐・フロー型 → `"layout_flow"`**（優先）：`観察ポイント → 基準値・症状 → 即中止 or 継続` などの判断手順・評価フロー・時期別フェーズ管理を矢印でつなぐ。
+  - **(C) 現場チェックリスト型 → `"layout_grid"`**（優先）：説明文を省き、そのまま現場で使える確認・記録項目や安全管理・中止基準を短く並べる。
+  - 補助レイアウト（該当テーマ時のみ使用）：
+    - `"layout_hero"` : 明確な臨床基準数値・割合・カットオフ値（53%、45点、13.5秒、28kg、5回 等）がある場合のみ（単なる項目数「3原則の3」等は絶対禁止）。
+    - `"layout_timeline"` : **動作・姿勢・関節・筋活動の因果メカニズム**（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解）に限定。時期別フェーズ管理や術後プロトコルでは使用禁止（代わりに `layout_flow` を選ぶこと）。
   ※「直近で使用済み（回避指定）」のレイアウトが指示された場合は、それ以外からテーマに最も合うレイアウトを選ぶこと。
 
-【上段SVGビジュアル（visual_motif）の自動選択（下段ステップ内容との整合性厳守）】
-  - `layout_timeline` 時：
-    - `"posture"` : 人の立位・歩行・代償・正中位のピクトグラム（**歩行・姿勢・体幹・骨盤・起立・バランスなど「動作・アライメントの遷移」を直接扱うトピックにのみ割り当てること**。時期別フェーズ管理（例：炎症管理→完全伸展→時期切替）や術後プロトコルでは棒人間の姿勢図と意味がズレるため絶対に使用禁止とし、代わりに `layout_flow`（`flow_eval`）を選ぶこと）
-    - `"joint"`   : 関節軸・角度・荷重ベクトルの図解（可動域・伸展/屈曲/回旋・靭帯・荷重・インピンジメント）
-    - `"emg"`     : 筋活動・筋電図波形・協調活動（筋出力・サボり・過活動・筋電図）
-  - `layout_flow` 時：
-    - `"cluster_test"` : 複数テスト項目を統合→組み合わせ判定→確度UPのクラスター評価アイコン（Wainnerクラスター・複合テスト・複数項目判定）
-    - `"flow_eval"`    : スクリーニング→鑑別フィルタ→判定ターゲットの診断・段階フローアイコン（鑑別手順・評価順・負荷更新フロー・**時期別フェーズ管理**）
-  - `layout_matrix` 時：
-    - `"compare_load"`    : NG負荷ミス（不足/過負荷）vs OK適正漸増バーの比較グラフ（筋トレ・高負荷・Windlass・遠心性・ストレッチのみvs負荷）
-    - `"compare_posture"` : NG代償姿勢ピクトグラム vs OK正中位ピクトグラムの比較（動作・姿勢・フォームのNG vs 正解）
-    - `"compare_chart"`   : NG低下・停滞曲線 vs OK回復・上昇曲線の比較グラフ（一般的な誤解 vs 正解・主観 vs 客観）
-  - `layout_hero` 時：`"metric"`
+【visual_motif の選択（レイアウトとの整合性厳守）】
+  - `layout_matrix` 時：`"compare_chart"` / `"compare_load"` / `"compare_posture"`
+  - `layout_flow` 時：`"flow_eval"` / `"cluster_test"`
   - `layout_grid` 時：`"alert"`
+  - `layout_hero` 時：`"metric"`
+  - `layout_timeline` 時：`"posture"`（歩行・姿勢・体幹・骨盤・起立・バランスなど「動作・アライメントの遷移」を直接扱うトピックのみ。時期別フェーズ管理では使用禁止） / `"joint"` / `"emg"`
 
 【レイアウト別の厳守ルール】
-1. `layout_matrix`：
+1. `layout_matrix`（NG例 vs OK例の左右対比）：
    - `elements` は必ず**ちょうど4項目**（先頭2つが左側NG用 `symbol: "×"`、後ろ2つが右側OK用 `symbol: "◎"`）。左右2対2で対称にする。
-   - **厳守（NG側への解決策混入禁止）**：左側（`symbol: "×"` の2項目）には**問題点・よくある誤解・陥りやすい落とし穴・従来アプローチの限界のみ**を書くこと。解決策（OK側の内容・推奨エクササイズ・正解基準）を左側（NG側）に絶対に混入させないこと。
-   - 右側（`symbol: "◎"` の2項目）には**臨床の正解軸・推奨アプローチ・適切な判定基準のみ**を書くこと。
-   - `left_header`（10字以内、例：「従来の捉え方」）と `right_header`（10字以内、例：「臨床の正解軸」）を必ず設定する。
-2. `layout_timeline`：
+   - **厳守（NG側への解決策混入禁止）**：左側（`symbol: "×"` の2項目）には**間違いやすい設定・問題点・誤解のみ**を短く書くこと。解決策（OK側の内容・推奨設定・正解基準）を左側（NG側）に絶対に混入させないこと。
+   - 右側（`symbol: "◎"` の2項目）には**正しい設定・臨床の正解軸・具体的な判定基準のみ**を短く書くこと。
+   - `left_header`（10字以内、例：「間違いやすい設定」）と `right_header`（10字以内、例：「正しい測定設定」）を必ず設定する。
+2. `layout_flow`（分岐・フロー型）：
+   - `elements` は必ず**ちょうど3項目**（例：`01 観察ポイント → 02 基準値・症状 → 03 即中止 or 継続`）。
+   - 評価項目やカットオフ値（例：`60度未満`、`3項目以上`、`13.5秒` 等）が元データにある場合は**絶対に欠落させず明記**すること。
+   - 3番目（elements[2]）に最終的な分岐判断・即中止/継続・臨床アクションを置く。
+3. `layout_grid`（現場チェックリスト型・リスク管理）：
+   - `elements` は3項目。説明文を省き、そのまま使える確認・記録項目や具体的基準を短く並べる（各要素内で2項目並べる場合は `\\n` で改行）。
+   - 中止基準や危険サインを含むテーマでは、3番目（elements[2]）に具体的な中止基準・危険サインを1か所に集約して配置する。
+4. `layout_hero`：
+   - `big_number` に根拠のある実数値（例："53%", "45点", "13.5秒"）を必ず設定し、`hero_metric_type`（割合なら `"ratio"`、閾値・カットオフなら `"cutoff"`）と `gauge_pct`（5〜98）を設定する。`elements` は3項目。
+5. `layout_timeline`：
    - `elements` は必ず**ちょうど3項目**とし、因果関係を厳守する：
      - elements[0]（STEP1）：`label: "原因"` など、**原因・引き金**
      - elements[1]（STEP2）：`label: "代償"` など、**起きる問題・代償現象**（※STEP2に解決策・介入策・改善方法を混ぜることは絶対禁止！）
      - elements[2]（STEP3）：`label: "評価・介入"` など、**評価・介入の正解**
-3. `layout_flow`：
-   - `elements` は必ず**ちょうど3項目**。評価項目やカットオフ値（例：`60度未満`、`3項目以上`、`13.5秒` 等）が元データにある場合は**絶対に欠落させず明記**すること。
-   - 3番目（elements[2]）に最終的な判定基準・臨床アクションを置く。
-4. `layout_hero`：
-   - `big_number` に根拠のある実数値（例："53%", "45点", "13.5秒"）を必ず設定し、`hero_metric_type`（割合なら `"ratio"`、閾値・カットオフなら `"cutoff"`）と `gauge_pct`（5〜98）を設定する。`elements` は3項目。
-5. `layout_grid`：
-   - `elements` は3項目。3番目（elements[2]）に最重要の最終判断・中止/連携アクションを置く。
 
 【出力JSONスキーマ（厳守）】
 {
-  "layout_id": "layout_timeline | layout_flow | layout_matrix | layout_hero | layout_grid",
-  "visual_motif": "posture | joint | emg | flow_eval | cluster_test | compare_chart | compare_load | compare_posture | metric | alert",
+  "layout_id": "layout_matrix | layout_flow | layout_grid | layout_hero | layout_timeline",
+  "visual_motif": "compare_chart | compare_load | compare_posture | flow_eval | cluster_test | alert | metric | posture | joint | emg",
   "badge": "全角24文字以内の左上バッジ（疾患名・評価名をタイトルに含めない場合は必ずここへ記載。例: '臨床評価｜腰部脊柱管狭窄症（LSS）'）",
   "conclusion_title": "全角12〜20文字以内の完結したキャッチコピー（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
@@ -308,11 +309,12 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
   "big_number_label": "big_numberの短い補足（12字以内。例: '満点に達する割合'）",
   "gauge_pct": 53,
   "elements": [
-    {"symbol": "× または ◎ または ① または ☑ または ⚠", "label": "8字以内の固有タグ", "focus": "全角16字以内の完結見出し", "interpretation": "全角26字以内の完結補足"}
+    {"symbol": "× または ◎ または ① または ☑ または ⚠", "label": "8字以内の固有タグ", "focus": "全角10〜15字以内の体言止め見出し", "interpretation": "10〜15字程度の体言止め具体項目（2項目は\\n区切り・最大28字目安）"}
   ]
 }
 
 【絶対禁止事項】
+- 投稿本文の箇条書きをそのまま要約・転記することの全面禁止。
 - 固定フォールバック・汎用テンプレート文言の全面禁止：
   「条件を揃え反応確認」「測定条件を揃えて記録」「臨床判断の重要ポイント」「局所と動作を統合」「前後変化を記録」「見逃せないサイン」「即確認すべき項目」「前提チェック」「鑑別ポイント」「確認ポイント」「よくある誤解」「現場の正解」「原因・起点」「起きる現象」「結果・介入」などは一切禁止。
 - 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記は禁止。
@@ -414,8 +416,9 @@ LAYOUT_DIAGRAM_CTAS: dict[str, tuple[str, ...]] = {
         "カットオフ値と臨床判断は下の図解を参照👇",
     ),
     "layout_grid": (
-        "見逃せない危険サインと対応は図解で確認👇",
+        "現場で使える確認・記録項目は図解にまとめました👇",
         "リスク管理のチェック項目は下の図解へ👇",
+        "見逃せない危険サインと対応は図解で確認👇",
     ),
 }
 
@@ -436,6 +439,7 @@ NIGHT_LAYOUT_DIAGRAM_CTAS: dict[str, tuple[str, ...]] = {
         "基準値と臨床判断は図解、詳細はリプ欄へ👇",
     ),
     "layout_grid": (
+        "現場チェック項目は図解、詳細はリプ欄へ👇",
         "危険サインの整理は図解、詳細はリプ欄へ👇",
     ),
 }
@@ -1358,10 +1362,15 @@ def validate_x_card_dict(
                 errors.append(f"elements[{i}]内でfocusとinterpretationが重複しています")
             if focus and title and _is_duplicate_text(focus, title):
                 errors.append(f"elements[{i}].focusがタイトルと重複しています")
+            if post_bullets and focus and _is_post_copy_paste(focus, post_bullets):
+                errors.append(
+                    f"elements[{i}].focusがX投稿文の箇条書きと重複しています（{focus}）。"
+                    "本文の要約・転記ではなく、現場ですぐ使える具体例・記録項目・判断基準の見出しにしてください"
+                )
             if post_bullets and interp and _is_post_copy_paste(interp, post_bullets):
                 errors.append(
                     f"elements[{i}].interpretationがX投稿文の箇条書きとコピペ重複しています（{interp}）。"
-                    "図解では投稿文の言い換えではなく、具体的な数値・分岐・判断基準を書いてください"
+                    "図解では投稿文の言い換えではなく、具体的な数値・記録項目・分岐・判断基準を書いてください"
                 )
             focuses.append(focus)
             interps.append(interp)
@@ -1998,6 +2007,54 @@ def _format_card_text_html(s: str) -> str:
     return _esc(txt)
 
 
+def _format_card_interp_html(s: str) -> str:
+    """Render interpretation cleanly; multi-line strings become scannable item rows."""
+    txt = (s or "").strip()
+    if "\n" in txt:
+        lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+        if len(lines) >= 2:
+            rows = []
+            for ln in lines:
+                cleaned = ln.lstrip("・•▪▸- ").strip()
+                rows.append(
+                    f'<div class="interp-item"><span class="interp-dot"></span><span>{_esc(cleaned)}</span></div>'
+                )
+            return f'<div class="interp-list">{"".join(rows)}</div>'
+    return _format_card_text_html(txt)
+
+
+_WARNING_CRITERIA_KEYWORDS: tuple[str, ...] = (
+    "中止",
+    "中断",
+    "即中止",
+    "危険",
+    "禁忌",
+    "レッドフラッグ",
+    "赤旗",
+    "悪化",
+    "急増",
+    "脱力",
+    "麻痺",
+    "限界",
+    "受診",
+    "連携",
+    "緊急",
+)
+
+
+def _select_single_warning_index(elems: list[XCardElement]) -> int | None:
+    """Return 1-based index of the SINGLE card representing stop criteria / danger signs (or None)."""
+    for idx in range(len(elems), 0, -1):
+        el = elems[idx - 1]
+        combined = f"{el.label} {el.focus} {el.interpretation}"
+        if any(kw in combined for kw in _WARNING_CRITERIA_KEYWORDS):
+            return idx
+    for idx in range(len(elems), 0, -1):
+        if elems[idx - 1].symbol == "⚠":
+            return idx
+    return None
+
+
 def _title_font_size(title: str) -> int:
     n = _visual_len(title)
     if n <= 13:
@@ -2012,38 +2069,53 @@ def _title_font_size(title: str) -> int:
 
 
 def _card_focus_font_size(focus: str, *, is_matrix: bool = False) -> int:
+    lines = [ln.strip() for ln in (focus or "").splitlines() if ln.strip()] or [focus or ""]
+    max_line = max(_visual_len(ln) for ln in lines)
     n = _visual_len(focus)
     if is_matrix:
-        if n <= 10:
-            return 27
-        if n <= 14:
-            return 24
-        return 21
-    # 3-column cards (timeline / flow / grid)
-    if n <= 9:
-        return 29
-    if n <= 12.5:
+        if max_line <= 10 and n <= 12:
+            return 31
+        if max_line <= 13 and n <= 16:
+            return 28
         return 25
-    if n <= 15.5:
-        return 22
-    return 20
+    # 3-column cards (timeline / flow / grid) — expanded canvas without decorative top banner
+    if max_line <= 9 and n <= 11:
+        return 34
+    if max_line <= 12.5 and n <= 15:
+        return 30
+    if max_line <= 15.5 and n <= 18:
+        return 27
+    return 24
 
 
 def _card_interp_font_size(interp: str, *, is_matrix: bool = False) -> int:
+    lines = [ln.strip() for ln in (interp or "").splitlines() if ln.strip()] or [interp or ""]
+    max_line = max(_visual_len(ln) for ln in lines)
     n = _visual_len(interp)
     if is_matrix:
-        if n <= 18:
+        if len(lines) >= 2:
+            if max_line <= 13 and len(lines) <= 2:
+                return 24
             return 21
-        if n <= 24:
-            return 19
-        return 17
-    if n <= 18:
-        return 22
-    if n <= 23:
+        if n <= 16:
+            return 25
+        if n <= 22:
+            return 22
         return 20
-    if n <= 29:
-        return 18
-    return 17
+    # 3-column cards — generous vertical room for scannable copy
+    if len(lines) >= 2:
+        if max_line <= 13 and len(lines) <= 2:
+            return 26
+        if max_line <= 16 and len(lines) <= 3:
+            return 23
+        return 21
+    if n <= 16:
+        return 27
+    if n <= 22:
+        return 24
+    if n <= 28:
+        return 22
+    return 20
 
 
 def _big_num_font_size(num_str: str) -> int:
@@ -2564,8 +2636,8 @@ def _svg_grid_alert(p: dict[str, str]) -> str:
 
 def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    1. layout_matrix: Symmetric 2 NG (Left dark slate) vs 2 OK (Right vivid accent fill)
-       + Large comparative inline SVGs on both panels.
+    1. layout_matrix: Symmetric 2 NG (Left dark navy + red accent) vs 2 OK (Right dark navy + vivid accent border).
+       Decorative top SVG boxes removed to maximize typography and scanability.
     """
     elems = spec.elements[:MATRIX_ELEMENTS]
     neg_items = [e for e in elems if e.symbol in ("×", "✕", "✖")]
@@ -2583,7 +2655,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <div class="split-icon is-ng">×</div>
           <div class="split-txt">
             <div class="split-head" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_format_card_text_html(el.focus)}</div>
-            <div class="split-sub" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_text_html(el.interpretation)}</div>
+            <div class="split-sub" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_interp_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2595,7 +2667,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <div class="split-icon is-ok">◎</div>
           <div class="split-txt">
             <div class="split-head is-ok" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True)}px">{_format_card_text_html(el.focus)}</div>
-            <div class="split-sub is-ok" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_text_html(el.interpretation)}</div>
+            <div class="split-sub is-ok" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True)}px">{_format_card_interp_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2612,7 +2684,6 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <span class="head-chip is-ng">NG</span>
           <span>{_esc(left_h)}</span>
         </div>
-        <div class="matrix-svg-wrap">{_svg_matrix_ng(p, spec.visual_motif)}</div>
         <div class="split-list">{ng_html}</div>
       </div>
 
@@ -2625,7 +2696,6 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
           <span class="head-chip is-ok">OK</span>
           <span>{_esc(right_h)}</span>
         </div>
-        <div class="matrix-svg-wrap is-ok">{_svg_matrix_ok(p, spec.visual_motif)}</div>
         <div class="split-list">{ok_html}</div>
       </div>
     </div>
@@ -2635,7 +2705,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str]) -> str:
 def _render_body_hero(spec: XCardSpec, p: dict[str, str]) -> str:
     """
     2. layout_hero: Giant Ratio Donut/Bar SVG (ratio) OR Cutoff Curve SVG (cutoff)
-       + 3 right-hand insight cards with the final conclusion card filled in vivid accent.
+       + 3 right-hand insight cards on unified dark navy with accent border emphasis.
     """
     big_num = spec.big_number or ""
     big_lbl = spec.big_number_label or ""
@@ -2654,7 +2724,7 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str]) -> str:
           <div class="hero-idx {'is-goal' if idx == len(elems) else ''}">0{idx}</div>
           <div class="hero-row-body">
             <div class="hero-row-focus {'is-goal' if idx == len(elems) else ''}">{_format_card_text_html(el.focus)}</div>
-            <div class="hero-row-interp {'is-goal' if idx == len(elems) else ''}">{_format_card_text_html(el.interpretation)}</div>
+            <div class="hero-row-interp {'is-goal' if idx == len(elems) else ''}">{_format_card_interp_html(el.interpretation)}</div>
           </div>
         </div>
         """
@@ -2675,11 +2745,10 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str]) -> str:
 
 def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    5. layout_timeline: Large top Biomechanical SVG Banner (25-30% area)
-       + 3 strict causal cards: STEP1 (Cause) -> STEP2 (Problem/Compensation) -> STEP3 (Accent-Filled Goal).
+    5. layout_timeline: 3 strict causal cards on full-height dark-navy stage
+       (STEP1 Cause -> STEP2 Problem/Compensation -> STEP3 Accent-Bordered Goal).
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    banner_svg = _svg_timeline_mechanism(spec.visual_motif, p)
     role_defaults = ("原因", "代償・問題", "評価・介入")
 
     cards: list[str] = []
@@ -2696,7 +2765,8 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
                 <span class="chain-tag {cls}">{_esc(pill_tag)}</span>
               </div>
               <div class="chain-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
-              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
+              <div class="card-divider {cls}"></div>
+              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_interp_html(el.interpretation)}</div>
             </div>
             """
         )
@@ -2705,7 +2775,6 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
 
     return f"""
     <div class="timeline-stage">
-      <div class="banner-svg-wrap">{banner_svg}</div>
       <div class="chain-row">{"".join(cards)}</div>
     </div>
     """
@@ -2713,15 +2782,21 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str]) -> str:
 
 def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    3. layout_flow: Large Diagnostic Pipeline SVG + 3 step cards with right-end vivid accent goal card.
+    3. layout_flow: Full-height 3-step decision/branching flow cards with accent-bordered final step.
+       Decorative top banner removed for maximum readability and whitespace.
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    banner_svg = _svg_flow_pipeline(p, spec.visual_motif)
+    warning_idx = _select_single_warning_index(elems)
     nodes: list[str] = []
     for idx, el in enumerate(elems, start=1):
         is_goal = idx == len(elems)
         cls = "is-goal" if is_goal else ""
-        label_html = f'<span class="flow-tag {cls}">{_esc(el.label)}</span>' if el.label else ""
+        warn_prefix = '<span class="warn-glyph">⚠</span>' if idx == warning_idx else ""
+        label_html = (
+            f'<span class="flow-tag {cls}">{warn_prefix}{_esc(el.label)}</span>'
+            if el.label
+            else (f'<span class="flow-tag {cls}">{warn_prefix}</span>' if warn_prefix else "")
+        )
         nodes.append(
             f"""
             <div class="flow-card {cls}">
@@ -2730,7 +2805,8 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
                 {label_html}
               </div>
               <div class="flow-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
-              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
+              <div class="card-divider {cls}"></div>
+              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_interp_html(el.interpretation)}</div>
             </div>
             """
         )
@@ -2739,7 +2815,6 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
 
     return f"""
     <div class="timeline-stage">
-      <div class="banner-svg-wrap">{banner_svg}</div>
       <div class="chain-row">{"".join(nodes)}</div>
     </div>
     """
@@ -2747,27 +2822,42 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str]) -> str:
 
 def _render_body_grid(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    4. layout_grid: Large Clinical Alert Pulse SVG + 3 alert cards with critical action card filled.
+    4. layout_grid: Full-height 3-column clinical checklist / risk-management cards.
+       - No decorative top pulse wave / icon banner.
+       - Plain card numbers '01', '02', '03' (no repeated warning triangles).
+       - Single '⚠' mark restricted strictly to the ONE card indicating stop criteria / danger signs.
+       - Dark navy card background with accent border/label emphasis (no full gradient fills).
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    banner_svg = _svg_grid_alert(p)
-    cards = "".join(
-        f"""
-        <div class="alert-card {'is-critical' if idx == len(elems) else ''}">
-          <div class="alert-top">
-            <span class="alert-num {'is-critical' if idx == len(elems) else ''}">⚠ 0{idx}</span>
-            {f'<span class="alert-tag {"is-critical" if idx == len(elems) else ""}">{_esc(el.label)}</span>' if el.label else ''}
-          </div>
-          <div class="alert-focus {'is-critical' if idx == len(elems) else ''}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
-          <div class="alert-interp {'is-critical' if idx == len(elems) else ''}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_text_html(el.interpretation)}</div>
-        </div>
-        """
-        for idx, el in enumerate(elems, start=1)
-    )
+    warning_idx = _select_single_warning_index(elems)
+    highlight_idx = warning_idx if warning_idx is not None else len(elems)
+
+    cards_list: list[str] = []
+    for idx, el in enumerate(elems, start=1):
+        is_crit = idx == highlight_idx
+        cls = "is-critical" if is_crit else ""
+        warn_prefix = '<span class="warn-glyph">⚠</span>' if idx == warning_idx else ""
+        tag_html = (
+            f'<span class="alert-tag {cls}">{warn_prefix}{_esc(el.label)}</span>'
+            if el.label
+            else (f'<span class="alert-tag {cls}">{warn_prefix}</span>' if warn_prefix else "")
+        )
+        cards_list.append(
+            f"""
+            <div class="alert-card {cls}">
+              <div class="alert-top">
+                <span class="alert-num {cls}">0{idx}</span>
+                {tag_html}
+              </div>
+              <div class="alert-focus {cls}" style="font-size:{_card_focus_font_size(el.focus)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="card-divider {cls}"></div>
+              <div class="alert-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation)}px">{_format_card_interp_html(el.interpretation)}</div>
+            </div>
+            """
+        )
     return f"""
     <div class="timeline-stage">
-      <div class="banner-svg-wrap">{banner_svg}</div>
-      <div class="alert-row">{cards}</div>
+      <div class="alert-row">{"".join(cards_list)}</div>
     </div>
     """
 
@@ -2791,6 +2881,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     title_html = _render_highlighted_title(spec.conclusion_title, spec.title_highlight)
     is_alert = layout_id == "layout_grid"
     accent_bar_color = p.get("alert_bar", p["neg_strong"]) if is_alert else p["accent"]
+    alert_crit_num_color = "#0F172A" if spec.palette_id == "eval_reasoning" else "#FFFFFF"
 
     return f"""<!DOCTYPE html>
 <html lang="ja">
@@ -2826,10 +2917,10 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .canvas {{
     width: {CARD_WIDTH}px;
     height: {CARD_HEIGHT}px;
-    padding: 20px 34px 22px;
+    padding: 24px 36px 28px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 20px;
     overflow: hidden;
   }}
 
@@ -2837,7 +2928,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .header {{
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
   }}
   .header-meta {{
@@ -2853,7 +2944,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     background: {p["accent_soft"]};
     border: 1.5px solid {accent_bar_color};
     color: {p["accent_bright"]};
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 900;
     letter-spacing: 0.05em;
   }}
@@ -2866,7 +2957,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .title {{
     font-size: {title_px}px;
     font-weight: 900;
-    line-height: 1.14;
+    line-height: 1.15;
     color: #FFFFFF;
     letter-spacing: -0.025em;
     word-break: auto-phrase;
@@ -2879,7 +2970,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {p["accent_bright"]};
   }}
 
-  /* Main Stage (No bottom footer bar — full vertical canvas!) */
+  /* Main Stage (Full vertical canvas without decorative top banner!) */
   .main-stage {{
     flex: 1;
     display: flex;
@@ -2888,8 +2979,58 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
   }}
 
+  /* Shared scannable divider & multi-line list styles */
+  .card-divider {{
+    width: 100%;
+    height: 1.5px;
+    background: rgba(148, 163, 184, 0.22);
+    flex-shrink: 0;
+  }}
+  .card-divider.is-goal, .card-divider.is-critical {{
+    background: {accent_bar_color};
+    opacity: 0.45;
+  }}
+  .card-divider.is-problem {{
+    background: {p["neg_border"]};
+    opacity: 0.45;
+  }}
+  .interp-list {{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }}
+  .interp-item {{
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.38;
+    min-width: 0;
+  }}
+  .interp-item > span:last-child {{
+    min-width: 0;
+    flex: 1;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }}
+  .interp-dot {{
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: {accent_bar_color};
+    margin-top: 0.48em;
+    flex-shrink: 0;
+  }}
+  .split-item.is-ng .interp-dot {{
+    background: {p["neg_strong"]};
+  }}
+  .warn-glyph {{
+    margin-right: 5px;
+    font-size: 1.05em;
+  }}
+
   /* =========================================================
-     1. layout_matrix: Symmetric 2 NG vs 2 OK + Hero SVGs
+     1. layout_matrix: Symmetric 2 NG vs 2 OK (Dark Navy Unified)
      ========================================================= */
   .split-stage {{
     width: 100%;
@@ -2905,60 +3046,44 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 22px;
-    padding: 18px 22px 18px;
+    border-radius: 24px;
+    padding: 24px 26px 26px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 18px;
   }}
   .panel-ng {{
-    background: {p["surface"]};
+    background: {p["surface_alt"]};
     border: 2.5px solid {p["neg_border"]};
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    border-top: 8px solid {p["neg_strong"]};
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
   }}
   .panel-ok {{
-    background: {p["hero_grad"]};
-    border: 2.5px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 14px 36px {p["hero_shadow"]};
+    background: #132238;
+    border: 2.5px solid {p["accent"]};
+    border-top: 8px solid {p["accent_bright"]};
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
   }}
   .panel-header {{
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 27px;
+    gap: 14px;
+    font-size: 30px;
     font-weight: 900;
     line-height: 1.15;
     flex-shrink: 0;
   }}
   .ng-head {{ color: {p["neg_text"]}; }}
-  .ok-head {{ color: #FFFFFF; }}
+  .ok-head {{ color: {p["accent_bright"]}; }}
   .head-chip {{
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 900;
-    padding: 4px 12px;
-    border-radius: 8px;
+    padding: 5px 14px;
+    border-radius: 9px;
     letter-spacing: 0.06em;
   }}
   .head-chip.is-ng {{ background: {p["neg_strong"]}; color: #FFFFFF; }}
-  .head-chip.is-ok {{ background: rgba(15, 23, 42, 0.28); color: #FFFFFF; border: 1.5px solid rgba(255,255,255,0.5); }}
-
-  .matrix-svg-wrap {{
-    height: 142px;
-    flex-shrink: 0;
-    background: rgba(15, 23, 42, 0.55);
-    border-radius: 16px;
-    padding: 4px 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }}
-  .matrix-svg-wrap.is-ok {{
-    background: rgba(15, 23, 42, 0.18);
-  }}
-  .matrix-svg {{
-    width: 100%;
-    height: 100%;
-  }}
+  .head-chip.is-ok {{ background: {p["accent"]}; color: #0F172A; }}
 
   .split-list {{
     flex: 1;
@@ -2966,7 +3091,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 16px;
   }}
   .split-item {{
     flex: 1;
@@ -2974,59 +3099,61 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-height: 0;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: 14px;
+    gap: 18px;
+    padding: 18px 20px;
+    border-radius: 16px;
   }}
   .split-txt {{
     min-width: 0;
     flex: 1;
   }}
   .split-item.is-ng {{
-    background: rgba(15, 23, 42, 0.55);
+    background: rgba(15, 23, 42, 0.65);
+    border: 1.5px solid rgba(239, 68, 68, 0.35);
     border-left: 6px solid {p["neg_strong"]};
   }}
   .split-item.is-ok {{
-    background: rgba(255, 255, 255, 0.16);
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    background: rgba(15, 23, 42, 0.72);
+    border: 1.5px solid {p["accent"]};
+    border-left: 6px solid {p["accent_bright"]};
   }}
   .split-icon {{
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 900;
     flex-shrink: 0;
   }}
   .split-icon.is-ng {{ background: {p["neg_strong"]}; color: #FFFFFF; }}
-  .split-icon.is-ok {{ background: #FFFFFF; color: {p["accent_deep"]}; }}
+  .split-icon.is-ok {{ background: {p["accent"]}; color: #0F172A; }}
   .split-head {{
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 900;
     color: #FFFFFF;
-    line-height: 1.2;
+    line-height: 1.22;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .split-sub {{
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 700;
     color: {p["muted"]};
-    margin-top: 4px;
-    line-height: 1.25;
+    margin-top: 8px;
+    line-height: 1.32;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .split-sub.is-ok {{
-    color: rgba(255, 255, 255, 0.94);
-    font-weight: 800;
+    color: #F1F5F9;
+    font-weight: 700;
   }}
 
   .vs-bridge {{
@@ -3036,8 +3163,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     flex-shrink: 0;
   }}
   .vs-circle {{
-    width: 72px;
-    height: 72px;
+    width: 74px;
+    height: 74px;
     border-radius: 50%;
     background: {p["bg"]};
     color: #FFFFFF;
@@ -3105,8 +3232,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     border: 2px solid #334155;
   }}
   .ratio-bar-fill {{
-    background: {p["hero_grad"]};
-    color: #FFFFFF;
+    background: {p["accent"]};
+    color: #0F172A;
     font-size: 19px;
     font-weight: 900;
     display: flex;
@@ -3168,7 +3295,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     border: 2px solid {p["border"]};
     border-left: 8px solid {p["accent"]};
     border-radius: 18px;
-    padding: 16px 22px;
+    padding: 18px 24px;
     display: flex;
     align-items: center;
     gap: 18px;
@@ -3179,9 +3306,10 @@ def build_x_card_html(spec: XCardSpec) -> str:
     flex: 1;
   }}
   .hero-row.is-goal {{
-    background: {p["hero_grad"]};
-    border: 2.5px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 12px 30px {p["hero_shadow"]};
+    background: #132238;
+    border: 2.5px solid {p["accent"]};
+    border-left: 8px solid {p["accent_bright"]};
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
   }}
   .hero-idx {{
     font-size: 36px;
@@ -3191,9 +3319,9 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 52px;
     flex-shrink: 0;
   }}
-  .hero-idx.is-goal {{ color: rgba(255, 255, 255, 0.92); }}
+  .hero-idx.is-goal {{ color: {p["accent_bright"]}; }}
   .hero-row-focus {{
-    font-size: 30px;
+    font-size: 31px;
     font-weight: 900;
     color: #FFFFFF;
     line-height: 1.2;
@@ -3203,23 +3331,24 @@ def build_x_card_html(spec: XCardSpec) -> str:
     text-wrap: balance;
   }}
   .hero-row-interp {{
-    font-size: 23px;
+    font-size: 24px;
     font-weight: 700;
     color: {p["muted"]};
     margin-top: 6px;
-    line-height: 1.28;
+    line-height: 1.3;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .hero-row-interp.is-goal {{
-    color: rgba(255, 255, 255, 0.96);
-    font-weight: 800;
+    color: #F1F5F9;
+    font-weight: 700;
   }}
 
   /* =========================================================
      3/4/5. layout_timeline, layout_flow, layout_grid Shared Stage
+     (No decorative top banner — full vertical height for cards!)
      ========================================================= */
   .timeline-stage {{
     width: 100%;
@@ -3229,19 +3358,6 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-  }}
-  .banner-svg-wrap {{
-    height: 158px;
-    flex-shrink: 0;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }}
-  .stage-banner-svg {{
-    width: 100%;
-    height: 100%;
   }}
   .chain-row {{
     flex: 1;
@@ -3250,89 +3366,101 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
     display: flex;
     align-items: stretch;
-    gap: 12px;
+    gap: 14px;
   }}
   .chain-card, .flow-card {{
     flex: 1;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 22px;
-    padding: 20px 22px;
+    border-radius: 24px;
+    padding: 30px 28px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 12px;
-    background: {p["surface"]};
-    border: 2.5px solid {p["border"]};
+    justify-content: flex-start;
+    gap: 18px;
+    background: {p["surface_alt"]};
+    border: 2px solid {p["border"]};
+    border-top: 7px solid {p["border"]};
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   }}
   .chain-card.is-problem {{
     background: {p["neg_bg"]};
     border: 2.5px solid {p["neg_border"]};
+    border-top: 7px solid {p["neg_strong"]};
   }}
   .chain-card.is-goal, .flow-card.is-goal {{
-    background: {p["hero_grad"]};
-    border: 2.5px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 14px 34px {p["hero_shadow"]};
+    background: #132238;
+    border: 2.5px solid {p["accent"]};
+    border-top: 8px solid {p["accent_bright"]};
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
   }}
   .chain-top, .flow-top, .alert-top {{
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-shrink: 0;
   }}
   .chain-num, .flow-num {{
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 900;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: #334155;
-    color: #F8FAFC;
+    padding: 6px 15px;
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.14);
+    border: 1.5px solid {p["border"]};
+    color: {p["text"]};
     flex-shrink: 0;
   }}
-  .chain-num.is-problem {{ background: {p["neg_strong"]}; color: #FFFFFF; }}
-  .chain-num.is-goal, .flow-num.is-goal {{ background: #FFFFFF; color: {p["accent_deep"]}; }}
+  .chain-num.is-problem {{
+    background: {p["neg_strong"]};
+    border-color: {p["neg_strong"]};
+    color: #FFFFFF;
+  }}
+  .chain-num.is-goal, .flow-num.is-goal {{
+    background: {p["accent"]};
+    border-color: {p["accent"]};
+    color: #0F172A;
+  }}
 
   .chain-tag, .flow-tag {{
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 900;
-    color: {p["dim"]};
+    color: {p["muted"]};
+    letter-spacing: 0.02em;
   }}
   .chain-tag.is-problem {{ color: {p["neg_text"]}; }}
-  .chain-tag.is-goal, .flow-tag.is-goal {{ color: rgba(255, 255, 255, 0.94); }}
+  .chain-tag.is-goal, .flow-tag.is-goal {{ color: {p["accent_bright"]}; }}
 
   .chain-focus, .flow-focus {{
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 900;
     color: #FFFFFF;
-    line-height: 1.2;
+    line-height: 1.24;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .chain-focus.is-problem {{ color: {p["neg_text"]}; }}
-  .chain-focus.is-goal, .flow-focus.is-goal {{ font-size: 31px; color: #FFFFFF; }}
+  .chain-focus.is-goal, .flow-focus.is-goal {{ color: #FFFFFF; }}
 
   .chain-interp, .flow-interp {{
-    font-size: 23px;
+    font-size: 24px;
     font-weight: 700;
     color: {p["muted"]};
-    line-height: 1.32;
+    line-height: 1.4;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .chain-interp.is-goal, .flow-interp.is-goal {{
-    font-size: 23px;
-    font-weight: 800;
-    color: rgba(255, 255, 255, 0.96);
+    font-weight: 700;
+    color: #F1F5F9;
   }}
   .chain-arrow {{
     align-self: center;
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 900;
     color: #64748B;
     flex-shrink: 0;
@@ -3341,78 +3469,85 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {p["accent_bright"]};
   }}
 
-  /* Alert Grid Cards */
+  /* Checklist / Risk-Management Grid Cards (Dark Navy + Accent Border Emphasis) */
   .alert-row {{
     flex: 1;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
     display: flex;
-    gap: 16px;
+    gap: 20px;
   }}
   .alert-card {{
     flex: 1;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: {p["surface"]};
-    border: 2.5px solid {p.get("alert_border", p["neg_border"])};
-    border-top: 8px solid {p.get("alert_strong", p["neg_strong"])};
-    border-radius: 22px;
-    padding: 20px 22px;
+    background: {p["surface_alt"]};
+    border: 2px solid {p["border"]};
+    border-top: 7px solid {p.get("alert_strong", p["accent"])};
+    border-radius: 24px;
+    padding: 30px 28px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 12px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    justify-content: flex-start;
+    gap: 18px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
   }}
   .alert-card.is-critical {{
-    background: {p.get("alert_critical_grad", "linear-gradient(145deg, #DC2626 0%, #EA580C 100%)")};
-    border: 2.5px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 0 14px 34px {p.get("alert_critical_shadow", "rgba(220, 38, 38, 0.38)")};
+    background: #132238;
+    border: 2.5px solid {p.get("alert_strong", p["neg_strong"])};
+    border-top: 8px solid {p.get("alert_bright", p["neg_strong"])};
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.40);
   }}
   .alert-num {{
-    background: {p.get("alert_strong", p["neg_strong"])};
-    color: #FFFFFF;
-    font-size: 19px;
+    background: {p.get("alert_soft", p["accent_soft"])};
+    border: 1.5px solid {p.get("alert_strong", p["accent"])};
+    color: {p.get("alert_bright", p["accent_bright"])};
+    font-size: 22px;
     font-weight: 900;
-    padding: 5px 14px;
+    padding: 6px 15px;
     border-radius: 10px;
     flex-shrink: 0;
+    letter-spacing: 0.03em;
   }}
   .alert-num.is-critical {{
-    background: #FFFFFF;
-    color: {p.get("alert_critical_num", "#DC2626")};
+    background: {p.get("alert_strong", p["neg_strong"])};
+    border-color: {p.get("alert_strong", p["neg_strong"])};
+    color: {alert_crit_num_color};
   }}
   .alert-tag {{
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 900;
-    color: {p.get("alert_text", p["neg_text"])};
+    color: {p.get("alert_text", p["muted"])};
+    letter-spacing: 0.02em;
   }}
-  .alert-tag.is-critical {{ color: rgba(255, 255, 255, 0.95); }}
+  .alert-tag.is-critical {{
+    color: {p.get("alert_bright", p["neg_text"])};
+  }}
   .alert-focus {{
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 900;
     color: #FFFFFF;
-    line-height: 1.22;
+    line-height: 1.24;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .alert-interp {{
-    font-size: 23px;
+    font-size: 24px;
     font-weight: 700;
     color: {p["muted"]};
-    line-height: 1.32;
+    line-height: 1.42;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
     text-wrap: balance;
   }}
   .alert-interp.is-critical {{
-    color: rgba(255, 255, 255, 0.96);
-    font-weight: 800;
+    color: #F1F5F9;
+    font-weight: 700;
   }}
 </style>
 </head>
