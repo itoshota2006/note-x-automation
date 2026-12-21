@@ -1,63 +1,61 @@
-毎日06:30 JST 自動生成X投稿まとめ（2026-12-20 配信）
+毎日06:30 JST 自動生成X投稿まとめ（2026-12-21 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-20 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：変形性膝関節症の評価をどう進める？疼痛・関節可動域・筋力・歩行から考える理学療法の基本
+【夜用】（2026-12-21 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：起立動作における骨盤動態の評価｜前傾・前方移動・左右偏位から考える臨床推論
 図解レイアウト：layout_matrix（NG例 vs OK例（左右対比スプリット型））
-図解ビジュアル：compare_chart（NG低下 vs OK回復 比較グラフ）
+図解ビジュアル：compare_posture（NG代償姿勢 vs OK正中位 ピクトグラム）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：本投稿 X換算 219/240（全角約 109.5 字）｜リプ欄1つ目 X換算 130/240
+文字数チェック：本投稿 X換算 200/240（全角約 100.0 字）｜リプ欄1つ目 X換算 133/240
 ============================================================
 【夜用・本投稿】
-膝OAでレントゲンのKL分類が重度＝強い痛みとは限らない？
+起立時の「骨盤前傾」と「骨盤前方移動」を混同していませんか？
 
-・画像重症度と疼痛・ADL障害は乖離しやすい
-・圧痛・伸展制限・筋力・歩行を統合評価
-・痛みの出る動作から負荷の偏りを特定
+・離殿前の骨盤前傾
+・基底面内へ重心を運ぶ前方移動
+・左右偏位が生じる時期から制限因子を特定
 
-評価の全体像は図解、基本ステップはリプ欄へ👇
+骨盤動態の切り分けは添付図解、詳細はリプ欄へ👇
 
 【夜用・リプ欄1つ目】
-▼変形性膝関節症の疼痛・ROM・筋力・歩行を統合する評価の基本ガイドはこちら（無料公開中）
-https://note.com/benita_pt/n/n409a2c44fbc8
+▼起立動作の骨盤前傾・前方移動・左右偏位から原因仮説を立てる評価視点はこちら（無料公開中）
+https://note.com/benita_pt/n/nea41e4ec71d3
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-21 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-ankle-cai-wblt）
-トピック：足関節外側靭帯損傷後の背屈制限とWBLT評価
+【翌朝用（リンクなし・臨床知見）】（2026-12-22 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 78e2c316-3282-4be1-97bd-a29e956d7d5f__spinoff）
+トピック：気道クリアランス評価における咳嗽性状の主観的判定と限界
 図解レイアウト：layout_grid（現場チェックリスト・リスク管理（チェック型））
 図解ビジュアル：alert（危険サイン・パルス警告波形）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Martin et al., JOSPT CPG 2021 (Ankle Stability and Movement Coordination Impairments)
-文字数チェック：X換算 229/240（全角約 114.5 字）
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+参考根拠：(PDF) Early mobilization, breathing exercises and chest wall oscillation in patients with bilateral pneumonia disease in the intensive care unit: a randomized clinical trial - ResearchGate
+文字数チェック：X換算 202/240（全角約 101.0 字）
 ============================================================
-足関節の痛み消失後も背屈制限が残ると、再捻挫や慢性不安定症の大きな危険因子になります。
+湿性咳嗽か乾性咳嗽かの主観判定だけに頼ると、評価者の違いや聴診の難しさで精度が大きく揺らぎます。
 
-・靭帯損傷後に残存する背屈制限
-・非荷重と荷重位での可動域差
-・距骨滑走不全とCAIの強い関連性
+・聴診や観察の主観評価には精度の限界がある
 
-現場で使えるチェックリストは図解にまとめました👇
+気道クリアランス評価の具体的な精度管理は図解にまとめました👇
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-21 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-frozen-shoulder-irritability）
-トピック：凍結肩の刺激性（Irritability）分類に基づくROM負荷調整
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-22 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-hip-fai-movement-mod）
+トピック：股関節インピンジメント（FAI）の挟み込み回避と日常動作修正
 図解レイアウト：layout_flow（分岐・判断フロー（評価手順・判定フロー型））
 図解ビジュアル：flow_eval（診断・評価フローアイコン）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Kelley et al., JOSPT CPG 2013 (Shoulder Pain and Mobility Deficits: Adhesive Capsulitis)
-文字数チェック：X換算 228/240（全角約 114.0 字）
+参考根拠：Griffin et al., Br J Sports Med 2016 (Warwick Agreement on femoroacetabular impingement syndrome)
+文字数チェック：X換算 236/240（全角約 118.0 字）
 ============================================================
-凍結肩で伸ばすほど夜間痛が悪化するのは、負荷段階のズレが原因です。
+鼠径部痛（FAI）に「硬いから深屈曲ストレッチ」、実は関節唇の挟み込みを煽っています。
 
-・高刺激期に終末域ストレッチは逆効果
-・見るべき指標は夜間痛と痛みの持続時間
-・優先すべきは無痛域の愛護的運動と指導
+・骨形態そのものは徒手で変わらない
+・FADIR肢位を避ける椅子高さ・しゃがみ方修正
+・股外旋筋と体幹制御の強化を優先
 
-刺激性別の負荷切り分けは図解にまとめました👇
+評価ステップの全体像は下の図解を参照👇
 
 ============================================================
 【Google Flow動画化判定】
@@ -68,15 +66,15 @@ https://note.com/benita_pt/n/n409a2c44fbc8
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ { "prompt": "Subtle glowing pulses illuminate the contrastive comparison arrows sequentially, emphasizing the transition from problematic patterns to the correct mechanical alignment." } ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle glowing pulse flows along the directional comparison arrows, sequentially highlighting the contrast paths toward the goal indicator." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
+根拠：因果関係・NG vs OK対比を視覚化した図解
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle pulses of light sequentially highlight the NG versus OK contrast pathways, culminating in a subtle glow on the goal state." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+[ "Subtle glowing pulses animate along the comparative pathways, highlighting the contrast between the sections.", "Soft illumination shifts sequentially between the opposing diagram elements to emphasize the visual distinction." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -84,4 +82,4 @@ https://note.com/benita_pt/n/n409a2c44fbc8
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-Smooth locked-off sequential motion graphics animation: glide subtle glowing energy along the top mechanism diagram and directional arrows from left to right, culminating in a warm highlight on the right accent goal card. Keep all text sharp, static, and completely readable. No dialogue. No music.
+[ "Subtle glowing pulses animate sequentially along the directional arrows, highlighting the movement flow.", "A gentle pulsing highlight shifts smoothly across the comparison cards, emphasizing the correct postural adjustment." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
