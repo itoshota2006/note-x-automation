@@ -25,13 +25,16 @@ from __future__ import annotations
 
 import argparse
 import html
+import http.client
 import json
 import math
 import os
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -554,7 +557,69 @@ GEMINI_FALLBACK_MODELS: tuple[str, ...] = (
     "gemini-3.1-flash-lite",
     "gemini-flash-latest",
 )
+RETRYABLE_HTTP_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+PRIMARY_RETRY_BACKOFF_SECONDS: tuple[float, ...] = (5.0, 15.0, 30.0)
+FALLBACK_RETRY_BACKOFF_SECONDS: tuple[float, ...] = (5.0, 15.0)
+TRANSIENT_CONNECTION_ERRORS: tuple[type[BaseException], ...] = (
+    urllib.error.URLError,
+    TimeoutError,
+    socket.timeout,
+    http.client.HTTPException,
+    ConnectionError,
+)
 _RESOLVED_GEMINI_MODEL: str | None = None
+_LAST_LLM_ERROR: str | None = None
+
+
+def get_last_llm_error() -> str | None:
+    """Return the most recent LLM API/validation failure summary, if any."""
+    return _LAST_LLM_ERROR
+
+
+def _classify_http_error(code: int) -> str:
+    if code in (401, 403):
+        return "認証・APIキー権限エラー"
+    if code == 404:
+        return "モデル未検出"
+    if code == 429:
+        return "レート制限・クォータ超過"
+    if code == 503:
+        return "一時的な混雑・サービス利用不可 (UNAVAILABLE)"
+    if code in (500, 502, 504):
+        return "一時的なサーバーエラー"
+    if code == 400:
+        return "リクエスト不正"
+    return "HTTPエラー"
+
+
+def _read_http_error_body(exc: urllib.error.HTTPError, max_len: int = 300) -> str:
+    try:
+        return exc.read().decode("utf-8", errors="ignore").strip().replace("\n", " ")[:max_len]
+    except Exception:
+        return ""
+
+
+def _compute_retry_wait(base_wait: float, exc: Exception) -> float:
+    if isinstance(exc, urllib.error.HTTPError) and exc.headers:
+        retry_after = exc.headers.get("Retry-After")
+        if retry_after:
+            try:
+                parsed = float(str(retry_after).strip())
+                if parsed > 0:
+                    return min(max(base_wait, parsed), 60.0)
+            except ValueError:
+                pass
+    return base_wait
+
+
+def _summarize_error_list(errors: list[str], max_items: int = 3) -> str:
+    unique: list[str] = []
+    for err in errors:
+        if err and err not in unique:
+            unique.append(err)
+    if not unique:
+        return "LLM APIから有効な応答を取得できませんでした"
+    return " / ".join(unique[-max_items:])
 
 
 def _normalize_gemini_model_name(model: str) -> str:
@@ -621,9 +686,10 @@ def _call_gemini_generate_content(
     max_tokens: int = 2048,
     response_mime_type: str | None = None,
     log_tag: str = "[x_card][llm]",
+    error_collector: list[str] | None = None,
 ) -> str | None:
-    """Call Gemini v1beta generateContent with automatic 404/429 model fallback and dynamic discovery."""
-    global _RESOLVED_GEMINI_MODEL
+    """Call Gemini v1beta generateContent with exponential backoff retries, model fallback, and dynamic discovery."""
+    global _RESOLVED_GEMINI_MODEL, _LAST_LLM_ERROR
 
     requested = _normalize_gemini_model_name(
         os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
@@ -650,6 +716,7 @@ def _call_gemini_generate_content(
     encoded_payload = json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
     tried: set[str] = set()
+    errors: list[str] = []
     discovered_once = False
     idx = 0
     while idx < len(candidates):
@@ -659,58 +726,210 @@ def _call_gemini_generate_content(
             continue
         tried.add(model)
 
+        backoff_schedule = (
+            PRIMARY_RETRY_BACKOFF_SECONDS
+            if len(tried) == 1
+            else FALLBACK_RETRY_BACKOFF_SECONDS
+        )
+        max_attempts = len(backoff_schedule) + 1
+
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{urllib.parse.quote(model, safe='')}:generateContent"
             f"?key={urllib.parse.quote(gemini_key, safe='')}"
         )
-        req = urllib.request.Request(
-            url,
-            data=encoded_payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            text = "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
-            ).strip()
-            if _RESOLVED_GEMINI_MODEL != model:
-                if model != requested:
-                    print(f"{log_tag} Gemini model fallback succeeded: {requested} -> {model}")
-                _RESOLVED_GEMINI_MODEL = model
-            return text
-        except urllib.error.HTTPError as exc:
-            err_body = ""
+
+        for attempt in range(max_attempts):
+            req = urllib.request.Request(
+                url,
+                data=encoded_payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
             try:
-                err_body = exc.read().decode("utf-8", errors="ignore").strip().replace("\n", " ")[:300]
-            except Exception:
-                pass
-            print(f"{log_tag} Gemini HTTP {exc.code} for model={model}: {err_body or exc.reason}")
-            if exc.code in (404, 429):
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                text = "".join(
+                    p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+                ).strip()
+                if _RESOLVED_GEMINI_MODEL != model:
+                    if model != requested:
+                        print(f"{log_tag} Gemini model fallback succeeded: {requested} -> {model}")
+                    _RESOLVED_GEMINI_MODEL = model
+                _LAST_LLM_ERROR = None
+                return text
+            except urllib.error.HTTPError as exc:
+                err_body = _read_http_error_body(exc)
+                category = _classify_http_error(exc.code)
+                err_msg = (
+                    f"Gemini HTTP {exc.code} ({category}) model={model}: "
+                    f"{err_body or exc.reason}"
+                )
+                print(f"{log_tag} {err_msg} [attempt {attempt + 1}/{max_attempts}]")
+                errors.append(err_msg)
+                if error_collector is not None:
+                    error_collector.append(err_msg)
+
+                if exc.code == 404:
+                    if _RESOLVED_GEMINI_MODEL == model:
+                        _RESOLVED_GEMINI_MODEL = None
+                    if idx >= len(candidates) and not discovered_once:
+                        discovered_once = True
+                        for dm in _discover_gemini_models(gemini_key)[:6]:
+                            if dm not in tried and dm not in candidates:
+                                candidates.append(dm)
+                    break
+
+                if exc.code in RETRYABLE_HTTP_CODES:
+                    if attempt < len(backoff_schedule):
+                        wait_sec = _compute_retry_wait(backoff_schedule[attempt], exc)
+                        print(
+                            f"{log_tag} Retrying Gemini model={model} in {wait_sec:.0f}s "
+                            f"(HTTP {exc.code})..."
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    if _RESOLVED_GEMINI_MODEL == model:
+                        _RESOLVED_GEMINI_MODEL = None
+                    if idx >= len(candidates) and not discovered_once:
+                        discovered_once = True
+                        for dm in _discover_gemini_models(gemini_key)[:6]:
+                            if dm not in tried and dm not in candidates:
+                                candidates.append(dm)
+                    print(
+                        f"{log_tag} Gemini model={model} failed after {max_attempts} attempts "
+                        f"(HTTP {exc.code}); trying fallback model if available."
+                    )
+                    break
+
+                # Non-retryable HTTP error (e.g., 400, 401, 403): fail fast for Gemini
+                _LAST_LLM_ERROR = err_msg
+                raise
+            except TRANSIENT_CONNECTION_ERRORS as exc:
+                err_msg = f"Gemini 接続エラー ({type(exc).__name__}) model={model}: {exc}"
+                print(f"{log_tag} {err_msg} [attempt {attempt + 1}/{max_attempts}]")
+                errors.append(err_msg)
+                if error_collector is not None:
+                    error_collector.append(err_msg)
+
+                if attempt < len(backoff_schedule):
+                    wait_sec = backoff_schedule[attempt]
+                    print(
+                        f"{log_tag} Retrying Gemini model={model} in {wait_sec:.0f}s "
+                        f"({type(exc).__name__})..."
+                    )
+                    time.sleep(wait_sec)
+                    continue
                 if _RESOLVED_GEMINI_MODEL == model:
                     _RESOLVED_GEMINI_MODEL = None
-                # If all static candidates are exhausted, dynamically discover models available for this key
                 if idx >= len(candidates) and not discovered_once:
                     discovered_once = True
                     for dm in _discover_gemini_models(gemini_key)[:6]:
                         if dm not in tried and dm not in candidates:
                             candidates.append(dm)
+                print(
+                    f"{log_tag} Gemini model={model} connection failed after {max_attempts} attempts; "
+                    "trying fallback model if available."
+                )
+                break
+
+    if errors:
+        _LAST_LLM_ERROR = _summarize_error_list(errors)
+    return None
+
+
+def _call_openai_chat_completions(
+    openai_key: str,
+    system_prompt: str,
+    user_prompt: str,
+    *,
+    temperature: float = 0.25,
+    max_tokens: int = 1024,
+    json_object: bool = False,
+    log_tag: str = "[x_card][llm]",
+    error_collector: list[str] | None = None,
+) -> str | None:
+    """Call OpenAI Chat Completions API with exponential backoff on retryable HTTP/connection errors."""
+    global _LAST_LLM_ERROR
+
+    model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
+    payload: dict[str, Any] = {
+        "model": model,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    if json_object:
+        payload["response_format"] = {"type": "json_object"}
+    encoded_payload = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+    backoff_schedule = FALLBACK_RETRY_BACKOFF_SECONDS
+    max_attempts = len(backoff_schedule) + 1
+    for attempt in range(max_attempts):
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=encoded_payload,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {openai_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            _LAST_LLM_ERROR = None
+            return str(data["choices"][0]["message"]["content"]).strip()
+        except urllib.error.HTTPError as exc:
+            err_body = _read_http_error_body(exc)
+            category = _classify_http_error(exc.code)
+            err_msg = (
+                f"OpenAI HTTP {exc.code} ({category}) model={model}: "
+                f"{err_body or exc.reason}"
+            )
+            print(f"{log_tag} {err_msg} [attempt {attempt + 1}/{max_attempts}]")
+            if error_collector is not None:
+                error_collector.append(err_msg)
+            if exc.code in RETRYABLE_HTTP_CODES and attempt < len(backoff_schedule):
+                wait_sec = _compute_retry_wait(backoff_schedule[attempt], exc)
+                print(f"{log_tag} Retrying OpenAI model={model} in {wait_sec:.0f}s (HTTP {exc.code})...")
+                time.sleep(wait_sec)
                 continue
-            raise
+            _LAST_LLM_ERROR = err_msg
+            return None
+        except TRANSIENT_CONNECTION_ERRORS as exc:
+            err_msg = f"OpenAI 接続エラー ({type(exc).__name__}) model={model}: {exc}"
+            print(f"{log_tag} {err_msg} [attempt {attempt + 1}/{max_attempts}]")
+            if error_collector is not None:
+                error_collector.append(err_msg)
+            if attempt < len(backoff_schedule):
+                wait_sec = backoff_schedule[attempt]
+                print(f"{log_tag} Retrying OpenAI model={model} in {wait_sec:.0f}s ({type(exc).__name__})...")
+                time.sleep(wait_sec)
+                continue
+            _LAST_LLM_ERROR = err_msg
+            return None
     return None
 
 
 def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: float = 0.25, max_tokens: int = 1024) -> str | None:
     """Call Gemini or OpenAI for plain-text output (used for 240-char auto-rewrite)."""
+    global _LAST_LLM_ERROR
+    _LAST_LLM_ERROR = None
+
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
+        _LAST_LLM_ERROR = "APIキー未設定（GEMINI_API_KEY / OPENAI_API_KEY が未設定）"
         return None
-    try:
-        if gemini_key:
+
+    errors: list[str] = []
+    if gemini_key:
+        try:
             text = _call_gemini_generate_content(
                 gemini_key,
                 system_prompt,
@@ -718,35 +937,40 @@ def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: f
                 temperature=temperature,
                 max_tokens=max_tokens,
                 log_tag="[x_post][rewrite]",
+                error_collector=errors,
             )
             if text is not None:
+                _LAST_LLM_ERROR = None
                 return text
-        if openai_key:
-            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-            payload = {
-                "model": model,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            }
-            req = urllib.request.Request(
-                "https://api.openai.com/v1/chat/completions",
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {openai_key}",
-                },
-                method="POST",
+        except Exception as exc:
+            err_msg = _LAST_LLM_ERROR or f"Gemini エラー ({type(exc).__name__}): {exc}"
+            print(f"[x_post][rewrite] Gemini rewrite failed: {err_msg}")
+            if err_msg not in errors:
+                errors.append(err_msg)
+
+    if openai_key:
+        if gemini_key:
+            print("[x_post][rewrite] Gemini unavailable; falling back to OpenAI.")
+        try:
+            text = _call_openai_chat_completions(
+                openai_key,
+                system_prompt,
+                user_prompt,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                json_object=False,
+                log_tag="[x_post][rewrite]",
+                error_collector=errors,
             )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            return str(data["choices"][0]["message"]["content"]).strip()
-    except Exception as exc:
-        print(f"[x_post][rewrite] LLM rewrite failed: {exc}")
-        return None
+            if text is not None:
+                _LAST_LLM_ERROR = None
+                return text
+        except Exception as exc:
+            err_msg = f"OpenAI エラー ({type(exc).__name__}): {exc}"
+            print(f"[x_post][rewrite] OpenAI rewrite failed: {err_msg}")
+            errors.append(err_msg)
+
+    _LAST_LLM_ERROR = _summarize_error_list(errors)
     return None
 
 
@@ -1441,13 +1665,18 @@ def _extract_json_object(raw: str) -> dict[str, Any] | None:
 
 
 def _call_llm_text(system_prompt: str, user_prompt: str) -> str | None:
+    global _LAST_LLM_ERROR
+    _LAST_LLM_ERROR = None
+
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
+        _LAST_LLM_ERROR = "APIキー未設定（GEMINI_API_KEY / OPENAI_API_KEY が未設定）"
         return None
 
-    try:
-        if gemini_key:
+    errors: list[str] = []
+    if gemini_key:
+        try:
             text = _call_gemini_generate_content(
                 gemini_key,
                 system_prompt,
@@ -1456,38 +1685,41 @@ def _call_llm_text(system_prompt: str, user_prompt: str) -> str | None:
                 max_tokens=4096,
                 response_mime_type="application/json",
                 log_tag="[x_card][llm]",
+                error_collector=errors,
             )
             if text is not None:
+                _LAST_LLM_ERROR = None
                 return text
+        except Exception as exc:
+            err_msg = _LAST_LLM_ERROR or f"Gemini エラー ({type(exc).__name__}): {exc}"
+            print(f"[x_card][llm] Gemini call failed: {err_msg}")
+            if err_msg not in errors:
+                errors.append(err_msg)
 
-        if openai_key:
-            model = os.environ.get("OPENAI_MODEL", "gpt-4o").strip() or "gpt-4o"
-            url = "https://api.openai.com/v1/chat/completions"
-            payload = {
-                "model": model,
-                "temperature": 0.25,
-                "max_tokens": 1024,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {openai_key}",
-                },
-                method="POST",
+    if openai_key:
+        if gemini_key:
+            print("[x_card][llm] Gemini unavailable; falling back to OpenAI.")
+        try:
+            text = _call_openai_chat_completions(
+                openai_key,
+                system_prompt,
+                user_prompt,
+                temperature=0.25,
+                max_tokens=1024,
+                json_object=True,
+                log_tag="[x_card][llm]",
+                error_collector=errors,
             )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            return str(data["choices"][0]["message"]["content"]).strip()
-    except Exception as exc:
-        print(f"[x_card][llm] Summarization API failed, using offline structured extractor: {exc}")
-        return None
+            if text is not None:
+                _LAST_LLM_ERROR = None
+                return text
+        except Exception as exc:
+            err_msg = f"OpenAI エラー ({type(exc).__name__}): {exc}"
+            print(f"[x_card][llm] OpenAI call failed: {err_msg}")
+            errors.append(err_msg)
+
+    _LAST_LLM_ERROR = _summarize_error_list(errors)
+    print(f"[x_card][llm] Summarization API failed: {_LAST_LLM_ERROR}")
     return None
 
 
@@ -1567,6 +1799,12 @@ def summarize_for_x_card_via_llm(
         if not errs:
             return parsed
         feedback = "\n".join(f"- {e}" for e in errs)
+    global _LAST_LLM_ERROR
+    if feedback:
+        _LAST_LLM_ERROR = (
+            f"LLM出力JSONのバリデーションNG（5回試行）: "
+            f"{feedback.replace(chr(10), ' ')[:300]}"
+        )
     return None
 
 
@@ -1896,9 +2134,11 @@ def build_x_card_spec_from_article(
             extra_meta={"article_key": art.get("key", ""), "source": "curated"},
         )
 
+    detail = _LAST_LLM_ERROR or ("use_llm=False のためLLM生成スキップ" if not use_llm else "詳細不明")
     raise RuntimeError(
-        "夜用X図解カード用JSONのLLM生成に失敗しました。"
-        "GEMINI_API_KEY / OPENAI_API_KEY の設定、または記事データの構造化 x_card JSON を確認してください。"
+        f"夜用X図解カード用JSONのLLM生成に失敗しました。原因: {detail}。"
+        "（一時的なAPI混雑・接続エラーか、GEMINI_API_KEY / OPENAI_API_KEY の認証・設定、"
+        "または記事データの構造化 x_card JSON を確認してください）"
     )
 
 
@@ -1979,9 +2219,11 @@ def build_x_card_spec_from_noon(
                 extra_meta={"source": "llm"},
             )
 
+    detail = _LAST_LLM_ERROR or ("use_llm=False のためLLM生成スキップ" if not use_llm else "詳細不明")
     raise RuntimeError(
-        f"臨床知見X図解カード用JSONのLLM生成に失敗しました（トピック: {topic}）。"
-        "GEMINI_API_KEY / OPENAI_API_KEY を設定するか、構造化カードJSONを渡してください。"
+        f"臨床知見X図解カード用JSONのLLM生成に失敗しました（トピック: {topic}）。原因: {detail}。"
+        "（一時的なAPI混雑・接続エラーか、GEMINI_API_KEY / OPENAI_API_KEY の認証・設定、"
+        "または構造化カードJSONを確認してください）"
     )
 
 
