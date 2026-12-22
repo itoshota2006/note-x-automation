@@ -46,6 +46,7 @@ from x_card_renderer import (  # noqa: E402
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
+    X_POST_HYBRID_STYLE_RULES,
     GoogleFlowRecommendation,
     _call_llm_text,
     _extract_json_object,
@@ -1357,6 +1358,10 @@ BANNED_NIGHT_TEMPLATE_PHRASES = (
     "明日の臨床で迷わないための具体策",
     "詳しい解説はこちら👇",
     "続きはこちら👇",
+    "noteへ👇",
+    "noteはこちら👇",
+    "今すぐチェック",
+    "必見",
 )
 
 BANNED_NIGHT_HOOK_PATTERNS = (
@@ -1433,15 +1438,14 @@ def _validate_night_two_part_post(
         errs.append("本投稿の箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
     main_lines = [ln.strip() for ln in main_post.splitlines() if ln.strip()]
     if main_lines:
-        first_line = main_lines[0]
-        for pat in BANNED_NIGHT_HOOK_PATTERNS:
-            if pat.search(first_line):
-                errs.append(f"1行目に禁止フックパターンを検出: {pat.pattern}")
-        last_line = main_lines[-1]
-        if re.search(r"整理しました[。.]?$", last_line) and "👇" not in last_line:
-            errs.append("結びが淡々とした『〜整理しました。』になっています（図解誘導＋👇を使用してください）")
-    if "図解" not in main_post and "👇" not in main_post and "リプ" not in main_post:
-        errs.append("本投稿に図解への視線誘導（図解 / 👇）がありません")
+        hook_targets = main_lines[:2] if (main_lines[0].startswith("【") and main_lines[0].endswith("】")) else main_lines[:1]
+        for h_ln in hook_targets:
+            for pat in BANNED_NIGHT_HOOK_PATTERNS:
+                if pat.search(h_ln):
+                    errs.append(f"導入行に禁止フックパターンを検出: {pat.pattern}")
+                    break
+    if "図解" not in main_post and "👇" not in main_post and "リプ" not in main_post and "💡" not in main_post:
+        errs.append("本投稿に💡臨床の視点または図解・リプ欄への自然な案内がありません")
     if layout_id:
         mismatch = has_layout_cta_mismatch(main_post, layout_id)
         if mismatch:
@@ -1544,29 +1548,24 @@ def generate_night_post_and_card(
 
     system_prompt = (
         "あなたは運動器・急性期リハの臨床に携わる理学療法士かつインフォグラフィック・アートディレクターです。\n"
-        "対象note記事から、『夜用X投稿（main_post + reply_hook）』と『本文とは独立して構造化した図解カード用JSON（card）』を"
+        "対象note記事から、『夜用X投稿（main_post + reply_hook）』と『本文とは独立して構造化した3段構成の図解カード用JSON（card）』を"
         "セットで1つのJSONオブジェクトとして新規生成してください。\n\n"
-        "【1. main_post（夜用・本投稿）の厳守ルール】\n"
-        "- URL・note.comは絶対に含めない（URLはリプ欄1つ目のみ）。\n"
-        "- **必ずX換算240文字以内（全角約110〜116字以内目安）**厳守。\n"
-        "- **本文と画像の役割分離（厳守）**：本投稿では「課題・結論・要点」を簡潔に伝え、図解カード（`card`）には本文に書ききれなかった「現場ですぐ使える具体例・記録項目・判断基準」を入れること。本投稿で書いた箇条書きをそのまま画像に要約・転記することは禁止。\n"
-        "- 1行目（フック）：論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』『〜いませんか？』）を禁止し、臨床現場の迷い・失敗・あるあるを突く自然な一文で始め、文末は「。」または「？」で結ぶ。\n"
-        "- 1行目のあとに必ず空行を入れ、箇条書き（・〜）を2〜3点書く（各行末に句点「。」は付けない）。\n"
-        "- 箇条書きでは助詞の「や」を2回以上連続させない（NG例：『・術後早期は腫脹や熱感やAMIが主敵』→ OK例：『・術後早期は腫脹・熱感・AMIが主敵』のように中黒「・」や読点「、」を使う）。\n"
-        "- 箇条書きのあとに空行を入れ、**card.layout_id と必ず一致する画像誘導文＋リプ欄誘導（末尾👇・句点なし）**で締める。\n"
-        "  - layout_matrix 時例：『NG例と正しい設定の対比は図解、詳細はリプ欄へ👇』\n"
-        "  - layout_flow 時例：『評価・判断フローは図解、詳細はリプ欄へ👇』\n"
-        "  - layout_grid 時例：『現場で使える確認項目は図解、詳細はリプ欄へ👇』\n"
-        "  - layout_timeline 時例：『運動連鎖の整理は図解、詳細はリプ欄へ👇』\n"
-        "- 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数ラベルや、指示口調（〜してください／〜しましょう／〜すべきです）は一切禁止。\n\n"
+        f"{X_POST_HYBRID_STYLE_RULES}\n"
+        "【1. main_post（夜用・本投稿）の追加厳守ルール】\n"
+        "- URL・note.comは絶対に含めない（note誘導とURLはリプ欄1つ目のみ）。\n"
+        "- 押し売り感のある誘導文言（『noteへ👇』『今すぐチェック』『必見』等）は絶対禁止。\n"
+        "- **本文と画像の役割分離（厳守）**：本投稿では【見出し】＋導入＋要点＋💡臨床の視点を簡潔に伝え、図解カード（`card`）には本文に書ききれなかった「現場ですぐ使える具体例・記録項目・判断基準・根拠」を入れること。本投稿で書いた箇条書きをそのまま画像に要約・転記することは禁止。\n"
+        "- 選択した記事タイプ（A〜D）と `card.article_type` / `card.layout_id` を自然に連動させること（A→layout_flow、B→layout_matrix、C→layout_cards、D→layout_grid）。\n"
+        "- 末尾は `💡〜` の臨床視点に続けて、押し売り感のない自然な1行で図解・リプ欄を案内してもよい（全体で必ずX換算240文字以内厳守）。\n\n"
         "【2. reply_hook（夜用・リプ欄1つ目の文言／URLはコード側で付与するため含めない）】\n"
-        "- 記事タイトルの丸コピペ禁止。まず1〜2行で臨床の確認ポイント・実践ヒントを示し、改行して"
-        f"『▼〜はこちら（{status_label}）』と記載すること（URL込みでX換算240文字以内）。\n\n"
+        "- note誘導はここ（リプ欄1つ目）に限定する。記事タイトルの丸コピペ禁止。\n"
+        "- まず1〜2行で臨床の確認ポイント・実践ヒントを示し、改行して"
+        f"『▼〜の整理はこちら（{status_label}）』と自然なトーンで記載すること（押し売り表現禁止・URL込みでX換算240文字以内）。\n\n"
         "【3. card（図解カード用JSON）の厳守ルール】\n"
         f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
         f"{avoid_rule}\n"
         "【出力JSON形式（このスキーマのみを返すこと）】\n"
-        '{"main_post": "...", "reply_hook": "...", "card": { ...図解カード用JSON... }}'
+        '{"main_post": "...", "reply_hook": "...", "card": { ...3段構成の図解カード用JSON... }}'
     )
 
     base_user_prompt = (
@@ -1640,6 +1639,7 @@ def generate_night_post_and_card(
             mode="note_intro",
             post_text=main_post,
             avoid_layouts=clean_avoid or None,
+            require_lower_section=True,
         )
         if not post_errs and not card_errs:
             return main_post, reply_post, card_dict
