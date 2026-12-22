@@ -1,85 +1,89 @@
-毎日06:30 JST 自動生成X投稿まとめ（2026-12-21 配信）
+毎日06:30 JST 自動生成X投稿まとめ（2026-12-23 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。
 
 ============================================================
-【夜用】（2026-12-21 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
-対象記事：起立動作における骨盤動態の評価｜前傾・前方移動・左右偏位から考える臨床推論
-図解レイアウト：layout_matrix（NG例 vs OK例（左右対比スプリット型））
-図解ビジュアル：compare_posture（NG代償姿勢 vs OK正中位 ピクトグラム）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：本投稿 X換算 200/240（全角約 100.0 字）｜リプ欄1つ目 X換算 133/240
+【夜用】（2026-12-23 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）
+対象記事：運動療法と栄養：運動負荷と栄養状態をどう考える？｜理学療法士のための評価と臨床判断
+図解レイアウト：layout_cards（文献・根拠／メカニズム（横並び小カード並列型））
+図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+文字数チェック：本投稿 X換算 225/240（全角約 112.5 字）｜リプ欄1つ目 X換算 135/240
 ============================================================
 【夜用・本投稿】
-起立時の「骨盤前傾」と「骨盤前方移動」を混同していませんか？
+【見出し】
+低栄養下での筋トレ注意点。
 
-・離殿前の骨盤前傾
-・基底面内へ重心を運ぶ前方移動
-・左右偏位が生じる時期から制限因子を特定
+過度な負荷は逆に筋量を落とします。
 
-骨盤動態の切り分けは添付図解、詳細はリプ欄へ👇
+・まず摂取エネルギーと異化状態を確認
+・栄養不足下は低〜中等度負荷へ調整
+・栄養改善に合わせて漸増へ切り替え
+
+💡負荷の切り分けは図解、臨床判断はリプ欄へ
 
 【夜用・リプ欄1つ目】
-▼起立動作の骨盤前傾・前方移動・左右偏位から原因仮説を立てる評価視点はこちら（無料公開中）
-https://note.com/benita_pt/n/nea41e4ec71d3
+▼低栄養・サルコペニア合併例で筋量低下を防ぐ運動負荷と栄養の判断ガイドはこちら（無料公開中）
+https://note.com/benita_pt/n/n36d525b76c75
 
 ============================================================
-【翌朝用（リンクなし・臨床知見）】（2026-12-22 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 78e2c316-3282-4be1-97bd-a29e956d7d5f__spinoff）
-トピック：気道クリアランス評価における咳嗽性状の主観的判定と限界
-図解レイアウト：layout_grid（現場チェックリスト・リスク管理（チェック型））
-図解ビジュアル：alert（危険サイン・パルス警告波形）
+【翌朝用（リンクなし・臨床知見）】（2026-12-24 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-lumbar-radiculopathy-slr）
+トピック：腰椎椎間板ヘルニア評価におけるSLRとCrossed SLRの感度・特異度
+図解レイアウト：layout_matrix（比較・鑑別（左右対称スプリット型））
+図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
 図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-参考根拠：(PDF) Early mobilization, breathing exercises and chest wall oscillation in patients with bilateral pneumonia disease in the intensive care unit: a randomized clinical trial - ResearchGate
-文字数チェック：X換算 202/240（全角約 101.0 字）
+参考根拠：Devillé et al., Spine 2000; van der Windt et al., Cochrane Database Syst Rev 2010
+文字数チェック：X換算 218/240（全角約 109.0 字）
 ============================================================
-湿性咳嗽か乾性咳嗽かの主観判定だけに頼ると、評価者の違いや聴診の難しさで精度が大きく揺らぎます。
+【腰椎ヘルニアの評価整理】
 
-・聴診や観察の主観評価には精度の限界がある
+SLRとCrossed SLRは鑑別の役割が大きく異なります。
 
-気道クリアランス評価の具体的な精度管理は図解にまとめました👇
+・SLRは感度が高く除外検査として有効
+・Crossed SLRは特異度が極めて高い
+・両者の特徴を理解し使い分ける
+
+💡筋力や感覚障害と合わせ総合的に判断を
 
 ============================================================
-【翌日 昼用（リンクなし・臨床知見）】（2026-12-22 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-hip-fai-movement-mod）
-トピック：股関節インピンジメント（FAI）の挟み込み回避と日常動作修正
-図解レイアウト：layout_flow（分岐・判断フロー（評価手順・判定フロー型））
+【翌日 昼用（リンクなし・臨床知見）】（2026-12-24 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-hamstring-strain-askling）
+トピック：ハムストリングス肉離れのAskling H-testと再発予防
+図解レイアウト：layout_flow（手順・評価（1→2→3 ステップフロー型））
 図解ビジュアル：flow_eval（診断・評価フローアイコン）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Griffin et al., Br J Sports Med 2016 (Warwick Agreement on femoroacetabular impingement syndrome)
-文字数チェック：X換算 236/240（全角約 118.0 字）
+参考根拠：Askling et al., Br J Sports Med 2010; van Dyk et al., Br J Sports Med 2019
+文字数チェック：X換算 233/240（全角約 116.5 字）
 ============================================================
-鼠径部痛（FAI）に「硬いから深屈曲ストレッチ」、実は関節唇の挟み込みを煽っています。
+【ハム肉離れ再発の罠】
+痛みが消えても全力走で再発する理由を見落とさないこと。
 
-・骨形態そのものは徒手で変わらない
-・FADIR肢位を避ける椅子高さ・しゃがみ方修正
-・股外旋筋と体幹制御の強化を優先
+・静的テストでは高速伸張の不安が隠れる
+・背臥位で素早く脚を振るAskling H-test
+・遠心性負荷による徹底した再発予防
 
-評価ステップの全体像は下の図解を参照👇
+復帰前チェックの全体像は添付図解の通り。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
-- 対象画像ファイル名：x_card_night.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-{ "motion_prompt": "A subtle glowing pulse flows along the directional comparison arrows, sequentially highlighting the contrast paths toward the goal indicator." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：因果関係・NG vs OK対比を視覚化した図解
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Subtle glowing pulses animate along the comparative pathways, highlighting the contrast between the sections.", "Soft illumination shifts sequentially between the opposing diagram elements to emphasize the visual distinction." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle glowing pulse moves sequentially along the comparison vectors between the two contrast diagrams, highlighting the diagnostic pathways. A gentle accent highlight flashes on the primary result card to emphasize the clinical outcome." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Subtle glowing pulses animate sequentially along the directional arrows, highlighting the movement flow.", "A gentle pulsing highlight shifts smoothly across the comparison cards, emphasizing the correct postural adjustment." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "Subtle light pulses sequentially along the directional flow arrows from left to right, ending with a gentle glow on the final target diagram." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
