@@ -1,9 +1,9 @@
-name: Daily X Post & Summary Card (06:30 JST)
+name: Daily X Post & Summary Card (18:17 JST)
 
 on:
   schedule:
-    # 21:30 UTC (previous day) = 06:30 JST (Every day, effective from 2026-12-10 06:30 JST)
-    - cron: '0 10 * * *'
+    # 09:17 UTC = 18:17 JST (Every day)
+    - cron: '17 9 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
