@@ -50,24 +50,32 @@ CARD_WIDTH = 1200
 CARD_HEIGHT = 675
 DEFAULT_X_HANDLE = "@pt110pt"
 
-MAX_TITLE_CHARS = 22
-MAX_FOCUS_CHARS = 18
-MAX_INTERP_CHARS = 38
-MAX_HEADER_CHARS = 12
-MAX_LABEL_CHARS = 8
-MAX_BADGE_CHARS = 26
+MAX_X_POST_WEIGHTED_LEN = 260  # 全角130文字以内（X無料版上限140字=280ウェイトに対し余白確保）
+
+MAX_TITLE_CHARS = 15           # 上段タイトルは1行（15文字以内）
+MAX_FOCUS_CHARS = 12           # 1ラベル8〜12文字以内（名詞・数値・記号）
+MAX_INTERP_CHARS = 24          # 短い数値・名詞・記号表現（文章コピペ厳禁）
+MAX_HEADER_CHARS = 10
+MAX_LABEL_CHARS = 10
+MAX_BADGE_CHARS = 24
 MAX_TOP_RIGHT_BADGE_CHARS = 10
-MAX_LOWER_POINT_CHARS = 26
+MAX_LOWER_POINT_CHARS = 22     # 下段2カラム補足は1行ずつ短く
 MAX_ELEMENTS = 3
 MATRIX_ELEMENTS = 4
 
+SLOT_ALLOWED_LAYOUTS: dict[str, tuple[str, ...]] = {
+    "next_morning": ("layout_flow", "layout_hero", "layout_timeline"),
+    "next_noon": ("layout_matrix", "layout_grid"),
+    "evening": ("layout_cards",),
+}
+
 VALID_LAYOUT_IDS: tuple[str, ...] = (
-    "layout_matrix",    # B: 比較・鑑別系（左右対称見出しの左右対比レイアウト）
-    "layout_cards",     # C: 文献・根拠系／メカニズム系（短いキーワード＋アイコン＋1行補足の横並び小カード並列）
-    "layout_flow",      # A: 手順・評価系（1 → 2 → 3 のステップフロー）
-    "layout_grid",      # D: リスク・注意系（確認サインを整理したチェックリスト／カード並列）
-    "layout_hero",      # 数値・割合／カットオフ値（ビッグナンバー型）
-    "layout_timeline",  # 運動連鎖・メカニズム（動作遷移のみ：原因→代償→正解 因果ステップ図）
+    "layout_matrix",    # 昼・型B: 2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎）
+    "layout_cards",     # 夜: 3要素サマリーカード（読むと解決する3つのポイントをアイコン＋短文並列）
+    "layout_flow",      # 朝・型A: ステップ・矢印分岐フロー図（最重要1箇所をゴールド/ホワイトで1.5〜2倍強調）
+    "layout_grid",      # 昼・型D: 矢印1本「誤解→修正」構造図（左：赤系× 誤解 → 右：シアン系◎ 修正）
+    "layout_hero",      # 朝・型C: 数値・基準メーター／テーブル型（最重要数値・カットオフ値をゴールド/ホワイトで1.5〜2倍強調）
+    "layout_timeline",  # 動作遷移メカニズム限定（原因→代償→正解）
 )
 
 VALID_VISUAL_MOTIFS: tuple[str, ...] = (
@@ -111,12 +119,40 @@ LAYOUT_COMPATIBLE_MOTIFS: dict[str, tuple[str, ...]] = {
 
 # Internal labels for logs/email metadata ONLY — NEVER rendered inside the PNG image.
 LAYOUT_LABELS: dict[str, str] = {
-    "layout_matrix": "比較・鑑別（左右対称スプリット型）",
-    "layout_cards": "文献・根拠／メカニズム（横並び小カード並列型）",
-    "layout_hero": "数値・割合／カットオフ（ビッグナンバー型）",
-    "layout_flow": "手順・評価（1→2→3 ステップフロー型）",
-    "layout_grid": "リスク・注意（確認サイン チェックリスト型）",
-    "layout_timeline": "運動連鎖・メカニズム（原因→代償→正解ステップ図）",
+    "layout_matrix": "昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎）",
+    "layout_cards": "夜：3要素サマリーカード（アイコン＋短文3並列）",
+    "layout_hero": "朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調）",
+    "layout_flow": "朝・型A：ステップ・矢印分岐フロー図（決定的分岐/数値1.5〜2倍強調）",
+    "layout_grid": "昼・型D：矢印1本「誤解→修正」構造図（赤系× → シアン系◎）",
+    "layout_timeline": "動作遷移メカニズム（原因→代償→正解ステップ図）",
+}
+
+# Fixed semantic color roles on Dark Navy (#0F172A):
+#   - Cyan/Blue : Normal / Recommended (OK) / Evaluation steps / Clinical reasoning
+#   - Red/Orange: Stop criteria / Caution / NG
+#   - Gold/White: Conclusion / Key numbers / Cutoff values
+SEMANTIC_COLORS: dict[str, str] = {
+    "bg": "#0F172A",
+    "surface": "#1E293B",
+    "surface_alt": "#162033",
+    "border": "#334155",
+    "ok_main": "#06B6D4",
+    "ok_bright": "#38BDF8",
+    "ok_deep": "#0284C7",
+    "ok_soft": "rgba(6, 182, 212, 0.16)",
+    "ok_text": "#67E8F9",
+    "ng_main": "#EF4444",
+    "ng_bright": "#F97316",
+    "ng_soft": "rgba(239, 68, 68, 0.18)",
+    "ng_text": "#FCA5A5",
+    "gold_main": "#FBBF24",
+    "gold_deep": "#F59E0B",
+    "gold_soft": "rgba(251, 191, 36, 0.18)",
+    "gold_text": "#FDE68A",
+    "white": "#FFFFFF",
+    "text": "#F8FAFC",
+    "muted": "#CBD5E1",
+    "dim": "#94A3B8",
 }
 
 VALID_CARD_ICONS: tuple[str, ...] = (
@@ -253,108 +289,136 @@ PALETTES: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Shared Hybrid X Post Prompt Rules (Common Readability + 4 Auto-Selected Patterns)
+# Slot-Specific X Post Prompt Rules (X Free Tier <= 130 full-width chars)
 # ---------------------------------------------------------------------------
 
-X_POST_HYBRID_STYLE_RULES = """【X投稿本文のハイブリッド設計（固定テンプレ禁止・記事タイプ別自動選択）】
-固定テンプレートに当てはめず、以下の共通ルールを守ったうえで記事内容に最も合う構成（A〜D）を自動選択すること。
-
-[共通ルール（スマホでの見やすさ最優先）]
-- 冒頭1行目に内容が一目でわかる【見出し】を置く（例：`【明日の臨床メモ】` `【文献の整理】` `【評価のポイント】` `【鑑別の整理】` `【リスク管理メモ】` など内容に合う自然な見出し）。
-- 1行を短めに保ち、2〜3行ごとに必ず空白行を入れて文字の塊を作らない。
-- 文字数は**必ずX換算240文字以内（全角約110〜118字目安）**に収め、読みやすさと臨床の具体性を両立させる。
-- 導入文は論文タイトル調や硬い文末（『〜不適切です』『〜のケースがあります』『〜していませんか？』『〜いませんか？』）を避け、対等な臨床家同士の自然なトーンで書く。
-- 箇条書きの各行末には句点「。」を付けない。助詞の「や」を2回以上連続させない（中黒「・」や読点「、」を使う）。
-- 経験年数ラベル（若手・新人・初心者・1〜5年目・〇年目等）や押し売り感のある誘導文言（noteへ👇・今すぐチェック・必見等）、指示口調（〜してください・〜しましょう・〜すべきです）は一切禁止。
-
-[記事タイプ別の構成パターン（AIが内容から自動判定）]
-- **パターンA（手順・評価系）**：`【見出し】` → 問いかけ1行 → 空行 → 確認手順（①〜③） → 空行 → `💡臨床で見るべき視点：〜`（または `💡〜`）
-- **パターンB（比較・鑑別系）**：`【見出し】` → よくある誤解1行 → 空行 → 対比箇条書き（A／B） → 空行 → `💡現場での見極め方：〜`（または `💡〜`）
-- **パターンC（文献・根拠系）**：`【見出し】` → 結論1行 → 空行 → 要点3つ（・） → 空行 → `💡臨床への落とし方：〜`（または `💡〜`）
-- **パターンD（リスク・注意系）**：`【見出し】` → 注意喚起1行 → 空行 → 確認サイン（①〜③） → 空行 → `💡安全に進めるコツ：〜`（または `💡〜`）
+X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（X無料版対応・全時間帯共通）】
+- 改行・空白・絵文字込みで【全角130文字以内（X換算260ウェイト以内／上限140字に対し余白確保）】を厳守すること。
+- 英数字・記号（TKA, LSS, 90°, NG/OK, 13.5秒, 28kg など）は半角で統一して情報量を確保すること。
+- 「無難できれいなまとめ」は禁止。タイムラインで親指を止め、臨床でふと思い出す強い表現にすること。
+- 運動器理学療法に特化し、「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルは絶対に使わないこと。
+- 箇条書きやリスト内で助詞の「や」を2回以上連続させない（中黒「・」や読点「、」を使う）。
+- 指示口調（〜してください／〜しましょう／〜すべきです）や論文調の硬い文末（〜不適切です／〜示唆されています等）は禁止。
 """
 
+X_POST_MORNING_RULES = """【朝（検索型：ストック・辞書型）の本文構成ルール】
+- 目的：検索流入とブックマーク（あとで臨床で見返す用）
+- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）
+- 1行目：`【{正式名称}：{略語}】{臨床のリアルな痛み・損失回避の1フレーズ}。`
+  ・NG例：`【人工膝関節全置換術：TKA】術後ROM評価の目安。`（無難なまとめは禁止）
+  ・OK例：`【人工膝関節全置換術：TKA】屈曲ばかり追うと歩行で詰まる。`
+  （※略語がない疾患・評価のみ `【{正式名称}】{損失回避の1フレーズ}。` 可）
+- 中段：一番大事な数値・基準を「主役1つ」に据え、他の条件・中止基準を短く箇条書き2点程度（`・〜`）で添える（各行末に句点「。」なし）。
+- 結び：「保存推奨」だけで終わらせず、「明日の評価前に1回だけ確認を👇」「次の歩行評価のカンペに👇」など、使う場面を浮かばせる1行で締める。
+- 検索最適化：略語と正式名称の両方、および評価テスト名・カットオフ値・術後日数などの検索ワードを自然に含めること。
+"""
+
+X_POST_NOON_RULES = """【昼（タイムライン型：フロー・気づき型）の本文構成ルール】
+- 目的：親指を止める（スクロール停止）、共感・いいね・リポスト
+- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）
+- 1投稿＝1メッセージ。冒頭に【見出し】は置かない。
+- 1行目：「教科書の問い」ではなく「現場のヒヤリ・逆張り・思い込み」を突く短文（15〜20文字程度）で言い切る。
+  ・NG例：`ロッキングのない変性半月板断裂、まず筋トレだけで進めていませんか？`
+  ・OK例：`痛いまま筋トレ続けるほど、長引きます。`
+- 中段：曖昧な語尾（「〜になりやすい」「〜が大切です」）を削り、
+  `NG：{よくある対応}`
+  `OK：{修正した対応}`
+  の対比を短く置く。
+- 結び：口に出して言いたくなる短い合言葉（10〜15文字以内）＋ひとこと行動喚起。
+  ・例：`「翌日の反応が答え」これだけ覚えておけばOK。`
+"""
+
+X_POST_NIGHT_RULES = """【夜（note誘導型：深掘り・回遊型）の本文構成ルール】
+- 目的：公開済みnote記事への遷移・ファン化
+- note誘導リンク：あり（夜の投稿のみに限定）
+- 1行目：記事の核心・読むメリット（誰のどんな迷いが消えるか）を鋭く言い切る。
+- 中段：記事内で解説している臨床の急所を2〜3語（箇条書き2〜3点または簡潔な並列）で提示。
+- 結び：`続きはこちら` に続けてnote URLを記載する（URL込みで全角130文字以内・X換算260ウェイト以内厳守）。
+"""
+
+# Backward-compatible alias
+X_POST_HYBRID_STYLE_RULES = X_POST_COMMON_RULES
+
 # ---------------------------------------------------------------------------
-# LLM Summarization Prompt (3-Tier Dark-Navy Clinical Diagram Card JSON)
+# LLM Summarization Prompt (3-Tier Dark-Navy Subtraction Design Diagram JSON)
 # ---------------------------------------------------------------------------
 
 X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォグラフィック・アートディレクターです。
-提供された臨床記事・知見から、「投稿本文の要約」ではなく**「画像単体でインプット・保存できる3段構成の視覚的な図解」**となるサムネ級カード専用JSONを設計してください。
+「文章のコピペ化」を厳禁とし、文を読まなくても0.5〜1秒で意味が頭に入る【3層構成・引き算デザイン】の16:9（1200×675px）図解カード専用JSONを設計してください。
 
-【3段レイアウト構成（厳守・フッターなし）】
-1. **上段（結論エリア）**：
-   - `badge`（左上ラベル・全角24文字以内）：テーマ分類＋対象疾患名・術式名・評価名。元データ・本文で具体的な疾患名・術式名・評価名（例：腰部脊柱管狭窄症（LSS）、TKA術後、BBS、FAIなど）を扱っている場合、`conclusion_title` に含めないときは**必ず `badge` に含める**（例：`臨床評価｜腰部脊柱管狭窄症（LSS）`）。
-   - `top_right_badge`（右上バッジ・**全角10文字以内**）：記事の用途が一目でわかる短いバッジ（例：`1分で確認` `文献整理` `鑑別比較` `評価手順` `リスク管理`）。
-   - `conclusion_title`（結論タイトル・全角12〜20文字以内）：記事タイトルの丸コピペ・疑問形・途中切れ禁止。対象疾患名・術式名・評価名は `conclusion_title` または `badge` のいずれかに**必ず**含めること。
-   - `title_highlight`：`conclusion_title` 内でアクセント色で強調する最重要語句（必ず部分文字列）。
-2. **中段（メイン図解・記事タイプ別自動選択）**：
-   - **A（手順・評価系）→ `"layout_flow"`**：`1 → 2 → 3` のステップフロー（`elements` はちょうど3項目、評価項目やカットオフ値があれば欠落させず明記、3番目に最終判断・アクション）。
-   - **B（比較・鑑別系）→ `"layout_matrix"`**：**左右完全に同じ見出し順（対称構造）で並べる左右対比レイアウト**（`elements` はちょうど4項目：左2項目＋右2項目）。
-     - `elements[0].label` と `elements[2].label` を**完全に同じ比較見出し**（例：`誘発条件`）、`elements[1].label` と `elements[3].label` を**完全に同じ比較見出し**（例：`軽快姿勢`）に揃えること（対称構造厳守）。
-     - 疾患・概念の対等な比較（例：LSS vs PAD、骨盤前傾 vs 前方移動）は `matrix_mode: "compare"`（左シンボル `"A"`、右シンボル `"B"`）、誤解 vs 正解の対比は `matrix_mode: "ng_ok"`（左シンボル `"×"`、右シンボル `"◎"`、左側NGへの解決策混入禁止）を選ぶこと。
-     - `left_header` / `right_header` は各全角10文字以内で必ず設定する。
-   - **C（文献・根拠系／メカニズム系）→ `"layout_cards"`**：**「短いキーワード＋アイコン＋1行補足」の横並び小カード並列レイアウト**（`elements` はちょうど3項目）。
-     - 各要素に `icon`（`"chart" | "target" | "check" | "muscle" | "bone" | "brain" | "shield" | "clock" | "activity" | "book"`）、短いキーワードの `focus`（全角10〜14字以内）、簡潔な1行補足の `interpretation`（全角14〜24字以内）を設定する。
-   - **D（リスク・注意系）→ `"layout_grid"`**：確認サインを整理したカード並列／チェックリストレイアウト（`elements` はちょうど3項目、中止基準や危険サインは3番目に集約）。
-   - 補助レイアウト（該当テーマ時のみ）：
-     - `"layout_hero"`：明確な臨床基準数値・割合・カットオフ値（53%、45点、13.5秒 等）がある場合のみ（単なる項目数は禁止）。
-     - `"layout_timeline"`：**動作・姿勢・関節・筋活動の因果メカニズム（動作遷移のみ）**に限定（STEP1原因 → STEP2代償・問題 → STEP3評価・介入の正解。STEP2に解決策混入禁止。時期別フェーズ管理・術後プロトコルでは使用禁止）。
-   ※「直近で使用済み（回避指定）」のレイアウトが指示された場合は、それ以外からテーマに最も合うレイアウトを選ぶこと。
-3. **下段（深掘りエリア：2カラム・必須）**：
-   - 左カラム `clinical_points`（💡臨床のポイント）：現場でそのまま活かせる具体ポイントを**2〜3点の配列**（各項目は全角22文字以内・体言止め・句点なし）。
-   - 右カラム `right_column_mode` & `right_column_points`：
-     - リスク管理・代償動作・注意点が重要な記事 → `right_column_mode: "caution"`（見出し：`注意点・代償`）
-     - リスク管理が不要な文献整理・基礎メカニズム系の記事 → `right_column_mode: "evidence"`（見出し：`補足・根拠`）
-     - `right_column_points` は**2〜3点の配列**（各項目は全角22文字以内・体言止め・句点なし）。
+【共通デザイン・視認性（絶対厳守）】
+- 背景：ダークネイビー（#0F172A）固定、フッターなし。
+- ラベル文字数：1ラベル【8〜12文字以内】に絞り、文章ではなく「名詞・数値・記号（×, ◎, →, ↑, ↓）」で表現すること。
+- 色の役割（固定）：シアン/ブルー＝正常・推奨（OK）・評価手順・臨床推論 ／ レッド/オレンジ＝中止基準・注意・NG対応 ／ ゴールド/ホワイト＝結論・重要数値・カットオフ値。
+- 本文（130文字）のコピペ・言い換え厳禁。本文に書ききれなかった数値・分岐・現場のコツを図解で補完すること。
 
-【最重要デザインルール（本文との役割分離＆文字切れ・単語割れ完全禁止）】
-- **本文と画像の役割分離（厳守）**：投稿本文で書いた箇条書きをそのまま画像に要約・転記することは絶対禁止。図解カードには本文に書ききれなかった**「現場ですぐ使える具体例・記録項目・判断基準・根拠」**を入れること。
-- **単語・文節の途中切れ絶対禁止**：文字数超過による途中切断（例：「陽」「立脚初期〜中」など助詞・単語の途中で切れる表現）は厳禁。
-- **日本語表記ルール（厳守）**：助詞の「や」を2回以上連続させない（NG例：「腫脹や熱感やAMI」→ OK例：「腫脹・熱感・AMI」）。
-- **スロット間での文言重複禁止**：タイトル・中段要素・下段2カラム間で同じフレーズを繰り返さない。
-- **具体化ルール**：抽象表現（「適切に管理する」「明確な閾値を設ける」等）だけで終わらせず、臨床で使える具体例・数値・観察指標を入れること。
+【3層レイアウト構造】
+1. **上段（結論ヘッダー＋バッジ）**：
+   - `conclusion_title`：**1行・全角15文字以内**の強い結論タイトル（疑問形・途中切れ禁止）。
+   - `title_highlight`：`conclusion_title` 内で強調する最重要語句（必ず部分文字列）。
+   - `badge`（左上バッジ・全角24文字以内）：**朝・夜は必ず「疾患名・評価名」を入れる**（例：`人工膝関節全置換術（TKA）` `腰部脊柱管狭窄症（LSS）` `BBS評価`）。画像単体で何のカンペか即判別できるようにする。
+   - `top_right_badge`（右上バッジ・全角10文字以内）：用途タグ（例：`検索カンペ` `臨床対比` `誤解→修正` `記事まとめ`）。
 
-【visual_motif の選択（レイアウトとの整合性厳守）】
-  - `layout_matrix` 時：`"compare_chart"` / `"compare_load"` / `"compare_posture"`
-  - `layout_cards` 時：`"cards_evidence"` / `"cards_mechanism"`
-  - `layout_flow` 時：`"flow_eval"` / `"cluster_test"`
-  - `layout_grid` 時：`"alert"`
-  - `layout_hero` 時：`"metric"`
-  - `layout_timeline` 時：`"posture"`（動作・アライメントの遷移のみ） / `"joint"` / `"emg"`
+2. **中段（時間帯＆構造タイプ別の図解・厳密マッピング）**：
+   - **朝（検索型：`slot = next_morning`）**：
+     - **型A（手順・評価フロー）→ `"layout_flow"`**：ステップ・矢印分岐フロー図（`elements` 3項目）。
+       ※最重要の数値・カットオフ値または決定的分岐の1箇所を `spotlight_index`（1〜3）で指定し、ゴールド/ホワイトで1.5〜2倍サイズに強調する。
+     - **型C（文献・基準値）→ `"layout_hero"`**：数値・基準メーター／テーブル型（`big_number` に最重要数値・カットオフ値、`big_number_label` に短い見出し、`elements` 3項目に条件・中止基準）。
+       ※`big_number` は明確な臨床数値・カットオフ値・割合のみ（単なる項目数「3原則」等は禁止）。
+     - （補助）動作・姿勢の因果遷移のみ `"layout_timeline"` 可（時期別プロトコル・フェーズ管理には使用禁止）。
+   - **昼（タイムライン型：`slot = next_noon`）**：
+     - **型B（比較・鑑別）→ `"layout_matrix"`**（`matrix_mode: "ng_ok"` 固定）：2カラム対比型（左：赤系NG `×` 2項目 ／ 右：シアン系OK `◎` 2項目、`elements` 計4項目）。
+       ※`elements[0].label == elements[2].label`、`elements[1].label == elements[3].label` の対称見出しを揃え、各 `focus` は極限まで短く【8〜10文字目安】に絞る。左NG側に解決策を混入させない。
+     - **型D（リスク・注意）→ `"layout_grid"`**：矢印1本で示す「誤解→修正」構造図（`elements` は**ちょうど2項目**：`elements[0]`＝左・赤系 `×` 誤解/NG、`elements[1]`＝右・シアン系 `◎` 修正/OK）。
+       ※各 `focus` は【8〜10文字目安】の超短文、`interpretation` は14文字以内の名詞・数値・記号で0.5秒で意味が入る構造にする。
+   - **夜（note誘導型：`slot = evening`）**：
+     - **3要素サマリーカード → `"layout_cards"`**：読むと解決する3つのポイントをアイコン＋短文3つで並列配置（`elements` 3項目、各要素に `icon` 指定）。
+
+3. **下段（2カラム補足：臨床のコツ・注意点）**：
+   - 本文（130文字）と重複させず、「書ききれなかった現場のひとこと補足」や「中止基準・根拠」を**各カラム1行（1項目、最大2項目・各全角20文字以内・体言止め・句点なし）**で短く配置する。
+   - 左カラム `clinical_points`（💡臨床のコツ）：1〜2項目
+   - 右カラム `right_column_mode`（`"caution"`＝⚠中止基準・注意 ／ `"evidence"`＝📌根拠・補足）& `right_column_points`：1〜2項目
+
+【visual_motif の選択（レイアウト整合厳守）】
+  - `layout_flow`：`"flow_eval"` / `"cluster_test"`
+  - `layout_hero`：`"metric"`
+  - `layout_matrix`：`"compare_chart"` / `"compare_load"` / `"compare_posture"`
+  - `layout_grid`：`"alert"`
+  - `layout_cards`：`"cards_evidence"` / `"cards_mechanism"`
+  - `layout_timeline`：`"posture"` / `"joint"` / `"emg"`（動作遷移のみ）
 
 【出力JSONスキーマ（厳守）】
 {
   "article_type": "A | B | C | D",
-  "layout_id": "layout_flow | layout_matrix | layout_cards | layout_grid | layout_hero | layout_timeline",
-  "visual_motif": "flow_eval | cluster_test | compare_chart | compare_load | compare_posture | cards_evidence | cards_mechanism | alert | metric | posture | joint | emg",
-  "badge": "全角24文字以内の左上ラベル（疾患名・評価名をタイトルに含めない場合は必ずここへ記載）",
-  "top_right_badge": "全角10文字以内の右上バッジ（例: '1分で確認', '文献整理', '鑑別比較', 'リスク管理'）",
-  "conclusion_title": "全角12〜20文字以内の完結した結論タイトル（疑問形・途中切れ禁止）",
+  "layout_id": "layout_flow | layout_hero | layout_matrix | layout_grid | layout_cards | layout_timeline",
+  "visual_motif": "flow_eval | cluster_test | metric | compare_chart | compare_load | compare_posture | alert | cards_evidence | cards_mechanism | posture | joint | emg",
+  "badge": "全角24文字以内の左上バッジ（朝・夜は疾患名・評価名を必須記載）",
+  "top_right_badge": "全角10文字以内の右上バッジ（例: '検索カンペ', '臨床対比', '誤解→修正', '記事まとめ'）",
+  "conclusion_title": "1行・全角15文字以内の強い結論タイトル（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
+  "spotlight_index": 2,
   "relation_type": "contrast または flow",
-  "matrix_mode": "compare または ng_ok（layout_matrix時のみ。他は空文字）",
-  "hero_metric_type": "ratio または cutoff（layout_hero時のみ。他は空文字）",
-  "left_header": "layout_matrix時の左見出し（10字以内。他は空文字）",
-  "right_header": "layout_matrix時の右見出し（10字以内。他は空文字）",
-  "big_number": "layout_hero時の特大数値（例: '53%', '45点'。他は空文字）",
-  "big_number_label": "big_numberの短い補足（12字以内。他は空文字）",
-  "gauge_pct": 53,
+  "matrix_mode": "ng_ok（layout_matrix時。他は空文字）",
+  "hero_metric_type": "ratio または cutoff（layout_hero時。他は空文字）",
+  "left_header": "layout_matrix時の左見出し（8字以内。他は空文字）",
+  "right_header": "layout_matrix時の右見出し（8字以内。他は空文字）",
+  "big_number": "layout_hero時の特大数値（例: '90°', '13.5秒', '53%'。他は空文字）",
+  "big_number_label": "big_numberの短い補足（10字以内。他は空文字）",
+  "gauge_pct": 65,
   "elements": [
-    {"symbol": "① または × または ◎ または A または B または ☑ または ⚠", "icon": "layout_cards時のアイコンキー（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "8字以内の固有タグ（layout_matrixでは左右同じ見出し順に揃える）", "focus": "全角10〜15字以内の体言止め見出し", "interpretation": "10〜24字程度の簡潔な具体項目（2項目は\\n区切り）"}
+    {"symbol": "①|②|③|×|◎", "icon": "layout_cards時のみ（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "8字以内のタグ（名詞・記号）", "focus": "8〜12文字以内（昼は8〜10文字目安）の名詞・数値・記号", "interpretation": "16文字以内の短い数値・条件・記号"}
   ],
-  "clinical_points": ["下段左：臨床のポイント1（22字以内・体言止め）", "臨床のポイント2（22字以内）"],
+  "clinical_points": ["下段左：現場のひとこと補足（20字以内・1行）"],
   "right_column_mode": "caution または evidence",
-  "right_column_title": "注意点・代償 または 補足・根拠",
-  "right_column_points": ["下段右：注意点または根拠1（22字以内・体言止め）", "注意点または根拠2（22字以内）"]
+  "right_column_title": "中止基準・注意 または 根拠・補足",
+  "right_column_points": ["下段右：中止基準または根拠（20字以内・1行）"]
 }
 
 【絶対禁止事項】
-- 投稿本文の箇条書きをそのまま要約・転記することの全面禁止。
-- 固定フォールバック・汎用テンプレート文言の全面禁止：
-  「条件を揃え反応確認」「測定条件を揃えて記録」「臨床判断の重要ポイント」「局所と動作を統合」「前後変化を記録」「見逃せないサイン」「即確認すべき項目」「前提チェック」「鑑別ポイント」「確認ポイント」「よくある誤解」「現場の正解」「原因・起点」「起きる現象」「結果・介入」などは一切禁止。
-- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記は禁止。
-- 英語メタラベル（「STEP 1」「KEY NUMBER」「CONCLUSION FIRST」等）禁止。
-- 根拠にない数値や研究結果の捏造禁止。
+- 投稿本文の箇条書きをそのまま要約・転記すること（文章のコピペ化厳禁）。
+- 助詞の「や」を2回以上連続させること（中黒「・」や読点「、」を使う）。
+- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記。
+- 固定プレースホルダー文言・英語メタラベル・根拠なき数値の捏造・単語の途中切れ。
 - JSONオブジェクトのみを出力すること（コードフェンスや解説文なし）。
 """
 
@@ -365,40 +429,42 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 
 @dataclass
 class XCardElement:
-    focus: str           # トピック専用見出し (<= 16 fullwidth chars, complete phrase)
-    interpretation: str  # キーワード/数値/要点 (complete phrase)
+    focus: str           # 8-12 chars noun/number/symbol phrase
+    interpretation: str  # Short number/condition/symbol note
     symbol: str = ""     # "×", "◎", "A", "B", "①", "②", "③", "☑", "⚠"
-    label: str = ""      # トピック専用の短いタグ (<= 8 chars; symmetric row header in layout_matrix)
+    label: str = ""      # Short tag (<= 10 chars; symmetric row header in layout_matrix)
     icon: str = ""       # Icon key for layout_cards ("chart", "target", "check", etc.)
 
 
 @dataclass
 class XCardSpec:
     badge: str
-    conclusion_title: str                # 12-20 chars, thumbnail-grade bold hook
-    elements: list[XCardElement]         # 4 elements for layout_matrix (2 left + 2 right); 3 for others
-    takeaway: str = ""                   # Deprecated for visual footer (kept optional for metadata compatibility)
-    title_highlight: str = ""            # Substring of conclusion_title highlighted in accent color
+    conclusion_title: str                # 1 line, <= 15 chars
+    elements: list[XCardElement]         # 4 for layout_matrix, 2 for layout_grid (noon D), 3 for others
+    takeaway: str = ""                   # Deprecated for visual footer (no footer bar)
+    title_highlight: str = ""            # Substring of conclusion_title highlighted in gold/cyan
     relation_type: str = "flow"          # "flow" | "contrast"
     mode: str = "note_intro"             # "note_intro" | "noon_pearl"
+    slot: str = ""                       # "next_morning" | "next_noon" | "evening"
+    spotlight_index: int = 0             # 1-based index of 1.5-2x gold/white spotlight item in layout_flow
     footer_right: str = DEFAULT_X_HANDLE
     layout_id: str = "layout_flow"
     palette_id: str = "eval_reasoning"
-    visual_motif: str = "metric"         # "posture" | "emg" | "joint" | "alert" | "metric" | "cards_evidence" ...
+    visual_motif: str = "metric"
     hero_metric_type: str = "cutoff"     # "ratio" | "cutoff" (for layout_hero)
     left_header: str = ""                # Topic-specific left panel header for layout_matrix
     right_header: str = ""               # Topic-specific right panel header for layout_matrix
-    section_header: str = ""             # Optional topic-specific sub-header (never fixed dummy)
-    big_number: str = ""                 # Highlight stat for layout_hero (e.g. "53%", "45点")
-    big_number_label: str = ""           # Short label under big_number (<= 12 chars)
+    section_header: str = ""             # Optional topic-specific sub-header
+    big_number: str = ""                 # Highlight stat for layout_hero (e.g. "90°", "13.5秒")
+    big_number_label: str = ""           # Short label under big_number (<= 10 chars)
     gauge_pct: int = 65                  # 5..95 gauge / ratio percentage for layout_hero
     article_type: str = ""               # "A" | "B" | "C" | "D"
-    top_right_badge: str = ""            # Top-right compact badge (<= 10 chars, e.g. "1分で確認", "文献整理")
-    matrix_mode: str = "compare"         # "compare" (A vs B symmetric) | "ng_ok" (NG vs OK symmetric)
-    clinical_points: list[str] = field(default_factory=list)      # Lower-left: 💡臨床のポイント (2-3 bullets)
-    right_column_mode: str = "caution"   # "caution" (⚠注意点・代償) | "evidence" (📌補足・根拠)
-    right_column_title: str = ""         # Lower-right heading (defaults by right_column_mode)
-    right_column_points: list[str] = field(default_factory=list)  # Lower-right bullets (2-3 bullets)
+    top_right_badge: str = ""            # Top-right compact badge (<= 10 chars)
+    matrix_mode: str = "ng_ok"           # "ng_ok" (default for noon B) | "compare"
+    clinical_points: list[str] = field(default_factory=list)      # Lower-left: 💡臨床のコツ (1-2 lines)
+    right_column_mode: str = "caution"   # "caution" (⚠中止基準・注意) | "evidence" (📌根拠・補足)
+    right_column_title: str = ""         # Lower-right heading
+    right_column_points: list[str] = field(default_factory=list)  # Lower-right bullets (1-2 lines)
     extra_meta: dict[str, Any] = field(default_factory=dict)
 
 
@@ -502,21 +568,36 @@ _LAYOUT_CTA_FORBIDDEN_WORDS: dict[str, tuple[str, ...]] = {
 }
 
 
+_FULLWIDTH_ALNUM_TRANS = str.maketrans(
+    "０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ％＋－／",
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz%+-/",
+)
+
+
+def normalize_halfwidth_alnum(text: str) -> str:
+    """Convert full-width alphanumerics and common clinical symbols (%, +, -, /) to half-width."""
+    if not text:
+        return ""
+    return text.translate(_FULLWIDTH_ALNUM_TRANS)
+
+
 def x_weighted_length(text: str) -> int:
-    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; target limit = 240)."""
+    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; target limit = 260 = 130 full-width chars)."""
     return sum(1 if ord(ch) <= 0x7F else 2 for ch in (text or ""))
 
 
-def normalize_post_punctuation(text: str) -> str:
+def normalize_post_punctuation(text: str, *, slot: str = "") -> str:
     """
-    Unify trailing '。' punctuation across all 3 daily X posts (hybrid format):
-    - Top heading line '【...】': NEVER ends with '。'
-    - Opening intro line (1st non-heading non-empty line): ends with '。', '？', '！', '?', or '!'
-    - Bullet lines (starting with ・, -, ●, ①..③, A／B etc.): NEVER end with '。'
-    - Closing '💡' insight lines or CTA lines containing '👇': clean trailing punctuation
+    Normalize punctuation and half-width alphanumerics across all 3 daily X post slots:
+    - Converts full-width ASCII alphanumerics (TKA, LSS, 90°, NG/OK) to half-width.
+    - Preserves URL lines untouched.
+    - Bullet lines (starting with ・, -, ●, ①..③, ☑, ⚠) have no trailing '。'.
+    - Morning line 1 ('【正式名称：略語】...') keeps trailing '。'.
+    - Closing lines containing '👇' strip awkward punctuation right around '👇'.
     """
     if not text:
         return ""
+    text = normalize_halfwidth_alnum(text)
     out_lines: list[str] = []
     intro_seen = False
     for raw_ln in text.splitlines():
@@ -525,10 +606,17 @@ def normalize_post_punctuation(text: str) -> str:
         if not stripped:
             out_lines.append("")
             continue
+        if URL_RE.search(stripped):
+            out_lines.append(ln)
+            intro_seen = True
+            continue
         if stripped.startswith("【") and stripped.endswith("】"):
             out_lines.append(ln)
             continue
         if stripped.startswith(("・", "-", "●", "①", "②", "③", "④", "☑", "⚠")):
+            ln = re.sub(r"[。．]+$", "", ln)
+            intro_seen = True
+        elif stripped.startswith(("NG:", "NG：", "OK:", "OK：", "×", "◎")):
             ln = re.sub(r"[。．]+$", "", ln)
             intro_seen = True
         elif stripped.startswith("💡"):
@@ -1038,44 +1126,50 @@ def _call_llm_plain_text(system_prompt: str, user_prompt: str, *, temperature: f
 def rewrite_post_to_x_limit(
     post_text: str,
     *,
-    max_weighted_len: int = 240,
+    max_weighted_len: int = MAX_X_POST_WEIGHTED_LEN,
     layout_id: str = "",
     is_night: bool = False,
     is_clinical_standalone: bool = False,
     seed_key: str = "",
+    slot: str = "",
 ) -> str:
     """
-    Strictly enforce the 240 X-weighted character limit.
+    Strictly enforce the 260 X-weighted character limit (<= 130 full-width chars for X Free Tier).
     If post_text exceeds max_weighted_len, automatically rewrites it via LLM
-    (preserving hook, bullets, layout-matched CTA, unified punctuation, and forbidden-word rules)
+    (preserving slot-specific structure, half-width alphanumerics, URL for night, and forbidden-word rules)
     so the final text ALWAYS fits <= max_weighted_len before email generation.
     """
-    current = normalize_post_punctuation((post_text or "").strip())
-    if layout_id in VALID_LAYOUT_IDS:
-        current = sync_post_cta_with_layout(
-            current,
-            layout_id,
-            is_night=is_night,
-            seed_key=seed_key,
-            max_weighted_len=max_weighted_len,
-        )
+    current = normalize_post_punctuation((post_text or "").strip(), slot=slot)
     if x_weighted_length(current) <= max_weighted_len:
         return current
 
-    layout_desc = f"{layout_id}（{LAYOUT_LABELS[layout_id]}）" if layout_id in LAYOUT_LABELS else "添付図解"
+    # For Night posts with embedded URL, preserve URL intact while rewriting the body
+    url_match = URL_RE.search(current) if is_night else None
+    preserved_url = url_match.group(0) if url_match else ""
+    effective_slot = slot or ("evening" if is_night else "next_noon")
+
+    slot_structure_hint = {
+        "next_morning": "朝（検索型）：1行目【正式名称：略語】損失回避フレーズ。→中段：主役数値1つ＋箇条書き2点→結び：使う場面が浮かぶ一言👇",
+        "next_noon": "昼（タイムライン型）：1行目：15〜20字の言い切り短文→中段：NG：〜 / OK：〜対比→結び：10〜15字の合言葉＋一言",
+        "evening": "夜（note誘導型）：1行目：核心・読むメリット→中段：臨床の急所2〜3語→結び：続きはこちら＋note URL",
+    }.get(effective_slot, "")
+
     standalone_rule = (
         "- 『note』『ノート』『記事』『URL』『リンク』『リプ欄』は絶対に使用しないこと。\n"
         if is_clinical_standalone
-        else "- URLやnote.comは含めないこと。リプ欄への自然な案内は維持し、押し売り文言（noteへ👇等）は禁止。\n"
+        else (
+            f"- 末尾のnote URL（{preserved_url}）は必ずそのまま残し、URL込みで全角130文字以内（X換算{max_weighted_len}ウェイト以内）に収めること。\n"
+            if preserved_url
+            else "- 押し売り文言（今すぐチェック・必見等）は禁止。\n"
+        )
     )
     sys_prompt = (
-        "あなたは理学療法士のX投稿編集者です。"
-        f"与えられたX投稿文の意味・ハイブリッド構成（冒頭【見出し】→導入1行→空行→箇条書き/手順/対比→空行→💡結び）を保ったまま、"
-        f"**必ずX換算{max_weighted_len}文字以内（全角約{max_weighted_len // 2 - 6}字以内目安）**に簡潔にリライトしてください。\n"
+        "あなたは運動器理学療法のX投稿編集者です。"
+        f"与えられたX投稿文の意味と構成（{slot_structure_hint}）を保ったまま、"
+        f"**必ず全角130文字以内（X換算{max_weighted_len}ウェイト以内・改行/空白/絵文字込み）**に簡潔にリライトしてください。\n"
         "【厳守ルール】\n"
-        "- 冒頭の【見出し】と2〜3行ごとの空行を維持し、スマホで文字の塊を作らないこと。\n"
-        "- 導入1行の文末は「。」または「？」、箇条書き（・／①〜③）の各行末は句点「。」なしに統一すること。\n"
-        f"- 図解への言及がある場合は実際の図解レイアウト（{layout_desc}）と矛盾しないこと。\n"
+        "- 英数字・記号（TKA, LSS, 90°, NG/OK 等）は半角で統一すること。\n"
+        "- 「無難できれいなまとめ」にせず、現場で指が止まる強い表現を維持すること。\n"
         f"{standalone_rule}"
         "- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルや助詞「や」の連続は絶対に使わないこと。\n"
         "- 単語の途中切れや意味の欠落を起こさず、自然な日本語で本文のみ出力すること（前置き・コードブロック禁止）。"
@@ -1093,16 +1187,10 @@ def rewrite_post_to_x_limit(
         if not rewritten:
             break
         rewritten = re.sub(r"^```[a-zA-Z0-9_-]*\s*|\s*```$", "", rewritten).strip()
-        rewritten = normalize_post_punctuation(rewritten)
-        if layout_id in VALID_LAYOUT_IDS:
-            rewritten = sync_post_cta_with_layout(
-                rewritten,
-                layout_id,
-                is_night=is_night,
-                seed_key=seed_key,
-                max_weighted_len=max_weighted_len,
-            )
-        if x_weighted_length(rewritten) <= max_weighted_len and not has_layout_cta_mismatch(rewritten, layout_id):
+        if preserved_url and preserved_url not in rewritten:
+            rewritten = f"{rewritten}\n{preserved_url}"
+        rewritten = normalize_post_punctuation(rewritten, slot=effective_slot)
+        if x_weighted_length(rewritten) <= max_weighted_len:
             print(
                 f"[x_post][rewrite] Auto-rewrote post from {x_weighted_length(current)} "
                 f"-> {x_weighted_length(rewritten)}/{max_weighted_len} weighted chars."
@@ -1110,18 +1198,27 @@ def rewrite_post_to_x_limit(
             return rewritten
         candidate = rewritten
 
-    # Offline / API-unavailable safety net: drop parentheticals or condense bullet lines cleanly while keeping CTA
+    # Offline / API-unavailable safety net: condense parentheticals or trim excess lines while keeping URL/CTA
     lines = [ln.strip() for ln in candidate.splitlines() if ln.strip()]
-    if len(lines) >= 2 and any(k in lines[-1] for k in ("図解", "画像", "👇", "リプ欄")):
+    if preserved_url:
+        non_url = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines if preserved_url not in ln]
+        while non_url:
+            rebuilt = normalize_post_punctuation("\n".join(non_url) + "\n" + preserved_url, slot=effective_slot)
+            if x_weighted_length(rebuilt) <= max_weighted_len:
+                return rebuilt
+            if len(non_url) > 2:
+                non_url.pop(-2)
+            else:
+                break
+    elif len(lines) >= 2:
         cta = lines[-1]
         body_lines = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines[:-1]]
-        rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta)
+        rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta, slot=effective_slot)
         if x_weighted_length(rebuilt) <= max_weighted_len:
             return rebuilt
-        # Drop least-essential trailing bullet if still over budget offline
         while len(body_lines) > 2:
             body_lines.pop()
-            rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta)
+            rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta, slot=effective_slot)
             if x_weighted_length(rebuilt) <= max_weighted_len:
                 return rebuilt
     return candidate
@@ -1481,9 +1578,10 @@ def validate_x_card_dict(
     post_text: str = "",
     avoid_layouts: list[str] | None = None,
     require_lower_section: bool = False,
+    slot: str = "",
 ) -> list[str]:
     """
-    Strict validator for LLM-generated 3-tier card JSON.
+    Strict validator for LLM-generated 3-tier subtraction-design card JSON.
     Any error triggers automatic regeneration with explicit feedback.
     """
     errors: list[str] = []
@@ -1510,14 +1608,22 @@ def validate_x_card_dict(
     right_column_title = str(data.get("right_column_title") or "").strip()
     right_column_points = data.get("right_column_points")
 
+    allowed_for_slot = SLOT_ALLOWED_LAYOUTS.get(slot) if slot else None
     if layout_id not in VALID_LAYOUT_IDS:
         errors.append(f"layout_idが未指定または不正です（有効値: {', '.join(VALID_LAYOUT_IDS)}）: {layout_id}")
-    elif avoid_layouts and layout_id in set(avoid_layouts):
-        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(avoid_layouts)]
+    elif allowed_for_slot and layout_id not in allowed_for_slot:
         errors.append(
-            f"layout_id（{layout_id}）は直近の配信と重複するため回避対象です。"
-            f"別のレイアウト（{', '.join(allowed)}）からテーマに合うものを選んでください"
+            f"時間帯({slot})に対してlayout_id（{layout_id}）が不整合です。"
+            f"許可レイアウト（{', '.join(allowed_for_slot)}）から選択してください"
         )
+    elif avoid_layouts and layout_id in set(avoid_layouts):
+        pool = list(allowed_for_slot) if allowed_for_slot else list(VALID_LAYOUT_IDS)
+        allowed = [lid for lid in pool if lid not in set(avoid_layouts)]
+        if allowed:
+            errors.append(
+                f"layout_id（{layout_id}）は直近の配信と重複するため回避対象です。"
+                f"別のレイアウト（{', '.join(allowed)}）からテーマに合うものを選んでください"
+            )
 
     if layout_id in LAYOUT_COMPATIBLE_MOTIFS:
         compat = LAYOUT_COMPATIBLE_MOTIFS[layout_id]
@@ -1527,7 +1633,9 @@ def validate_x_card_dict(
                 f"許可値（{', '.join(compat)}）からテーマに最も合うものを選んでください"
             )
 
-    if badge_val and _visual_len(badge_val) > MAX_BADGE_CHARS + 1.0:
+    if slot in ("next_morning", "evening") and not badge_val:
+        errors.append("朝・夜のバッジ(badge)には疾患名・評価名を必ず記載してください")
+    elif badge_val and _visual_len(badge_val) > MAX_BADGE_CHARS + 1.0:
         errors.append(f"badgeが長すぎます（全角{MAX_BADGE_CHARS}文字以内にしてください: {badge_val}）")
 
     if top_right_badge:
@@ -1540,9 +1648,9 @@ def validate_x_card_dict(
 
     if not title:
         errors.append("conclusion_titleが空です")
-    elif _visual_len(title) > MAX_TITLE_CHARS + 2.0:
-        errors.append(f"conclusion_titleが長すぎます（12〜20文字以内にしてください: {title}）")
-    elif _visual_len(title) < 6:
+    elif _visual_len(title) > MAX_TITLE_CHARS + 1.5:
+        errors.append(f"conclusion_titleが長すぎます（1行・全角{MAX_TITLE_CHARS}文字以内にしてください: {title}）")
+    elif _visual_len(title) < 5:
         errors.append(f"conclusion_titleが短すぎます: {title}")
     elif _has_incomplete_ending(title):
         errors.append(f"conclusion_titleが途中切れです: {title}")
@@ -1551,13 +1659,18 @@ def validate_x_card_dict(
         errors.append(f"title_highlight（{title_highlight}）はconclusion_titleの部分文字列にしてください")
 
     is_matrix = layout_id == "layout_matrix"
+    is_noon_shift = layout_id == "layout_grid" and (slot == "next_noon" or (isinstance(elements, list) and len(elements) == 2))
     if not isinstance(elements, list):
         errors.append("elementsは配列である必要があります")
     elif is_matrix and len(elements) != MATRIX_ELEMENTS:
         errors.append(
             f"layout_matrixのelementsは左右2項目ずつ計{MATRIX_ELEMENTS}要素である必要があります（現在{len(elements)}要素）"
         )
-    elif not is_matrix and len(elements) != MAX_ELEMENTS:
+    elif is_noon_shift and len(elements) != 2:
+        errors.append(
+            f"昼・型D(layout_grid「誤解→修正」)のelementsは左(×)と右(◎)のちょうど2要素にしてください（現在{len(elements)}要素）"
+        )
+    elif not is_matrix and not is_noon_shift and len(elements) != MAX_ELEMENTS:
         errors.append(f"elementsは{MAX_ELEMENTS}要素の配列である必要があります（現在{len(elements)}要素）")
     else:
         if is_matrix:
@@ -1668,6 +1781,7 @@ def validate_x_card_dict(
 
         # Element-level checks & cross-slot duplication detection
         post_bullets = _extract_post_bullets(post_text)
+        focus_limit = 10.5 if slot == "next_noon" else (MAX_FOCUS_CHARS + 0.5)
         focuses: list[str] = []
         interps: list[str] = []
         for i, el in enumerate(elements, start=1):
@@ -1681,8 +1795,9 @@ def validate_x_card_dict(
                 errors.append(f"elements[{i}].label不正（全角{MAX_LABEL_CHARS}字以内・途中切れ禁止）: {label}")
             if not focus:
                 errors.append(f"elements[{i}].focusが空です")
-            elif _visual_len(focus) > MAX_FOCUS_CHARS + 0.5 or _has_incomplete_ending(focus):
-                errors.append(f"elements[{i}].focus不正（全角{MAX_FOCUS_CHARS}字以内・途中切れ禁止）: {focus}")
+            elif _visual_len(focus) > focus_limit or _has_incomplete_ending(focus):
+                lim_disp = "8〜10" if slot == "next_noon" else f"8〜{MAX_FOCUS_CHARS}"
+                errors.append(f"elements[{i}].focus不正（{lim_disp}文字以内・名詞/数値/記号・途中切れ禁止）: {focus}")
             if not interp:
                 errors.append(f"elements[{i}].interpretationが空です")
             elif _visual_len(interp) > MAX_INTERP_CHARS + 1.0 or _has_incomplete_ending(interp):
@@ -1732,8 +1847,8 @@ def validate_x_card_dict(
                 f"right_column_modeが不正です（'caution'または'evidence'を指定してください: {right_column_mode}）"
             )
         for col_key, col_val in (("clinical_points", clinical_points), ("right_column_points", right_column_points)):
-            if not isinstance(col_val, list) or not (2 <= len(col_val) <= 3):
-                errors.append(f"{col_key}は2〜3項目の配列にしてください")
+            if not isinstance(col_val, list) or not (1 <= len(col_val) <= 2):
+                errors.append(f"{col_key}は1〜2項目の配列（各1行で短く）にしてください")
                 continue
             cleaned_col: list[str] = []
             for p_idx, item in enumerate(col_val, start=1):
@@ -1870,12 +1985,32 @@ def summarize_for_x_card_via_llm(
     forced_layout: str = "",
     linked_post: str = "",
     enforce_night_sync: bool = False,
+    slot: str = "",
 ) -> dict[str, Any] | None:
     extra_rules = ""
     if mode == "noon_pearl":
         extra_rules += (
             "\n※これはURLなしの単体完結ポスト画像です。"
             "『note』『ノート』『記事』『URL』『リンク』の語句は絶対に使用しないでください。\n"
+        )
+    if slot == "next_morning":
+        extra_rules += (
+            "\n【時間帯指定：朝（検索型）】\n"
+            "- 型A（手順・評価フロー）なら layout_flow、型C（文献・基準値）なら layout_hero を選択すること。\n"
+            "- バッジ(badge)には疾患名・評価名を必ず記載すること。\n"
+            "- 最重要の数値・カットオフ値または決定的分岐の1箇所を spotlight_index（1〜3）または big_number で強調すること。\n"
+        )
+    elif slot == "next_noon":
+        extra_rules += (
+            "\n【時間帯指定：昼（タイムライン型）】\n"
+            "- 型B（比較・鑑別）なら layout_matrix（matrix_mode: 'ng_ok'）、型D（リスク・注意）なら layout_grid（矢印1本『誤解→修正』・2要素）を選択すること。\n"
+            "- 各focusは8〜10文字目安の超短文にし、NG(×)とOK(◎)の視覚コントラストを最大化すること。\n"
+        )
+    elif slot == "evening":
+        extra_rules += (
+            "\n【時間帯指定：夜（note誘導型）】\n"
+            "- layout_cards（3要素サマリーカード：アイコン＋短文3つ並列）を必ず選択すること。\n"
+            "- バッジ(badge)には疾患名・評価名を必ず記載すること。\n"
         )
     if linked_post:
         post_bullets = _extract_post_bullets(linked_post)
@@ -1894,9 +2029,10 @@ def summarize_for_x_card_via_llm(
     if forced_layout in VALID_LAYOUT_IDS:
         extra_rules += f'\n※layout_id は必ず "{forced_layout}" を採用してください。\n'
     elif avoid_layouts:
-        clean_avoid = [lid for lid in avoid_layouts if lid in VALID_LAYOUT_IDS]
-        if clean_avoid:
-            allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
+        pool = list(SLOT_ALLOWED_LAYOUTS.get(slot, VALID_LAYOUT_IDS)) if slot else list(VALID_LAYOUT_IDS)
+        clean_avoid = [lid for lid in avoid_layouts if lid in pool]
+        allowed = [lid for lid in pool if lid not in set(clean_avoid)]
+        if clean_avoid and allowed:
             extra_rules += (
                 f"\n【レイアウト連続回避（厳守）】\n"
                 f"- 直近の配信で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用しないでください。\n"
@@ -1905,10 +2041,10 @@ def summarize_for_x_card_via_llm(
 
     post_section = f"\n【参考：生成済みのX投稿文（切り貼り禁止・テーマ整合のみ確認）】\n{linked_post}\n" if linked_post else ""
     base_user_prompt = (
-        "以下の臨床記事・知見データから、X投稿文とは独立した図解カード専用の構造化JSONを作成してください。\n"
-        f"※文字数上限（全角換算・厳守）：conclusion_titleは12〜20字以内、labelは{MAX_LABEL_CHARS}字以内、"
-        f"focusは{MAX_FOCUS_CHARS}字以内、interpretationは{MAX_INTERP_CHARS}字以内。\n"
-        "※単語や文節の途中切れ（例：『陽』『立脚初期〜中』など）・単語割れ・プレースホルダー・空文字・重複を一切含めないこと。\n"
+        "以下の臨床記事・知見データから、X投稿文とは独立した3層構成・引き算デザインの図解カード専用JSONを作成してください。\n"
+        f"※文字数上限（全角換算・厳守）：conclusion_titleは1行・{MAX_TITLE_CHARS}字以内、labelは{MAX_LABEL_CHARS}字以内、"
+        f"focusは{'8〜10' if slot == 'next_noon' else f'8〜{MAX_FOCUS_CHARS}'}字以内、interpretationは{MAX_INTERP_CHARS}字以内。\n"
+        "※単語や文節の途中切れ・単語割れ・プレースホルダー・空文字・重複を一切含めないこと。\n"
         f"{extra_rules}"
         f"{post_section}\n"
         f"【元データ】\n{source_text[:6000]}"
@@ -1935,6 +2071,7 @@ def summarize_for_x_card_via_llm(
             post_text=linked_post,
             avoid_layouts=effective_avoid,
             require_lower_section=True,
+            slot=slot,
         )
         if not errs:
             return parsed
@@ -2049,15 +2186,19 @@ def _elements_from_validated_dict(
     layout_id: str = "layout_flow",
 ) -> list[XCardElement]:
     is_matrix = layout_id == "layout_matrix"
-    target_count = MATRIX_ELEMENTS if is_matrix else MAX_ELEMENTS
+    raw_elems = data.get("elements") or []
+    is_noon_shift = layout_id == "layout_grid" and len(raw_elems) == 2
+    target_count = MATRIX_ELEMENTS if is_matrix else (2 if is_noon_shift else MAX_ELEMENTS)
     matrix_mode = str(data.get("matrix_mode") or "").strip().lower()
     if is_matrix:
         if matrix_mode == "compare":
             default_syms: tuple[str, ...] = ("A", "A", "B", "B")
         else:
             default_syms = ("×", "×", "◎", "◎")
+    elif is_noon_shift:
+        default_syms = ("×", "◎")
     elif layout_id == "layout_grid":
-        default_syms = ("⚠", "⚠", "⚠")
+        default_syms = ("×", "◎", "⚠")
     elif layout_id == "layout_flow":
         default_syms = ("①", "②", "③")
     elif layout_id == "layout_cards":
@@ -2069,15 +2210,15 @@ def _elements_from_validated_dict(
 
     default_icons = ("chart", "target", "check")
     out: list[XCardElement] = []
-    for idx, item in enumerate((data.get("elements") or [])[:target_count]):
+    for idx, item in enumerate(raw_elems[:target_count]):
         if not isinstance(item, dict):
             continue
         sym = str(item.get("symbol") or default_syms[idx]).strip()
         if sym not in ("×", "◎", "A", "B", "①", "②", "③", "④", "☑", "⚠"):
             sym = default_syms[idx]
-        focus = _sanitize_placeholder(str(item.get("focus") or ""), preserve_newlines=True).strip()
-        interp = _sanitize_placeholder(str(item.get("interpretation") or ""), preserve_newlines=True).strip()
-        lbl = _sanitize_placeholder(str(item.get("label") or "")).strip()
+        focus = normalize_halfwidth_alnum(_sanitize_placeholder(str(item.get("focus") or ""), preserve_newlines=True)).strip()
+        interp = normalize_halfwidth_alnum(_sanitize_placeholder(str(item.get("interpretation") or ""), preserve_newlines=True)).strip()
+        lbl = normalize_halfwidth_alnum(_sanitize_placeholder(str(item.get("label") or ""))).strip()
         icon_key = str(item.get("icon") or "").strip().lower()
         if icon_key not in VALID_CARD_ICONS:
             icon_key = default_icons[idx % len(default_icons)] if layout_id == "layout_cards" else ""
@@ -2091,6 +2232,7 @@ def build_x_card_spec_from_structured(
     *,
     badge: str,
     mode: str = "note_intro",
+    slot: str = "",
     footer_right: str = DEFAULT_X_HANDLE,
     layout_id: str | None = None,
     palette_id: str | None = None,
@@ -2101,8 +2243,8 @@ def build_x_card_spec_from_structured(
     if relation_type not in ("flow", "contrast"):
         relation_type = "flow"
 
-    title = _sanitize_placeholder(str(data.get("conclusion_title") or "")).strip()
-    title_highlight = str(data.get("title_highlight") or "").strip()
+    title = normalize_halfwidth_alnum(_sanitize_placeholder(str(data.get("conclusion_title") or ""))).strip()
+    title_highlight = normalize_halfwidth_alnum(str(data.get("title_highlight") or "")).strip()
     if title_highlight and title_highlight not in title:
         title_highlight = ""
 
@@ -2113,10 +2255,19 @@ def build_x_card_spec_from_structured(
         chosen_layout = llm_layout
     else:
         avoid_set = set(avoid_layouts or [])
-        fallback_order = ("layout_matrix", "layout_flow", "layout_timeline") if relation_type == "contrast" else ("layout_timeline", "layout_flow", "layout_matrix")
+        fallback_order = SLOT_ALLOWED_LAYOUTS.get(slot) or (
+            ("layout_matrix", "layout_grid") if relation_type == "contrast" else ("layout_flow", "layout_hero", "layout_cards")
+        )
         chosen_layout = next((lid for lid in fallback_order if lid not in avoid_set), fallback_order[0])
 
     elements = _elements_from_validated_dict(data, relation_type, layout_id=chosen_layout)
+
+    try:
+        spotlight_index = int(data.get("spotlight_index") or 0)
+    except (TypeError, ValueError):
+        spotlight_index = 0
+    if not (1 <= spotlight_index <= len(elements)):
+        spotlight_index = 0
 
     combined_text = " ".join([badge, title] + [f"{e.focus} {e.interpretation}" for e in elements])
     chosen_palette = (
@@ -2186,15 +2337,15 @@ def build_x_card_spec_from_structured(
     if raw_matrix_mode in ("compare", "ng_ok"):
         matrix_mode = raw_matrix_mode
     elif chosen_layout == "layout_matrix":
-        has_ng_ok = any(e.symbol in ("×", "✕", "✖", "◎") for e in elements)
+        has_ng_ok = slot == "next_noon" or any(e.symbol in ("×", "✕", "✖", "◎") for e in elements)
         matrix_mode = "ng_ok" if has_ng_ok else "compare"
     else:
-        matrix_mode = "compare"
+        matrix_mode = "ng_ok"
 
     raw_clin = data.get("clinical_points") if isinstance(data.get("clinical_points"), list) else []
     clinical_points = [
-        _sanitize_placeholder(str(pt or "")).strip().rstrip("。")
-        for pt in raw_clin[:3]
+        normalize_halfwidth_alnum(_sanitize_placeholder(str(pt or ""))).strip().rstrip("。")
+        for pt in raw_clin[:2]
         if _sanitize_placeholder(str(pt or "")).strip()
     ]
     if mode == "noon_pearl":
@@ -2206,12 +2357,12 @@ def build_x_card_spec_from_structured(
 
     right_column_title = _sanitize_placeholder(str(data.get("right_column_title") or "")).strip()
     if not right_column_title:
-        right_column_title = "注意点・代償" if right_column_mode == "caution" else "補足・根拠"
+        right_column_title = "中止基準・注意" if right_column_mode == "caution" else "根拠・補足"
 
     raw_right = data.get("right_column_points") if isinstance(data.get("right_column_points"), list) else []
     right_column_points = [
-        _sanitize_placeholder(str(pt or "")).strip().rstrip("。")
-        for pt in raw_right[:3]
+        normalize_halfwidth_alnum(_sanitize_placeholder(str(pt or ""))).strip().rstrip("。")
+        for pt in raw_right[:2]
         if _sanitize_placeholder(str(pt or "")).strip()
     ]
     if mode == "noon_pearl":
@@ -2223,8 +2374,10 @@ def build_x_card_spec_from_structured(
         title_highlight=title_highlight,
         elements=elements,
         takeaway="",
-        relation_type="contrast" if chosen_layout == "layout_matrix" else relation_type,
+        relation_type="contrast" if chosen_layout in ("layout_matrix", "layout_grid") else relation_type,
         mode=mode,
+        slot=slot,
+        spotlight_index=spotlight_index,
         footer_right=footer_right or DEFAULT_X_HANDLE,
         layout_id=chosen_layout,
         palette_id=chosen_palette,
@@ -2268,14 +2421,20 @@ def build_x_card_spec_from_article(
 
     # 1. Explicitly passed structured card JSON (validated)
     if isinstance(structured_card, dict):
-        errs = validate_x_card_dict(structured_card, mode="note_intro", avoid_layouts=None if forced_layout else avoid_layouts)
+        errs = validate_x_card_dict(
+            structured_card,
+            mode="note_intro",
+            avoid_layouts=None if forced_layout else avoid_layouts,
+            slot="evening",
+        )
         if errs:
             raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
         return build_x_card_spec_from_structured(
             structured_card,
             badge=badge,
             mode="note_intro",
-            layout_id=forced_layout,
+            slot="evening",
+            layout_id=forced_layout or "layout_cards",
             palette_id=forced_palette,
             avoid_layouts=avoid_layouts,
             extra_meta={"article_key": art.get("key", ""), "source": "structured_arg"},
@@ -2307,24 +2466,26 @@ def build_x_card_spec_from_article(
         else detect_palette_id(combined, domain=badge_raw)
     )
 
-    # 2. Dedicated LLM structured JSON generation (LLM dynamically selects layout_id & visual_motif)
+    # 2. Dedicated LLM structured JSON generation (Night = 3-element summary card: layout_cards)
     if use_llm:
         llm_data = summarize_for_x_card_via_llm(
             combined,
             mode="note_intro",
-            avoid_layouts=avoid_layouts,
-            forced_layout=forced_layout or "",
+            avoid_layouts=None,
+            forced_layout=forced_layout or "layout_cards",
             linked_post=effective_night_post,
             enforce_night_sync=bool(effective_night_post),
+            slot="evening",
         )
         if llm_data:
             return build_x_card_spec_from_structured(
                 llm_data,
                 badge=badge,
                 mode="note_intro",
-                layout_id=forced_layout,
+                slot="evening",
+                layout_id=forced_layout or "layout_cards",
                 palette_id=palette_id,
-                avoid_layouts=avoid_layouts,
+                avoid_layouts=None,
                 extra_meta={"article_key": art.get("key", ""), "source": "llm"},
             )
 
@@ -2372,6 +2533,7 @@ def build_x_card_spec_from_noon(
     domain: str = "運動器",
     reference: str = "",
     summary: str = "",
+    slot: str = "next_noon",
     avoid_layouts: list[str] | None = None,
     forced_layout: str | None = None,
     forced_palette: str | None = None,
@@ -2391,13 +2553,19 @@ def build_x_card_spec_from_noon(
     clean_badge = _clean_noon_badge(domain, palette_id)
 
     if isinstance(structured_card, dict):
-        errs = validate_x_card_dict(structured_card, mode="noon_pearl", avoid_layouts=None if forced_layout else avoid_layouts)
+        errs = validate_x_card_dict(
+            structured_card,
+            mode="noon_pearl",
+            avoid_layouts=None if forced_layout else avoid_layouts,
+            slot=slot,
+        )
         if errs:
             raise ValueError(f"structured_card バリデーションエラー: {'; '.join(errs)}")
         return build_x_card_spec_from_structured(
             structured_card,
             badge=clean_badge,
             mode="noon_pearl",
+            slot=slot,
             footer_right=DEFAULT_X_HANDLE,
             layout_id=forced_layout,
             palette_id=forced_palette or palette_id,
@@ -2413,12 +2581,14 @@ def build_x_card_spec_from_noon(
             forced_layout=forced_layout or "",
             linked_post=post,
             enforce_night_sync=False,
+            slot=slot,
         )
         if llm_data:
             return build_x_card_spec_from_structured(
                 llm_data,
                 badge=clean_badge,
                 mode="noon_pearl",
+                slot=slot,
                 footer_right=DEFAULT_X_HANDLE,
                 layout_id=forced_layout,
                 palette_id=palette_id,
@@ -2505,106 +2675,65 @@ def _select_single_warning_index(elems: list[XCardElement]) -> int | None:
 
 
 def _title_font_size(title: str, *, has_lower: bool = False) -> int:
+    """Strictly 38-44px single-line bold title."""
     n = _visual_len(title)
-    if has_lower:
-        if n <= 14:
-            return 48
-        if n <= 17:
-            return 44
-        if n <= 20:
-            return 40
-        return 36
-    if n <= 13:
-        return 58
-    if n <= 15.5:
-        return 54
-    if n <= 18.5:
-        return 49
-    if n <= 21:
+    if n <= 11:
         return 44
-    return 40
+    if n <= 13:
+        return 42
+    if n <= 15:
+        return 40
+    return 38
 
 
-def _card_focus_font_size(focus: str, *, is_matrix: bool = False, compact: bool = False) -> int:
+def _card_focus_font_size(
+    focus: str,
+    *,
+    is_matrix: bool = False,
+    compact: bool = False,
+    is_spotlight: bool = False,
+) -> int:
+    """Minimum 24px (22px+ global floor); spotlighted morning metric/branch is 1.5-2x (40-46px)."""
     lines = [ln.strip() for ln in (focus or "").splitlines() if ln.strip()] or [focus or ""]
     max_line = max(_visual_len(ln) for ln in lines)
     n = _visual_len(focus)
-    if is_matrix:
-        if compact:
-            if max_line <= 10 and n <= 12:
-                return 24
-            if max_line <= 14 and n <= 16:
-                return 21
-            return 19
+    if is_spotlight:
+        if max_line <= 7 and n <= 9:
+            return 46
         if max_line <= 10 and n <= 12:
-            return 31
-        if max_line <= 13 and n <= 16:
-            return 28
-        return 25
+            return 42
+        return 38
+    if is_matrix:
+        if max_line <= 8 and n <= 10:
+            return 30
+        if max_line <= 10 and n <= 12:
+            return 27
+        return 24
     if compact:
-        if max_line <= 9 and n <= 11:
+        if max_line <= 8 and n <= 10:
             return 28
-        if max_line <= 13 and n <= 15:
-            return 25
-        if max_line <= 16 and n <= 18:
-            return 22
-        return 20
-    # 3-column cards (timeline / flow / grid)
+        if max_line <= 11 and n <= 13:
+            return 26
+        return 24
     if max_line <= 9 and n <= 11:
-        return 34
-    if max_line <= 12.5 and n <= 15:
-        return 30
-    if max_line <= 15.5 and n <= 18:
-        return 27
+        return 32
+    if max_line <= 12 and n <= 14:
+        return 28
     return 24
 
 
 def _card_interp_font_size(interp: str, *, is_matrix: bool = False, compact: bool = False) -> int:
-    lines = [ln.strip() for ln in (interp or "").splitlines() if ln.strip()] or [interp or ""]
-    max_line = max(_visual_len(ln) for ln in lines)
+    """Strictly >= 22px for scannability on mobile."""
     n = _visual_len(interp)
     if is_matrix:
-        if compact:
-            if len(lines) >= 2:
-                return 17 if max_line <= 16 else 16
-            if n <= 18:
-                return 19
-            if n <= 26:
-                return 17
-            return 16
-        if len(lines) >= 2:
-            if max_line <= 13 and len(lines) <= 2:
-                return 24
-            return 21
-        if n <= 16:
-            return 25
-        if n <= 22:
-            return 22
-        return 20
+        return 23 if n <= 14 else 22
     if compact:
-        if len(lines) >= 2:
-            if max_line <= 14 and len(lines) <= 2:
-                return 20
-            return 18
-        if n <= 16:
-            return 21
-        if n <= 24:
-            return 19
-        return 17
-    # 3-column cards — generous vertical room for scannable copy
-    if len(lines) >= 2:
-        if max_line <= 13 and len(lines) <= 2:
-            return 26
-        if max_line <= 16 and len(lines) <= 3:
-            return 23
-        return 21
-    if n <= 16:
-        return 27
-    if n <= 22:
-        return 24
-    if n <= 28:
-        return 22
-    return 20
+        return 23 if n <= 16 else 22
+    if n <= 14:
+        return 25
+    if n <= 20:
+        return 23
+    return 22
 
 
 def _big_num_font_size(num_str: str) -> int:
@@ -2796,9 +2925,9 @@ def _svg_matrix_ok(p: dict[str, str], motif: str = "compare_chart") -> str:
 
 
 def _svg_hero_ratio(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> str:
-    """Large Donut Ring + Stacked Ceiling/Ratio Bar SVG for ratio data (e.g. 53% ceiling effect)."""
-    r = 104
-    cx, cy = 140, 140
+    """Large Gold/White Donut Ring + Proportion Bar SVG for ratio data (Morning Type C)."""
+    r = 98
+    cx, cy = 140, 134
     circ = 2.0 * math.pi * r
     fill_len = circ * (pct / 100.0)
     rem_len = max(0.0, circ - fill_len)
@@ -2810,32 +2939,27 @@ def _svg_hero_ratio(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> 
 
     return f"""
     <div class="hero-ratio-box">
-      <svg class="hero-donut-svg" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg class="hero-donut-svg" viewBox="0 0 280 268" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="{p['accent_bright']}"/>
-            <stop offset="100%" stop-color="{p['accent_deep']}"/>
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="50%" stop-color="#FBBF24"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
           </linearGradient>
         </defs>
-        <!-- Outer subtle aura ring -->
-        <circle cx="{cx}" cy="{cy}" r="126" stroke="{p['accent']}" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="6 8"/>
-        <!-- Base track -->
-        <circle cx="{cx}" cy="{cy}" r="{r}" stroke="#334155" stroke-width="24"/>
-        <!-- Active ratio arc -->
-        <circle cx="{cx}" cy="{cy}" r="{r}" stroke="url(#ringGrad)" stroke-width="24"
+        <circle cx="{cx}" cy="{cy}" r="118" stroke="#FBBF24" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="6 8"/>
+        <circle cx="{cx}" cy="{cy}" r="{r}" stroke="#334155" stroke-width="22"/>
+        <circle cx="{cx}" cy="{cy}" r="{r}" stroke="url(#ringGrad)" stroke-width="22"
                 stroke-linecap="round"
                 stroke-dasharray="{fill_len:.1f} {rem_len:.1f}"
                 transform="rotate(-90 {cx} {cy})"/>
-        <!-- Endpoint glowing marker -->
-        <circle cx="{dot_x:.1f}" cy="{dot_y:.1f}" r="10" fill="#FFFFFF" stroke="{p['accent']}" stroke-width="4"/>
-        <!-- Center big number -->
-        <text x="{cx}" y="{cy + 14}" text-anchor="middle" fill="#FFFFFF"
+        <circle cx="{dot_x:.1f}" cy="{dot_y:.1f}" r="10" fill="#FFFFFF" stroke="#FBBF24" stroke-width="4"/>
+        <text x="{cx}" y="{cy + 14}" text-anchor="middle" fill="#FBBF24"
               font-size="{num_px}" font-weight="900" letter-spacing="-2">{_esc(big_num)}</text>
-        <text x="{cx}" y="{cy + 48}" text-anchor="middle" fill="{p['accent_bright']}"
-              font-size="21" font-weight="800">{_esc(big_lbl)}</text>
+        <text x="{cx}" y="{cy + 48}" text-anchor="middle" fill="#FFFFFF"
+              font-size="22" font-weight="900">{_esc(big_lbl)}</text>
       </svg>
 
-      <!-- Intuitive 100% Proportion Bar -->
       <div class="ratio-bar-wrap">
         <div class="ratio-bar-track">
           <div class="ratio-bar-fill" style="width:{pct}%;"><span>{pct}%</span></div>
@@ -2847,49 +2971,45 @@ def _svg_hero_ratio(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> 
 
 
 def _svg_hero_cutoff(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> str:
-    """Large Threshold / Risk Curve SVG for cutoff values (e.g. 45点, 13.5秒, <60°)."""
+    """Large Gold/White Threshold / Risk Curve SVG for cutoff values (Morning Type C)."""
     num_px = _big_num_font_size(big_num or "0")
-    x_cut = int(40 + (340 * (pct / 100.0)))
+    x_cut = int(48 + (324 * (pct / 100.0)))
     lbl_html = f'<div class="stat-label">{_esc(big_lbl)}</div>' if big_lbl else ""
 
     return f"""
     <div class="hero-cutoff-box">
       <div class="stat-value" style="font-size:{num_px}px;">{_esc(big_num)}</div>
       {lbl_html}
-      <svg class="hero-cutoff-svg" viewBox="0 0 420 185" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg class="hero-cutoff-svg" viewBox="0 0 420 175" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="riskFill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.45"/>
-            <stop offset="100%" stop-color="{p['accent']}" stop-opacity="0.18"/>
+            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.52"/>
+            <stop offset="100%" stop-color="#F97316" stop-opacity="0.22"/>
           </linearGradient>
           <linearGradient id="safeFill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="{p['accent']}" stop-opacity="0.18"/>
-            <stop offset="100%" stop-color="#10B981" stop-opacity="0.38"/>
+            <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.48"/>
           </linearGradient>
           <clipPath id="leftClip">
-            <rect x="24" y="10" width="{x_cut - 24}" height="145"/>
+            <rect x="24" y="10" width="{x_cut - 24}" height="128"/>
           </clipPath>
           <clipPath id="rightClip">
-            <rect x="{x_cut}" y="10" width="{396 - x_cut}" height="145"/>
+            <rect x="{x_cut}" y="10" width="{396 - x_cut}" height="128"/>
           </clipPath>
         </defs>
-        <!-- Baseline -->
-        <line x1="24" y1="150" x2="396" y2="150" stroke="#475569" stroke-width="2.5"/>
-        <!-- Distribution Curve (Risk Left / Safe Right) -->
-        <path d="M 30 148 C 95 145, 145 36, 210 36 C 275 36, 325 145, 390 148 Z"
+        <line x1="24" y1="136" x2="396" y2="136" stroke="#475569" stroke-width="2.5"/>
+        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134 Z"
               fill="url(#riskFill)" clip-path="url(#leftClip)"/>
-        <path d="M 30 148 C 95 145, 145 36, 210 36 C 275 36, 325 145, 390 148 Z"
+        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134 Z"
               fill="url(#safeFill)" clip-path="url(#rightClip)"/>
-        <path d="M 30 148 C 95 145, 145 36, 210 36 C 275 36, 325 145, 390 148"
+        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134"
               stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
-        <!-- Vertical Cutoff Threshold Line -->
-        <line x1="{x_cut}" y1="22" x2="{x_cut}" y2="156" stroke="{p['accent_bright']}" stroke-width="4.5" stroke-dasharray="7 5"/>
-        <circle cx="{x_cut}" cy="22" r="10" fill="{p['accent']}" stroke="#FFFFFF" stroke-width="3.5"/>
-        <!-- Zone badges -->
-        <rect x="30" y="158" width="94" height="24" rx="12" fill="rgba(239,68,68,0.22)"/>
-        <text x="77" y="175" text-anchor="middle" fill="#FCA5A5" font-size="14" font-weight="900">要注意域</text>
-        <rect x="296" y="158" width="94" height="24" rx="12" fill="rgba(16,185,129,0.22)"/>
-        <text x="343" y="175" text-anchor="middle" fill="#6EE7B7" font-size="14" font-weight="900">安定目安</text>
+        <line x1="{x_cut}" y1="18" x2="{x_cut}" y2="142" stroke="#FBBF24" stroke-width="5" stroke-dasharray="7 5"/>
+        <circle cx="{x_cut}" cy="18" r="10" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3.5"/>
+        <rect x="24" y="144" width="118" height="28" rx="14" fill="rgba(239,68,68,0.24)"/>
+        <text x="83" y="165" text-anchor="middle" fill="#FCA5A5" font-size="22" font-weight="900">注意・NG</text>
+        <rect x="278" y="144" width="118" height="28" rx="14" fill="rgba(6,182,212,0.24)"/>
+        <text x="337" y="165" text-anchor="middle" fill="#67E8F9" font-size="22" font-weight="900">推奨・OK</text>
       </svg>
     </div>
     """
@@ -3180,12 +3300,11 @@ def _svg_card_icon(icon_key: str, stroke: str) -> str:
 
 def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    Pattern B (layout_matrix): Symmetric Left vs Right Comparison Layout.
-    - Guarantees identical row-heading order on Left and Right (symmetric comparison).
-    - Supports both 'compare' mode (A vs B clinical differential) and 'ng_ok' mode (NG vs OK).
+    Noon Type B (layout_matrix): High-Contrast 2-Column NG (Red ×) vs OK (Cyan ◎).
+    Prioritizes visual contrast: oversized × / ◎ symbols + ultra-short 8-10 char labels.
     """
     elems = spec.elements[:MATRIX_ELEMENTS]
-    is_ng_ok = spec.matrix_mode == "ng_ok"
+    is_ng_ok = spec.matrix_mode != "compare"
 
     if is_ng_ok:
         left_items = [e for e in elems if e.symbol in ("×", "✕", "✖")]
@@ -3200,10 +3319,10 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
     left_items = left_items[:2]
     right_items = right_items[:2]
 
-    left_h = spec.left_header or ("NGパターン" if is_ng_ok else "比較A")
-    right_h = spec.right_header or ("正解パターン" if is_ng_ok else "比較B")
-    left_chip = "NG" if is_ng_ok else "A"
-    right_chip = "OK" if is_ng_ok else "B"
+    left_h = spec.left_header or ("NG対応" if is_ng_ok else "比較A")
+    right_h = spec.right_header or ("OK対応" if is_ng_ok else "比較B")
+    left_chip = "× NG" if is_ng_ok else "A"
+    right_chip = "◎ OK" if is_ng_ok else "B"
     left_cls = "is-ng" if is_ng_ok else "is-side-a"
     right_cls = "is-ok" if is_ng_ok else "is-side-b"
     panel_left_cls = "panel-ng" if is_ng_ok else "panel-side-a"
@@ -3212,7 +3331,6 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
     def _build_side_rows(items: list[XCardElement], side_cls: str, is_left: bool) -> str:
         rows: list[str] = []
         for idx, el in enumerate(items):
-            # Pull symmetric label from either side so left/right stay aligned
             peer = (right_items[idx] if is_left else left_items[idx]) if idx < min(len(left_items), len(right_items)) else None
             row_label = el.label or (peer.label if peer else "")
             label_bar = (
@@ -3224,10 +3342,10 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
             rows.append(
                 f"""
                 <div class="split-item {side_cls} {'is-compact' if compact else ''}">
-                  {label_bar}
                   <div class="split-item-main">
                     <div class="split-icon {side_cls} {'is-compact' if compact else ''}">{icon_txt}</div>
                     <div class="split-txt">
+                      {label_bar}
                       <div class="split-head {side_cls}" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
                       <div class="split-sub {side_cls}" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
                     </div>
@@ -3267,8 +3385,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
 
 def _render_body_cards(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    Pattern C (layout_cards): Horizontal parallel small cards for evidence / mechanism topics.
-    Each card shows: Icon + Short Tag + Bold Short Keyword + 1-line clinical explanation.
+    Night (layout_cards): 3-Element Summary Cards (Icon + Short Text x3 in parallel).
+    Cyan for clinical steps/points, Gold/White highlight on the key conclusion card.
     """
     elems = spec.elements[:MAX_ELEMENTS]
     default_icons = ("chart", "target", "check")
@@ -3277,7 +3395,7 @@ def _render_body_cards(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fa
         is_key = idx == len(elems)
         cls = "is-key" if is_key else ""
         icon_key = el.icon or default_icons[(idx - 1) % len(default_icons)]
-        stroke_col = "#0F172A" if is_key else p["accent_bright"]
+        stroke_col = "#0F172A" if is_key else "#38BDF8"
         tag_html = f'<span class="mini-card-tag {cls}">{_esc(el.label)}</span>' if el.label else ""
         cards_html.append(
             f"""
@@ -3304,8 +3422,8 @@ def _render_body_cards(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fa
 
 def _render_body_hero(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    2. layout_hero: Giant Ratio Donut/Bar SVG (ratio) OR Cutoff Curve SVG (cutoff)
-       + 3 right-hand insight cards on unified dark navy with accent border emphasis.
+    Morning Type C (layout_hero): Giant Gold/White Key Number / Cutoff Meter
+    + Right-hand criteria / stop-condition table rows (Cyan for OK, Red for Stop).
     """
     big_num = spec.big_number or ""
     big_lbl = spec.big_number_label or ""
@@ -3318,18 +3436,25 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
         left_visual = _svg_hero_cutoff(big_num, big_lbl, pct, p)
 
     elems = spec.elements[:MAX_ELEMENTS]
-    rows_html = "".join(
-        f"""
-        <div class="hero-row {'is-goal' if idx == len(elems) else ''} {'is-compact' if compact else ''}">
-          <div class="hero-idx {'is-goal' if idx == len(elems) else ''}">0{idx}</div>
-          <div class="hero-row-body">
-            <div class="hero-row-focus {'is-goal' if idx == len(elems) else ''}">{_format_card_text_html(el.focus)}</div>
-            <div class="hero-row-interp {'is-goal' if idx == len(elems) else ''}">{_format_card_interp_html(el.interpretation)}</div>
-          </div>
-        </div>
-        """
-        for idx, el in enumerate(elems, start=1)
-    )
+    warning_idx = _select_single_warning_index(elems)
+    rows_html_parts: list[str] = []
+    for idx, el in enumerate(elems, start=1):
+        is_warn = idx == warning_idx
+        is_goal = (idx == len(elems)) and not is_warn
+        row_cls = "is-warn" if is_warn else ("is-goal" if is_goal else "")
+        idx_txt = "⚠" if is_warn else f"0{idx}"
+        rows_html_parts.append(
+            f"""
+            <div class="hero-row {row_cls} {'is-compact' if compact else ''}">
+              <div class="hero-idx {row_cls}">{idx_txt}</div>
+              <div class="hero-row-body">
+                <div class="hero-row-focus {row_cls}">{_format_card_text_html(el.focus)}</div>
+                <div class="hero-row-interp {row_cls}">{_format_card_interp_html(el.interpretation)}</div>
+              </div>
+            </div>
+            """
+        )
+    rows_html = "".join(rows_html_parts)
 
     return f"""
     <div class="hero-stage {'is-compact' if compact else ''}">
@@ -3345,8 +3470,8 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
 
 def _render_body_timeline(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    5. layout_timeline: 3 strict causal cards on dark-navy stage (motion/mechanism ONLY)
-       (STEP1 Cause -> STEP2 Problem/Compensation -> STEP3 Accent-Bordered Goal).
+    Motion/mechanism ONLY (layout_timeline): 3 strict causal cards
+    (STEP1 Cause -> STEP2 Problem/Compensation [Red] -> STEP3 Correct Goal [Gold/Cyan]).
     """
     elems = spec.elements[:MAX_ELEMENTS]
     role_defaults = ("原因", "代償・問題", "評価・介入")
@@ -3371,7 +3496,7 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str], *, compact: bool =
             """
         )
         if not is_goal:
-            cards.append(f'<div class="chain-arrow {"is-hot" if is_problem else ""}">▶</div>')
+            cards.append(f'<div class="chain-arrow {"is-hot" if is_problem else ""}">→</div>')
 
     return f"""
     <div class="timeline-stage">
@@ -3380,22 +3505,39 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str], *, compact: bool =
     """
 
 
+def _select_flow_spotlight_index(spec: XCardSpec, elems: list[XCardElement]) -> int:
+    """Pick the single 1.5-2x Gold/White spotlight step in Morning layout_flow."""
+    if 1 <= spec.spotlight_index <= len(elems):
+        return spec.spotlight_index
+    # Prefer the first element containing a clinical number/cutoff (e.g. 90°, 13.5秒, 2週)
+    for idx, el in enumerate(elems, start=1):
+        if re.search(r"\d+(?:\.\d+)?\s*(?:°|度|秒|点|kg|cm|mm|%|週|日|回|m|N)", f"{el.focus} {el.interpretation}"):
+            return idx
+    return len(elems)
+
+
 def _render_body_flow(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    Pattern A (layout_flow): 1 -> 2 -> 3 Step Flow cards with accent-bordered final step.
+    Morning Type A (layout_flow): Step & Branch Flow Diagram.
+    Spotlighted decisive branch / key cutoff (1 item) is enlarged 1.5-2x in Gold/White!
     """
     elems = spec.elements[:MAX_ELEMENTS]
     warning_idx = _select_single_warning_index(elems)
+    spotlight_idx = _select_flow_spotlight_index(spec, elems)
     nodes: list[str] = []
     for idx, el in enumerate(elems, start=1):
-        is_goal = idx == len(elems)
-        cls = "is-goal" if is_goal else ""
-        warn_prefix = '<span class="warn-glyph">⚠</span>' if idx == warning_idx else ""
+        is_spot = idx == spotlight_idx
+        is_warn = (idx == warning_idx) and not is_spot
+        cls = "is-spotlight" if is_spot else ("is-warn" if is_warn else "")
+        warn_prefix = '<span class="warn-glyph">⚠</span>' if is_warn else ""
+        spot_badge = "★ 最重要" if is_spot and not el.label else el.label
         label_html = (
-            f'<span class="flow-tag {cls}">{warn_prefix}{_esc(el.label)}</span>'
-            if el.label
+            f'<span class="flow-tag {cls}">{warn_prefix}{_esc(spot_badge)}</span>'
+            if spot_badge
             else (f'<span class="flow-tag {cls}">{warn_prefix}</span>' if warn_prefix else "")
         )
+        focus_px = _card_focus_font_size(el.focus, compact=compact, is_spotlight=is_spot)
+        interp_px = 25 if is_spot else _card_interp_font_size(el.interpretation, compact=compact)
         nodes.append(
             f"""
             <div class="flow-card {cls} {'is-compact' if compact else ''}">
@@ -3403,14 +3545,14 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
                 <span class="flow-num {cls}">{idx}</span>
                 {label_html}
               </div>
-              <div class="flow-focus {cls}" style="font-size:{_card_focus_font_size(el.focus, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="flow-focus {cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus)}</div>
               <div class="card-divider {cls}"></div>
-              <div class="flow-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
+              <div class="flow-interp {cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation)}</div>
             </div>
             """
         )
-        if not is_goal:
-            nodes.append('<div class="chain-arrow is-hot">▶</div>')
+        if idx < len(elems):
+            nodes.append('<div class="chain-arrow is-hot">→</div>')
 
     return f"""
     <div class="timeline-stage">
@@ -3421,58 +3563,64 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
 
 def _render_body_grid(spec: XCardSpec, p: dict[str, str], *, compact: bool = False) -> str:
     """
-    Pattern D (layout_grid): 3-column clinical checklist / risk-management cards.
-    - Checkmark / numbered cards with single '⚠' mark restricted strictly to stop criteria / danger signs.
+    Noon Type D (layout_grid): Single-Arrow '誤解(×) → 修正(◎)' Contrast Diagram.
+    Huge Red × on the left, giant → arrow in the center, huge Cyan ◎ on the right.
+    Ultra-short 8-10 char labels for 0.5-second comprehension.
     """
     elems = spec.elements[:MAX_ELEMENTS]
-    warning_idx = _select_single_warning_index(elems)
-    highlight_idx = warning_idx if warning_idx is not None else len(elems)
-
-    cards_list: list[str] = []
-    for idx, el in enumerate(elems, start=1):
-        is_crit = idx == highlight_idx
-        cls = "is-critical" if is_crit else ""
-        warn_prefix = '<span class="warn-glyph">⚠</span>' if idx == warning_idx else ""
-        badge_num = "⚠" if idx == warning_idx else f"✓ 0{idx}"
-        tag_html = (
-            f'<span class="alert-tag {cls}">{warn_prefix if idx != warning_idx else ""}{_esc(el.label)}</span>'
-            if el.label
-            else ""
-        )
-        cards_list.append(
-            f"""
-            <div class="alert-card {cls} {'is-compact' if compact else ''}">
-              <div class="alert-top">
-                <span class="alert-num {cls}">{badge_num}</span>
-                {tag_html}
-              </div>
-              <div class="alert-focus {cls}" style="font-size:{_card_focus_font_size(el.focus, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
-              <div class="card-divider {cls}"></div>
-              <div class="alert-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
+    if len(elems) >= 2:
+        ng_el = elems[0]
+        ok_el = elems[1] if len(elems) == 2 else elems[-1]
+        ng_tag = ng_el.label or "NG対応"
+        ok_tag = ok_el.label or "OK修正"
+        ng_focus_px = 36 if _visual_len(ng_el.focus) <= 9 else 30
+        ok_focus_px = 36 if _visual_len(ok_el.focus) <= 9 else 30
+        return f"""
+        <div class="shift-stage {'is-compact' if compact else ''}">
+          <div class="shift-card is-ng">
+            <div class="shift-top">
+              <div class="shift-giant-sym is-ng">×</div>
+              <div class="shift-tag is-ng">{_esc(ng_tag)}</div>
             </div>
-            """
-        )
-    return f"""
-    <div class="timeline-stage">
-      <div class="alert-row">{"".join(cards_list)}</div>
-    </div>
-    """
+            <div class="shift-focus is-ng" style="font-size:{ng_focus_px}px">{_format_card_text_html(ng_el.focus)}</div>
+            <div class="card-divider is-problem"></div>
+            <div class="shift-interp is-ng">{_format_card_interp_html(ng_el.interpretation)}</div>
+          </div>
+
+          <div class="shift-arrow-wrap">
+            <div class="shift-arrow">→</div>
+          </div>
+
+          <div class="shift-card is-ok">
+            <div class="shift-top">
+              <div class="shift-giant-sym is-ok">◎</div>
+              <div class="shift-tag is-ok">{_esc(ok_tag)}</div>
+            </div>
+            <div class="shift-focus is-ok" style="font-size:{ok_focus_px}px">{_format_card_text_html(ok_el.focus)}</div>
+            <div class="card-divider is-goal"></div>
+            <div class="shift-interp is-ok">{_format_card_interp_html(ok_el.interpretation)}</div>
+          </div>
+        </div>
+        """
+
+    # Fallback if somehow fewer than 2 elements
+    return _render_body_flow(spec, p, compact=compact)
 
 
 def _render_lower_section(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    Lower Tier (Deep-Dive 2-Column Area):
-      - Left : 💡 臨床のポイント (2-3 bullets)
-      - Right: ⚠ 注意点・代償 (caution) OR 📌 補足・根拠 (evidence) (2-3 bullets)
+    Lower Tier (2-Column Concise Supplement, NO footer bar, >= 22px font):
+      - Left : 💡 臨床のコツ (1-2 concise lines, Cyan accent)
+      - Right: ⚠ 中止基準・注意 (Red/Orange) OR 📌 根拠・補足 (Gold/Cyan)
     """
-    clin = [pt for pt in (spec.clinical_points or [])[:3] if pt.strip()]
-    right_pts = [pt for pt in (spec.right_column_points or [])[:3] if pt.strip()]
+    clin = [pt for pt in (spec.clinical_points or [])[:2] if pt.strip()]
+    right_pts = [pt for pt in (spec.right_column_points or [])[:2] if pt.strip()]
     if not clin and not right_pts:
         return ""
 
     is_caution = (spec.right_column_mode or "caution") == "caution"
     right_icon = "⚠" if is_caution else "📌"
-    right_title = spec.right_column_title or ("注意点・代償" if is_caution else "補足・根拠")
+    right_title = spec.right_column_title or ("中止基準・注意" if is_caution else "根拠・補足")
     right_cls = "is-caution" if is_caution else "is-evidence"
 
     def _bullets_html(items: list[str], dot_cls: str) -> str:
@@ -3484,7 +3632,7 @@ def _render_lower_section(spec: XCardSpec, p: dict[str, str]) -> str:
     return f"""
     <div class="lower-stage">
       <div class="lower-col is-clinical">
-        <div class="lower-head is-clinical"><span class="lower-ico">💡</span><span>臨床のポイント</span></div>
+        <div class="lower-head is-clinical"><span class="lower-ico">💡</span><span>臨床のコツ</span></div>
         <div class="lower-list">{_bullets_html(clin, "is-clinical")}</div>
       </div>
       <div class="lower-col {right_cls}">
@@ -3497,6 +3645,7 @@ def _render_lower_section(spec: XCardSpec, p: dict[str, str]) -> str:
 
 def build_x_card_html(spec: XCardSpec) -> str:
     p = PALETTES.get(spec.palette_id, PALETTES["eval_reasoning"])
+    sc = SEMANTIC_COLORS
     layout_id = spec.layout_id if spec.layout_id in VALID_LAYOUT_IDS else "layout_flow"
 
     lower_html = _render_lower_section(spec, p)
@@ -3517,9 +3666,6 @@ def build_x_card_html(spec: XCardSpec) -> str:
 
     title_px = _title_font_size(spec.conclusion_title, has_lower=has_lower)
     title_html = _render_highlighted_title(spec.conclusion_title, spec.title_highlight)
-    is_alert = layout_id == "layout_grid"
-    accent_bar_color = p.get("alert_bar", p["neg_strong"]) if is_alert else p["accent"]
-    alert_crit_num_color = "#0F172A" if spec.palette_id == "eval_reasoning" else "#FFFFFF"
 
     right_meta_parts: list[str] = []
     if spec.top_right_badge:
@@ -3540,82 +3686,107 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
   }}
   body {{
-    background-color: {p["bg"]};
+    background-color: {sc["bg"]};
     background-image:
-      radial-gradient(rgba(148, 163, 184, 0.11) 1.3px, transparent 1.3px),
-      radial-gradient(circle at 86% 14%, {p["bg_glow_1"]} 0%, transparent 46%),
-      radial-gradient(circle at 12% 88%, {p["bg_glow_2"]} 0%, transparent 46%);
+      radial-gradient(rgba(148, 163, 184, 0.10) 1.2px, transparent 1.2px),
+      radial-gradient(circle at 86% 12%, rgba(6, 182, 212, 0.14) 0%, transparent 45%),
+      radial-gradient(circle at 14% 88%, rgba(251, 191, 36, 0.08) 0%, transparent 45%);
     background-size: 24px 24px, 100% 100%, 100% 100%;
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
-    color: {p["text"]};
+    color: {sc["text"]};
     position: relative;
   }}
 
-  /* Top high-contrast accent bar */
+  /* Top semantic accent bar (Cyan -> Gold) */
   .top-bar {{
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 8px;
-    background: linear-gradient(90deg, {accent_bar_color} 0%, {p["accent_bright"]} 60%, {p["secondary"]} 100%);
+    height: 7px;
+    background: linear-gradient(90deg, {sc["ok_main"]} 0%, {sc["ok_bright"]} 55%, {sc["gold_main"]} 100%);
   }}
 
   .canvas {{
     width: {CARD_WIDTH}px;
     height: {CARD_HEIGHT}px;
-    padding: 24px 36px 28px;
+    padding: 20px 34px 22px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
     overflow: hidden;
   }}
+  .canvas.has-lower {{
+    padding: 18px 32px 18px;
+    gap: 12px;
+  }}
 
-  /* Header: Compact meta + Thumbnail-Grade 52-58px Bold Title */
+  /* Header: Single-line 38-44px Title + >= 22px Disease/Eval Badge */
   .header {{
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }}
   .header-meta {{
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+  }}
+  .header-right-meta {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
   }}
   .cat-badge {{
     display: inline-flex;
     align-items: center;
-    padding: 5px 16px;
+    padding: 4px 16px;
     border-radius: 999px;
-    background: {p["accent_soft"]};
-    border: 1.5px solid {accent_bar_color};
-    color: {p["accent_bright"]};
-    font-size: 18px;
+    background: {sc["ok_soft"]};
+    border: 1.5px solid {sc["ok_main"]};
+    color: {sc["ok_text"]};
+    font-size: 22px;
     font-weight: 900;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }}
+  .top-right-badge {{
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: {sc["gold_soft"]};
+    border: 1.5px solid {sc["gold_main"]};
+    color: {sc["gold_text"]};
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
   }}
   .handle {{
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 800;
-    color: {p["dim"]};
-    letter-spacing: 0.03em;
+    color: {sc["dim"]};
+    letter-spacing: 0.02em;
+    white-space: nowrap;
   }}
   .title {{
     font-size: {title_px}px;
     font-weight: 900;
     line-height: 1.15;
-    color: #FFFFFF;
-    letter-spacing: -0.025em;
-    word-break: auto-phrase;
-    overflow-wrap: break-word;
-    line-break: strict;
-    text-wrap: balance;
-    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    color: {sc["white"]};
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   }}
   .title-accent {{
-    color: {p["accent_bright"]};
+    color: {sc["gold_main"]};
   }}
 
-  /* Main Stage (Full vertical canvas without decorative top banner!) */
+  /* Main Stage */
   .main-stage {{
     flex: 1;
     display: flex;
@@ -3624,31 +3795,31 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
   }}
 
-  /* Shared scannable divider & multi-line list styles */
+  /* Shared scannable divider & list styles */
   .card-divider {{
     width: 100%;
     height: 1.5px;
-    background: rgba(148, 163, 184, 0.22);
+    background: rgba(148, 163, 184, 0.24);
     flex-shrink: 0;
   }}
-  .card-divider.is-goal, .card-divider.is-critical {{
-    background: {accent_bar_color};
-    opacity: 0.45;
+  .card-divider.is-spotlight, .card-divider.is-goal {{
+    background: {sc["gold_main"]};
+    opacity: 0.55;
   }}
-  .card-divider.is-problem {{
-    background: {p["neg_border"]};
-    opacity: 0.45;
+  .card-divider.is-problem, .card-divider.is-warn {{
+    background: {sc["ng_main"]};
+    opacity: 0.55;
   }}
   .interp-list {{
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
   }}
   .interp-item {{
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    line-height: 1.38;
+    gap: 8px;
+    line-height: 1.3;
     min-width: 0;
   }}
   .interp-item > span:last-child {{
@@ -3662,20 +3833,20 @@ def build_x_card_html(spec: XCardSpec) -> str:
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: {accent_bar_color};
+    background: {sc["ok_bright"]};
     margin-top: 0.48em;
     flex-shrink: 0;
   }}
-  .split-item.is-ng .interp-dot {{
-    background: {p["neg_strong"]};
+  .split-item.is-ng .interp-dot, .shift-card.is-ng .interp-dot {{
+    background: {sc["ng_main"]};
   }}
   .warn-glyph {{
-    margin-right: 5px;
+    margin-right: 4px;
     font-size: 1.05em;
   }}
 
   /* =========================================================
-     1. layout_matrix: Symmetric 2 NG vs 2 OK (Dark Navy Unified)
+     Noon Type B (layout_matrix): Red NG (×) vs Cyan OK (◎)
      ========================================================= */
   .split-stage {{
     width: 100%;
@@ -3691,164 +3862,298 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 24px;
-    padding: 24px 26px 26px;
+    border-radius: 22px;
+    padding: 14px 18px 16px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 10px;
   }}
   .panel-ng {{
-    background: {p["surface_alt"]};
-    border: 2.5px solid {p["neg_border"]};
-    border-top: 8px solid {p["neg_strong"]};
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+    background: #1B1523;
+    border: 2.5px solid {sc["ng_main"]};
+    border-top: 7px solid {sc["ng_main"]};
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
   }}
-  .panel-ok {{
-    background: #132238;
-    border: 2.5px solid {p["accent"]};
-    border-top: 8px solid {p["accent_bright"]};
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+  .panel-ok, .panel-side-b {{
+    background: #102438;
+    border: 2.5px solid {sc["ok_main"]};
+    border-top: 7px solid {sc["ok_bright"]};
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+  }}
+  .panel-side-a {{
+    background: #132034;
+    border: 2.5px solid {sc["ok_bright"]};
+    border-top: 7px solid {sc["ok_bright"]};
   }}
   .panel-header {{
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-size: 30px;
+    gap: 12px;
+    font-size: 26px;
     font-weight: 900;
     line-height: 1.15;
     flex-shrink: 0;
   }}
-  .ng-head {{ color: {p["neg_text"]}; }}
-  .ok-head {{ color: {p["accent_bright"]}; }}
+  .panel-header.is-ng {{ color: {sc["ng_text"]}; }}
+  .panel-header.is-ok, .panel-header.is-side-b {{ color: {sc["ok_text"]}; }}
+  .panel-header.is-side-a {{ color: #7DD3FC; }}
   .head-chip {{
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 900;
-    padding: 5px 14px;
-    border-radius: 9px;
-    letter-spacing: 0.06em;
+    padding: 3px 14px;
+    border-radius: 10px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
   }}
-  .head-chip.is-ng {{ background: {p["neg_strong"]}; color: #FFFFFF; }}
-  .head-chip.is-ok {{ background: {p["accent"]}; color: #0F172A; }}
+  .head-chip.is-ng {{ background: {sc["ng_main"]}; color: #FFFFFF; }}
+  .head-chip.is-ok, .head-chip.is-side-b {{ background: {sc["ok_main"]}; color: #0F172A; }}
+  .head-chip.is-side-a {{ background: {sc["ok_bright"]}; color: #0F172A; }}
 
   .split-list {{
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 16px;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
   }}
   .split-item {{
-    flex: 1;
     min-width: 0;
     min-height: 0;
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 18px 20px;
+    padding: 12px 16px;
     border-radius: 16px;
   }}
-  .split-txt {{
-    min-width: 0;
-    flex: 1;
-  }}
   .split-item.is-ng {{
-    background: rgba(15, 23, 42, 0.65);
-    border: 1.5px solid rgba(239, 68, 68, 0.35);
-    border-left: 6px solid {p["neg_strong"]};
+    background: rgba(15, 23, 42, 0.70);
+    border: 1.5px solid rgba(239, 68, 68, 0.45);
+    border-left: 6px solid {sc["ng_main"]};
   }}
-  .split-item.is-ok {{
-    background: rgba(15, 23, 42, 0.72);
-    border: 1.5px solid {p["accent"]};
-    border-left: 6px solid {p["accent_bright"]};
+  .split-item.is-ok, .split-item.is-side-b {{
+    background: rgba(15, 23, 42, 0.76);
+    border: 1.5px solid rgba(6, 182, 212, 0.55);
+    border-left: 6px solid {sc["ok_bright"]};
+  }}
+  .split-item.is-side-a {{
+    background: rgba(56, 189, 248, 0.08);
+    border: 1.5px solid rgba(56, 189, 248, 0.35);
+  }}
+  .split-item-main {{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    width: 100%;
   }}
   .split-icon {{
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 28px;
+    font-size: 40px;
     font-weight: 900;
     flex-shrink: 0;
+    line-height: 1;
   }}
-  .split-icon.is-ng {{ background: {p["neg_strong"]}; color: #FFFFFF; }}
-  .split-icon.is-ok {{ background: {p["accent"]}; color: #0F172A; }}
-  .split-head {{
-    font-size: 30px;
+  .split-icon.is-ng {{ background: {sc["ng_main"]}; color: #FFFFFF; box-shadow: 0 6px 18px rgba(239, 68, 68, 0.38); }}
+  .split-icon.is-ok, .split-icon.is-side-b {{ background: {sc["ok_main"]}; color: #0F172A; box-shadow: 0 6px 18px rgba(6, 182, 212, 0.38); }}
+  .split-icon.is-side-a {{ background: {sc["ok_bright"]}; color: #0F172A; }}
+  .split-txt {{
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }}
+  .sym-row-label {{
+    display: inline-flex;
+    align-self: flex-start;
+    font-size: 22px;
     font-weight: 900;
-    color: #FFFFFF;
-    line-height: 1.22;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+  }}
+  .sym-row-label.is-ng {{ color: {sc["ng_text"]}; }}
+  .sym-row-label.is-ok, .sym-row-label.is-side-b {{ color: {sc["ok_text"]}; }}
+  .sym-row-label.is-side-a {{ color: #7DD3FC; }}
+  .split-head {{
+    font-weight: 900;
+    color: {sc["white"]};
+    line-height: 1.2;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
   }}
   .split-sub {{
-    font-size: 23px;
     font-weight: 700;
-    color: {p["muted"]};
-    margin-top: 8px;
-    line-height: 1.32;
+    color: {sc["muted"]};
+    line-height: 1.26;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
   }}
-  .split-sub.is-ok {{
-    color: #F1F5F9;
-    font-weight: 700;
-  }}
+  .split-sub.is-ok {{ color: #E2E8F0; }}
 
   .vs-bridge {{
     align-self: center;
-    margin: 0 -22px;
+    margin: 0 -18px;
     z-index: 10;
     flex-shrink: 0;
   }}
   .vs-circle {{
-    width: 74px;
-    height: 74px;
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
-    background: {p["bg"]};
-    color: #FFFFFF;
-    border: 4px solid {p["accent_bright"]};
+    background: {sc["bg"]};
+    color: {sc["gold_main"]};
+    border: 3.5px solid {sc["gold_main"]};
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 900;
-    letter-spacing: 0.04em;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.50);
   }}
 
   /* =========================================================
-     2. layout_hero: Ratio Donut / Cutoff Curve SVG + 3 Cards
+     Noon Type D (layout_grid): Single-Arrow 誤解(×) → 修正(◎)
+     ========================================================= */
+  .shift-stage {{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    min-height: 0;
+    min-width: 0;
+  }}
+  .shift-card {{
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 24px;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+  }}
+  .shift-card.is-ng {{
+    background: #1B1523;
+    border: 3px solid {sc["ng_main"]};
+    border-top: 9px solid {sc["ng_main"]};
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  }}
+  .shift-card.is-ok {{
+    background: #102438;
+    border: 3px solid {sc["ok_main"]};
+    border-top: 9px solid {sc["ok_bright"]};
+    box-shadow: 0 14px 34px rgba(6, 182, 212, 0.20);
+  }}
+  .shift-top {{
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+  }}
+  .shift-giant-sym {{
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1;
+    flex-shrink: 0;
+  }}
+  .shift-giant-sym.is-ng {{
+    background: {sc["ng_main"]};
+    color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(239, 68, 68, 0.42);
+  }}
+  .shift-giant-sym.is-ok {{
+    background: {sc["ok_main"]};
+    color: #0F172A;
+    box-shadow: 0 8px 22px rgba(6, 182, 212, 0.42);
+  }}
+  .shift-tag {{
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+  }}
+  .shift-tag.is-ng {{ color: {sc["ng_text"]}; }}
+  .shift-tag.is-ok {{ color: {sc["ok_text"]}; }}
+  .shift-focus {{
+    font-weight: 900;
+    color: {sc["white"]};
+    line-height: 1.22;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }}
+  .shift-interp {{
+    font-size: 24px;
+    font-weight: 700;
+    color: {sc["muted"]};
+    line-height: 1.35;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }}
+  .shift-interp.is-ok {{ color: #F1F5F9; }}
+  .shift-arrow-wrap {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0 4px;
+  }}
+  .shift-arrow {{
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, {sc["gold_main"]} 0%, {sc["ok_bright"]} 100%);
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 10px 26px rgba(251, 191, 36, 0.35);
+  }}
+
+  /* =========================================================
+     Morning Type C (layout_hero): Giant Gold Number + Criteria Table
      ========================================================= */
   .hero-stage {{
     width: 100%;
     height: 100%;
     display: flex;
-    gap: 22px;
+    gap: 20px;
     align-items: stretch;
     min-height: 0;
     min-width: 0;
   }}
   .stat-spotlight {{
-    width: 44%;
+    width: 45%;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: {p["surface"]};
-    border: 2.5px solid {p["border"]};
+    background: #131F33;
+    border: 3px solid {sc["gold_main"]};
     border-radius: 24px;
-    padding: 20px 22px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 14px 34px rgba(251, 191, 36, 0.16);
   }}
   .hero-ratio-box {{
     width: 100%;
@@ -3856,16 +4161,16 @@ def build_x_card_html(spec: XCardSpec) -> str:
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
+    gap: 10px;
   }}
   .hero-donut-svg {{
-    width: 330px;
-    height: 330px;
+    width: 268px;
+    height: 256px;
   }}
   .ratio-bar-wrap {{
     width: 100%;
-    padding: 0 8px;
+    padding: 0 6px;
   }}
   .ratio-bar-track {{
     width: 100%;
@@ -3877,9 +4182,9 @@ def build_x_card_html(spec: XCardSpec) -> str:
     border: 2px solid #334155;
   }}
   .ratio-bar-fill {{
-    background: {p["accent"]};
+    background: {sc["gold_main"]};
     color: #0F172A;
-    font-size: 19px;
+    font-size: 22px;
     font-weight: 900;
     display: flex;
     align-items: center;
@@ -3887,14 +4192,13 @@ def build_x_card_html(spec: XCardSpec) -> str:
   }}
   .ratio-bar-rest {{
     background: #1E293B;
-    color: #94A3B8;
-    font-size: 17px;
+    color: #CBD5E1;
+    font-size: 22px;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
   }}
-
   .hero-cutoff-box {{
     width: 100%;
     height: 100%;
@@ -3902,26 +4206,24 @@ def build_x_card_html(spec: XCardSpec) -> str:
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 6px;
   }}
   .stat-value {{
     font-weight: 900;
     line-height: 1.02;
-    color: {p["accent_bright"]};
+    color: {sc["gold_main"]};
     letter-spacing: -0.03em;
-    text-shadow: 0 6px 24px {p["hero_shadow"]};
+    text-shadow: 0 6px 24px rgba(251, 191, 36, 0.34);
   }}
   .stat-label {{
     font-size: 24px;
     font-weight: 900;
-    color: #FFFFFF;
+    color: {sc["white"]};
   }}
   .hero-cutoff-svg {{
     width: 100%;
-    height: 190px;
-    margin-top: 4px;
+    height: 165px;
   }}
-
   .hero-insights {{
     flex: 1;
     min-width: 0;
@@ -3929,71 +4231,67 @@ def build_x_card_html(spec: XCardSpec) -> str:
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 14px;
+    gap: 10px;
   }}
   .hero-row {{
     flex: 1;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: {p["surface"]};
-    border: 2px solid {p["border"]};
-    border-left: 8px solid {p["accent"]};
+    background: {sc["surface_alt"]};
+    border: 2px solid {sc["border"]};
+    border-left: 7px solid {sc["ok_main"]};
     border-radius: 18px;
-    padding: 18px 24px;
+    padding: 12px 20px;
     display: flex;
     align-items: center;
-    gap: 18px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    gap: 16px;
+  }}
+  .hero-row.is-goal {{
+    background: #13253D;
+    border: 2px solid {sc["ok_bright"]};
+    border-left: 7px solid {sc["ok_bright"]};
+  }}
+  .hero-row.is-warn {{
+    background: #1B1523;
+    border: 2px solid {sc["ng_main"]};
+    border-left: 7px solid {sc["ng_main"]};
   }}
   .hero-row-body {{
     min-width: 0;
     flex: 1;
   }}
-  .hero-row.is-goal {{
-    background: #132238;
-    border: 2.5px solid {p["accent"]};
-    border-left: 8px solid {p["accent_bright"]};
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
-  }}
   .hero-idx {{
-    font-size: 36px;
+    font-size: 30px;
     font-weight: 900;
-    color: {p["accent_bright"]};
+    color: {sc["ok_bright"]};
     line-height: 1;
-    min-width: 52px;
+    min-width: 44px;
     flex-shrink: 0;
   }}
-  .hero-idx.is-goal {{ color: {p["accent_bright"]}; }}
+  .hero-idx.is-warn {{ color: {sc["ng_text"]}; }}
   .hero-row-focus {{
-    font-size: 31px;
+    font-size: 26px;
     font-weight: 900;
-    color: #FFFFFF;
+    color: {sc["white"]};
     line-height: 1.2;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
   }}
   .hero-row-interp {{
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
-    color: {p["muted"]};
-    margin-top: 6px;
-    line-height: 1.3;
+    color: {sc["muted"]};
+    margin-top: 3px;
+    line-height: 1.28;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
-  }}
-  .hero-row-interp.is-goal {{
-    color: #F1F5F9;
-    font-weight: 700;
   }}
 
   /* =========================================================
-     3/4/5. layout_timeline, layout_flow, layout_grid Shared Stage
-     (No decorative top banner — full vertical height for cards!)
+     Morning Type A (layout_flow) & layout_timeline
      ========================================================= */
   .timeline-stage {{
     width: 100%;
@@ -4011,355 +4309,122 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
     display: flex;
     align-items: stretch;
-    gap: 14px;
+    gap: 12px;
   }}
   .chain-card, .flow-card {{
     flex: 1;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 24px;
-    padding: 30px 28px;
+    border-radius: 22px;
+    padding: 22px 24px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 18px;
-    background: {p["surface_alt"]};
-    border: 2px solid {p["border"]};
-    border-top: 7px solid {p["border"]};
+    justify-content: center;
+    gap: 14px;
+    background: {sc["surface_alt"]};
+    border: 2px solid {sc["border"]};
+    border-top: 6px solid {sc["ok_main"]};
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
   }}
-  .chain-card.is-problem {{
-    background: {p["neg_bg"]};
-    border: 2.5px solid {p["neg_border"]};
-    border-top: 7px solid {p["neg_strong"]};
+  /* Morning Type A Spotlight: 1.5-2x emphasized key number / decisive branch in Gold/White */
+  .flow-card.is-spotlight {{
+    flex: 1.65;
+    background: linear-gradient(160deg, #1E293B 0%, #172033 100%);
+    border: 3px solid {sc["gold_main"]};
+    border-top: 9px solid {sc["gold_main"]};
+    box-shadow: 0 16px 38px rgba(251, 191, 36, 0.22);
   }}
-  .chain-card.is-goal, .flow-card.is-goal {{
-    background: #132238;
-    border: 2.5px solid {p["accent"]};
-    border-top: 8px solid {p["accent_bright"]};
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+  .flow-card.is-warn, .chain-card.is-problem {{
+    background: #1B1523;
+    border: 2.5px solid {sc["ng_main"]};
+    border-top: 7px solid {sc["ng_main"]};
   }}
-  .chain-top, .flow-top, .alert-top {{
+  .chain-card.is-goal {{
+    background: #102438;
+    border: 2.5px solid {sc["ok_main"]};
+    border-top: 8px solid {sc["ok_bright"]};
+  }}
+  .chain-top, .flow-top {{
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
   }}
   .chain-num, .flow-num {{
     font-size: 22px;
     font-weight: 900;
-    padding: 6px 15px;
+    padding: 4px 14px;
     border-radius: 10px;
-    background: rgba(148, 163, 184, 0.14);
-    border: 1.5px solid {p["border"]};
-    color: {p["text"]};
+    background: {sc["ok_soft"]};
+    border: 1.5px solid {sc["ok_main"]};
+    color: {sc["ok_text"]};
     flex-shrink: 0;
   }}
-  .chain-num.is-problem {{
-    background: {p["neg_strong"]};
-    border-color: {p["neg_strong"]};
-    color: #FFFFFF;
-  }}
-  .chain-num.is-goal, .flow-num.is-goal {{
-    background: {p["accent"]};
-    border-color: {p["accent"]};
+  .flow-num.is-spotlight {{
+    background: {sc["gold_main"]};
+    border-color: {sc["gold_main"]};
     color: #0F172A;
   }}
-
-  .chain-tag, .flow-tag {{
-    font-size: 20px;
-    font-weight: 900;
-    color: {p["muted"]};
-    letter-spacing: 0.02em;
-  }}
-  .chain-tag.is-problem {{ color: {p["neg_text"]}; }}
-  .chain-tag.is-goal, .flow-tag.is-goal {{ color: {p["accent_bright"]}; }}
-
-  .chain-focus, .flow-focus {{
-    font-size: 32px;
-    font-weight: 900;
+  .flow-num.is-warn, .chain-num.is-problem {{
+    background: {sc["ng_main"]};
+    border-color: {sc["ng_main"]};
     color: #FFFFFF;
-    line-height: 1.24;
+  }}
+  .chain-num.is-goal {{
+    background: {sc["ok_main"]};
+    border-color: {sc["ok_main"]};
+    color: #0F172A;
+  }}
+  .chain-tag, .flow-tag {{
+    font-size: 22px;
+    font-weight: 900;
+    color: {sc["ok_text"]};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }}
+  .flow-tag.is-spotlight {{ color: {sc["gold_main"]}; }}
+  .flow-tag.is-warn, .chain-tag.is-problem {{ color: {sc["ng_text"]}; }}
+  .chain-focus, .flow-focus {{
+    font-weight: 900;
+    color: {sc["white"]};
+    line-height: 1.2;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
   }}
-  .chain-focus.is-problem {{ color: {p["neg_text"]}; }}
-  .chain-focus.is-goal, .flow-focus.is-goal {{ color: #FFFFFF; }}
-
+  .flow-focus.is-spotlight {{
+    color: {sc["gold_main"]};
+    text-shadow: 0 4px 18px rgba(251, 191, 36, 0.28);
+  }}
+  .chain-focus.is-problem, .flow-focus.is-warn {{ color: {sc["ng_text"]}; }}
   .chain-interp, .flow-interp {{
-    font-size: 24px;
     font-weight: 700;
-    color: {p["muted"]};
-    line-height: 1.4;
+    color: {sc["muted"]};
+    line-height: 1.35;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
   }}
-  .chain-interp.is-goal, .flow-interp.is-goal {{
-    font-weight: 700;
-    color: #F1F5F9;
+  .flow-interp.is-spotlight {{
+    color: {sc["white"]};
+    font-weight: 800;
   }}
   .chain-arrow {{
     align-self: center;
-    font-size: 32px;
+    font-size: 34px;
     font-weight: 900;
-    color: #64748B;
+    color: {sc["ok_bright"]};
     flex-shrink: 0;
   }}
   .chain-arrow.is-hot {{
-    color: {p["accent_bright"]};
-  }}
-
-  /* Checklist / Risk-Management Grid Cards (Dark Navy + Accent Border Emphasis) */
-  .alert-row {{
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    display: flex;
-    gap: 20px;
-  }}
-  .alert-card {{
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    background: {p["surface_alt"]};
-    border: 2px solid {p["border"]};
-    border-top: 7px solid {p.get("alert_strong", p["accent"])};
-    border-radius: 24px;
-    padding: 30px 28px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 18px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
-  }}
-  .alert-card.is-critical {{
-    background: #132238;
-    border: 2.5px solid {p.get("alert_strong", p["neg_strong"])};
-    border-top: 8px solid {p.get("alert_bright", p["neg_strong"])};
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.40);
-  }}
-  .alert-num {{
-    background: {p.get("alert_soft", p["accent_soft"])};
-    border: 1.5px solid {p.get("alert_strong", p["accent"])};
-    color: {p.get("alert_bright", p["accent_bright"])};
-    font-size: 22px;
-    font-weight: 900;
-    padding: 6px 15px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    letter-spacing: 0.03em;
-  }}
-  .alert-num.is-critical {{
-    background: {p.get("alert_strong", p["neg_strong"])};
-    border-color: {p.get("alert_strong", p["neg_strong"])};
-    color: {alert_crit_num_color};
-  }}
-  .alert-tag {{
-    font-size: 20px;
-    font-weight: 900;
-    color: {p.get("alert_text", p["muted"])};
-    letter-spacing: 0.02em;
-  }}
-  .alert-tag.is-critical {{
-    color: {p.get("alert_bright", p["neg_text"])};
-  }}
-  .alert-focus {{
-    font-size: 32px;
-    font-weight: 900;
-    color: #FFFFFF;
-    line-height: 1.24;
-    word-break: auto-phrase;
-    overflow-wrap: break-word;
-    line-break: strict;
-    text-wrap: balance;
-  }}
-  .alert-interp {{
-    font-size: 24px;
-    font-weight: 700;
-    color: {p["muted"]};
-    line-height: 1.42;
-    word-break: auto-phrase;
-    overflow-wrap: break-word;
-    line-break: strict;
-    text-wrap: balance;
-  }}
-  .alert-interp.is-critical {{
-    color: #F1F5F9;
-    font-weight: 700;
+    color: {sc["gold_main"]};
   }}
 
   /* =========================================================
-     3-Tier Layout Enhancements (Header Right Badge, Symmetric Matrix,
-     Pattern C Parallel Mini-Cards, Lower 2-Column Deep-Dive)
+     Night (layout_cards): 3-Element Summary Cards
      ========================================================= */
-  .canvas.has-lower {{
-    padding: 18px 32px 20px;
-    gap: 13px;
-  }}
-  .header-right-meta {{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }}
-  .top-right-badge {{
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 14px;
-    border-radius: 999px;
-    background: rgba(6, 182, 212, 0.16);
-    border: 1.5px solid #38BDF8;
-    color: #67E8F9;
-    font-size: 16px;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }}
-
-  /* Compact adjustments when 3-tier lower section is active */
-  .flow-card.is-compact, .alert-card.is-compact, .chain-card.is-compact {{
-    padding: 16px 20px 18px;
-    gap: 10px;
-    border-radius: 20px;
-  }}
-  .flow-card.is-compact .flow-num,
-  .alert-card.is-compact .alert-num,
-  .chain-card.is-compact .chain-num {{
-    font-size: 18px;
-    padding: 4px 12px;
-  }}
-  .flow-card.is-compact .flow-tag,
-  .alert-card.is-compact .alert-tag,
-  .chain-card.is-compact .chain-tag {{
-    font-size: 16px;
-  }}
-  .canvas.has-lower .interp-list {{
-    gap: 7px;
-  }}
-  .canvas.has-lower .interp-item {{
-    line-height: 1.32;
-  }}
-
-  /* Pattern B: Symmetric Comparison Matrix (A vs B + NG vs OK) */
-  .split-panel.is-compact {{
-    padding: 14px 18px 16px;
-    gap: 10px;
-    border-radius: 20px;
-  }}
-  .panel-side-a {{
-    background: #132034;
-    border: 2px solid #38BDF8;
-    border-top: 6px solid #38BDF8;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
-  }}
-  .panel-side-b {{
-    background: #132238;
-    border: 2px solid {p["accent"]};
-    border-top: 6px solid {p["accent_bright"]};
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
-  }}
-  .panel-header.is-compact {{
-    font-size: 23px;
-    gap: 10px;
-  }}
-  .panel-header.is-side-a {{ color: #7DD3FC; }}
-  .panel-header.is-side-b {{ color: {p["accent_bright"]}; }}
-  .panel-header.is-ng {{ color: {p["neg_text"]}; }}
-  .panel-header.is-ok {{ color: {p["accent_bright"]}; }}
-  .head-chip.is-side-a {{ background: #38BDF8; color: #0F172A; }}
-  .head-chip.is-side-b {{ background: {p["accent"]}; color: #0F172A; }}
-  .split-list.is-compact {{
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    gap: 10px;
-  }}
-  .split-item.is-compact {{
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px 14px;
-    border-radius: 14px;
-  }}
-  .split-item.is-side-a {{
-    background: rgba(56, 189, 248, 0.08);
-    border: 1.5px solid rgba(56, 189, 248, 0.30);
-  }}
-  .split-item.is-side-b {{
-    background: {p["accent_soft"]};
-    border: 1.5px solid {p["accent"]};
-  }}
-  .sym-row-label {{
-    display: inline-flex;
-    align-self: flex-start;
-    font-size: 13px;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    padding: 2px 10px;
-    border-radius: 6px;
-    background: rgba(148, 163, 184, 0.16);
-    color: #E2E8F0;
-  }}
-  .sym-row-label.is-side-a {{
-    background: rgba(56, 189, 248, 0.18);
-    color: #7DD3FC;
-  }}
-  .sym-row-label.is-side-b, .sym-row-label.is-ok {{
-    background: rgba(255, 255, 255, 0.10);
-    color: {p["accent_bright"]};
-  }}
-  .sym-row-label.is-ng {{
-    background: rgba(239, 68, 68, 0.18);
-    color: {p["neg_text"]};
-  }}
-  .split-item-main {{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }}
-  .split-icon.is-compact {{
-    width: 34px;
-    height: 34px;
-    font-size: 18px;
-    border-radius: 10px;
-    flex-shrink: 0;
-  }}
-  .split-icon.is-side-a {{
-    background: #38BDF8;
-    color: #0F172A;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-  }}
-  .split-icon.is-side-b {{
-    background: {p["accent"]};
-    color: #0F172A;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-  }}
-  .split-head.is-side-a, .split-head.is-side-b {{
-    color: #FFFFFF;
-  }}
-  .split-sub.is-side-a, .split-sub.is-side-b {{
-    color: {p["muted"]};
-  }}
-  .vs-circle.is-compact {{
-    width: 46px;
-    height: 46px;
-    font-size: 17px;
-  }}
-
-  /* Pattern C: layout_cards (Horizontal Parallel Mini-Cards with Icon + Keyword + 1-line Note) */
   .cards-stage {{
     width: 100%;
     height: 100%;
@@ -4377,24 +4442,25 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 0;
   }}
   .mini-card {{
-    background: {p["surface_alt"]};
-    border: 2px solid {p["border"]};
-    border-top: 5px solid #38BDF8;
-    border-radius: 20px;
-    padding: 18px 20px;
+    background: {sc["surface_alt"]};
+    border: 2px solid {sc["border"]};
+    border-top: 6px solid {sc["ok_main"]};
+    border-radius: 22px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
-    gap: 11px;
+    justify-content: center;
+    gap: 14px;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.30);
   }}
   .mini-card.is-key {{
-    background: #13253D;
-    border: 2px solid {p["accent"]};
-    border-top: 5px solid {p["accent_bright"]};
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+    background: #132238;
+    border: 2.5px solid {sc["gold_main"]};
+    border-top: 7px solid {sc["gold_main"]};
+    box-shadow: 0 14px 32px rgba(251, 191, 36, 0.16);
   }}
   .mini-card-top {{
     display: flex;
@@ -4403,145 +4469,149 @@ def build_x_card_html(spec: XCardSpec) -> str:
     flex-shrink: 0;
   }}
   .mini-icon-box {{
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 12px;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1.5px solid rgba(56, 189, 248, 0.42);
+    background: {sc["ok_soft"]};
+    border: 1.5px solid {sc["ok_bright"]};
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }}
   .mini-icon-box.is-key {{
-    background: {p["accent"]};
-    border-color: {p["accent_bright"]};
+    background: {sc["gold_main"]};
+    border-color: {sc["gold_main"]};
   }}
   .mini-card-meta {{
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
   }}
   .mini-card-num {{
-    font-size: 12px;
+    font-size: 22px;
     font-weight: 900;
-    letter-spacing: 0.08em;
-    color: {p["dim"]};
+    color: {sc["ok_bright"]};
+    flex-shrink: 0;
   }}
   .mini-card-num.is-key {{
-    color: {p["accent_bright"]};
+    color: {sc["gold_main"]};
   }}
   .mini-card-tag {{
-    font-size: 16px;
+    font-size: 22px;
     font-weight: 900;
-    color: #7DD3FC;
+    color: {sc["ok_text"]};
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }}
   .mini-card-tag.is-key {{
-    color: {p["accent_bright"]};
+    color: {sc["gold_text"]};
   }}
   .mini-card-focus {{
     font-weight: 900;
-    color: #FFFFFF;
-    line-height: 1.24;
+    color: {sc["white"]};
+    line-height: 1.22;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
-    text-wrap: balance;
+  }}
+  .mini-card-focus.is-key {{
+    color: {sc["gold_main"]};
   }}
   .mini-card-interp {{
     font-weight: 700;
-    color: {p["muted"]};
-    line-height: 1.38;
+    color: {sc["muted"]};
+    line-height: 1.34;
     word-break: auto-phrase;
     overflow-wrap: break-word;
     line-break: strict;
   }}
   .mini-card-interp.is-key {{
-    color: #F1F5F9;
+    color: {sc["white"]};
   }}
 
-  /* Lower Tier: 2-Column Deep-Dive Area (NO footer bar) */
+  /* =========================================================
+     Lower Tier: 2-Column Concise Supplement (>= 22px, NO footer bar)
+     ========================================================= */
   .lower-stage {{
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
     flex-shrink: 0;
-    min-height: 148px;
-    max-height: 168px;
+    min-height: 108px;
+    max-height: 136px;
   }}
   .lower-col {{
-    background: rgba(15, 28, 46, 0.92);
-    border: 1.5px solid {p["border"]};
+    background: rgba(15, 28, 46, 0.94);
+    border: 1.5px solid {sc["border"]};
     border-radius: 16px;
-    padding: 12px 18px 13px;
+    padding: 10px 18px 12px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    justify-content: center;
+    gap: 5px;
     min-width: 0;
     overflow: hidden;
   }}
   .lower-col.is-clinical {{
-    border-top: 3.5px solid #06B6D4;
-    border-color: rgba(6, 182, 212, 0.42);
+    border-top: 4px solid {sc["ok_main"]};
+    border-color: rgba(6, 182, 212, 0.45);
   }}
   .lower-col.is-caution {{
-    border-top: 3.5px solid #F59E0B;
-    border-color: rgba(245, 158, 11, 0.42);
+    border-top: 4px solid {sc["ng_main"]};
+    border-color: rgba(239, 68, 68, 0.45);
   }}
   .lower-col.is-evidence {{
-    border-top: 3.5px solid #38BDF8;
-    border-color: rgba(56, 189, 248, 0.42);
+    border-top: 4px solid {sc["gold_main"]};
+    border-color: rgba(251, 191, 36, 0.45);
   }}
   .lower-head {{
     display: flex;
     align-items: center;
-    gap: 7px;
-    font-size: 17px;
+    gap: 8px;
+    font-size: 22px;
     font-weight: 900;
-    letter-spacing: 0.03em;
+    line-height: 1.15;
     flex-shrink: 0;
   }}
-  .lower-head.is-clinical {{ color: #67E8F9; }}
-  .lower-head.is-caution {{ color: #FCD34D; }}
-  .lower-head.is-evidence {{ color: #7DD3FC; }}
-  .lower-ico {{ font-size: 17px; line-height: 1; }}
+  .lower-head.is-clinical {{ color: {sc["ok_text"]}; }}
+  .lower-head.is-caution {{ color: {sc["ng_text"]}; }}
+  .lower-head.is-evidence {{ color: {sc["gold_text"]}; }}
+  .lower-ico {{ font-size: 22px; line-height: 1; }}
   .lower-list {{
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
   }}
   .lower-bullet {{
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 9px;
-    font-size: 16.5px;
+    font-size: 22px;
     font-weight: 700;
-    line-height: 1.32;
-    color: #E2E8F0;
+    line-height: 1.25;
+    color: {sc["text"]};
     min-width: 0;
   }}
   .lower-bullet > span:last-child {{
     flex: 1;
     min-width: 0;
-    word-break: auto-phrase;
-    overflow-wrap: break-word;
-    line-break: strict;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }}
   .lower-dot {{
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    margin-top: 0.48em;
     flex-shrink: 0;
   }}
-  .lower-dot.is-clinical {{ background: #06B6D4; }}
-  .lower-dot.is-caution {{ background: #F59E0B; }}
-  .lower-dot.is-evidence {{ background: #38BDF8; }}
+  .lower-dot.is-clinical {{ background: {sc["ok_main"]}; }}
+  .lower-dot.is-caution {{ background: {sc["ng_main"]}; }}
+  .lower-dot.is-evidence {{ background: {sc["gold_main"]}; }}
 </style>
 </head>
 <body>

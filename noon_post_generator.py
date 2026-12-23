@@ -37,10 +37,15 @@ from typing import Any
 from x_card_renderer import (
     LAYOUT_COMPATIBLE_MOTIFS,
     LAYOUT_LABELS,
+    MAX_X_POST_WEIGHTED_LEN,
+    SLOT_ALLOWED_LAYOUTS,
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
+    X_POST_COMMON_RULES,
     X_POST_HYBRID_STYLE_RULES,
+    X_POST_MORNING_RULES,
+    X_POST_NOON_RULES,
     GoogleFlowRecommendation,
     _call_llm_text,
     _extract_json_object,
@@ -51,6 +56,7 @@ from x_card_renderer import (
     generate_x_card_files,
     get_recent_layout_ids,
     has_layout_cta_mismatch,
+    normalize_halfwidth_alnum,
     normalize_post_punctuation,
     rewrite_post_to_x_limit,
     sync_post_cta_with_layout,
@@ -603,21 +609,11 @@ NOON_THEME_KEYWORDS = (
     "１ｒｍ",
 )
 
-MAX_NOON_WEIGHTED_LEN = 240
+MAX_NOON_WEIGHTED_LEN = MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内
 
 SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
-    "next_morning": (
-        "【翌朝用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
-        "- 通勤中の理学療法士が『今日の臨床でまさにそれ確認しよう』と指が止まる内容にすること。\n"
-        "- 固定テンプレートに当てはめず、記事内容に最適な構成パターン（A手順・評価 / B比較・鑑別 / C文献・根拠 / Dリスク・注意）を自動選択すること。\n"
-        "- 冒頭【見出し】＋短い1行＋空行＋箇条書き/手順/対比＋空行＋💡臨床の視点でスマホでもスッと読めるリズムにすること（図解とコピペ重複させない）。"
-    ),
-    "next_noon": (
-        "【翌日昼用ポストのテーマ方針（単体完結・リプ欄なし・URL/宣伝なし）】\n"
-        "- 昼休みに思わず保存（ブックマーク）し、添付の3段図解カードを拡大したくなる内容にすること。\n"
-        "- 固定テンプレートに当てはめず、記事内容に最適な構成パターン（A手順・評価 / B比較・鑑別 / C文献・根拠 / Dリスク・注意）を自動選択すること。\n"
-        "- 冒頭【見出し】＋短い1行＋空行＋箇条書き/手順/対比＋空行＋💡臨床の視点でスマホでもスッと読めるリズムにすること（図解とコピペ重複させない）。"
-    ),
+    "next_morning": X_POST_MORNING_RULES,
+    "next_noon": X_POST_NOON_RULES,
 }
 
 
@@ -793,6 +789,7 @@ def validate_noon_post(
     max_weighted_len: int = MAX_NOON_WEIGHTED_LEN,
     *,
     layout_id: str = "",
+    slot: str = "",
 ) -> tuple[bool, list[str]]:
     errors: list[str] = []
     cleaned = text.strip()
@@ -803,7 +800,7 @@ def validate_noon_post(
     if wlen < 40:
         errors.append(f"本文が短すぎます（weighted={wlen}）")
     if wlen > max_weighted_len:
-        errors.append(f"X文字数上限超過（weighted={wlen} > {max_weighted_len}）")
+        errors.append(f"X文字数上限超過（weighted={wlen} > {max_weighted_len} / 全角130字以内）")
 
     for pat in URL_PATTERNS:
         if pat.search(cleaned):
@@ -845,15 +842,25 @@ def validate_noon_post(
             errors.append("導入行に禁止フック『〜ケースがあります』を検出")
             break
 
+    # Slot-specific structural checks
+    if slot == "next_morning" and non_empty_lines:
+        first_ln = non_empty_lines[0]
+        if not first_ln.startswith("【") or "】" not in first_ln:
+            errors.append("朝（検索型）の1行目は『【正式名称：略語】損失回避の1フレーズ。』形式で始めてください")
+        elif first_ln.endswith("】"):
+            errors.append("朝（検索型）の1行目は【見出し】だけで終わらせず、続けて損失回避の1フレーズを入れてください")
+    elif slot == "next_noon" and non_empty_lines:
+        first_ln = non_empty_lines[0]
+        if first_ln.startswith("【"):
+            errors.append("昼（タイムライン型）の1行目に【見出し】は置かず、15〜20字程度の言い切り短文で始めてください")
+        for vague in ("になりやすい", "が大切です"):
+            if vague in cleaned:
+                errors.append(f"昼（タイムライン型）で曖昧な語尾（『{vague}』）を検出。言い切り表現にしてください")
+        if not (re.search(r"NG\s*[:：]", cleaned) and re.search(r"OK\s*[:：]", cleaned)):
+            errors.append("昼（タイムライン型）の中段には『NG：〜』と『OK：〜』の対比を短く入れてください")
+
     if _has_repeated_ya_particle(cleaned):
         errors.append("箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
-
-    if layout_id:
-        mismatch = has_layout_cta_mismatch(cleaned, layout_id)
-        if mismatch:
-            errors.append(
-                f"画像誘導文（『{mismatch}』）が実際の図解レイアウト（{layout_id}: {LAYOUT_LABELS.get(layout_id, layout_id)}）と矛盾しています"
-            )
 
     return len(errors) == 0, errors
 
@@ -1563,32 +1570,51 @@ def generate_clinical_post_and_card_via_llm(
         return None
 
     slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
-    clean_avoid = [lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS]
+    slot_pool = list(SLOT_ALLOWED_LAYOUTS.get(slot, VALID_LAYOUT_IDS))
+    clean_avoid = [lid for lid in (avoid_layouts or []) if lid in slot_pool]
+    allowed_after_avoid = [lid for lid in slot_pool if lid not in set(clean_avoid)]
+    if not allowed_after_avoid:
+        clean_avoid = []
+        allowed_after_avoid = slot_pool
+
+    if slot == "next_morning":
+        slot_card_rule = (
+            "- **朝（検索型）の図解選択（必須）**：\n"
+            "  ・型A（手順・評価フロー）→ `layout_flow`（ステップ・矢印分岐フロー図／最重要の数値・分岐1箇所を `spotlight_index` で1.5〜2倍強調）\n"
+            "  ・型C（文献・基準値）→ `layout_hero`（数値・基準メーター／テーブル型／`big_number` に最重要数値・カットオフ値）\n"
+            "  ・※動作・姿勢の因果遷移のみ `layout_timeline` 可（時期別フェーズ管理には禁止）\n"
+            "  ・`badge` に疾患名・評価名を必ず含めること。\n"
+        )
+    else:
+        slot_card_rule = (
+            "- **昼（タイムライン型）の図解選択（必須）**：\n"
+            "  ・型B（比較・鑑別）→ `layout_matrix`（`matrix_mode: 'ng_ok'`・左赤系NG× ／ 右シアン系OK◎・ラベル8〜10文字目安）\n"
+            "  ・型D（リスク・注意）→ `layout_grid`（矢印1本『誤解→修正』構造図・`elements` は左×と右◎の2要素・ラベル8〜10文字目安）\n"
+        )
+
     avoid_rule = ""
     if clean_avoid:
-        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
         avoid_rule = (
             f"\n【レイアウト連続回避（厳守）】\n"
-            f"- 直近で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
-            f"- 許可候補（{', '.join(allowed)}）の中から、このテーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
+            f"- 直近の同時間帯で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
+            f"- 許可候補（{', '.join(allowed_after_avoid)}）の中から、このテーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
         )
 
     system_prompt = (
-        "あなたは運動器・リハビリテーションの臨床に携わる理学療法士かつインフォグラフィック・アートディレクターです。\n"
-        "提供された一次文献・知見メモのみを根拠に、『X（旧Twitter）単体完結の投稿本文（post）』と"
-        "『本文とは独立して構造化した3段構成の図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
-        f"{slot_directive}\n\n"
-        f"{X_POST_HYBRID_STYLE_RULES}\n"
+        "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
+        "提供された一次文献・知見メモのみを根拠に、『X（無料版対応・全角130文字以内）単体完結の投稿本文（post）』と"
+        "『本文とは独立して構造化した3層構成・引き算デザインの図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
+        f"{X_POST_COMMON_RULES}\n"
+        f"{slot_directive}\n"
         "【朝・昼単体完結ポスト（post）の追加厳守ルール】\n"
-        "- **本文と画像の役割分離（厳守）**：本文では【見出し】＋導入＋要点＋💡臨床の視点を簡潔に伝え、図解カード（`card`）には本文に書ききれなかった「現場ですぐ使える具体例・記録項目・判断基準・根拠」を入れること。投稿本文で書いた箇条書きをそのまま画像に要約・転記することは禁止。\n"
-        "- 選択した記事タイプ（A〜D）と `card.article_type` / `card.layout_id` を自然に連動させること（A→layout_flow、B→layout_matrix、C→layout_cards、D→layout_grid）。\n"
-        "- 朝・昼ポストは単体完結のため、『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』および押し売り感のある誘導文言（noteへ👇等）は絶対禁止。\n"
-        "- 論文調の硬い文末・指示口調・経験年数ラベル・助詞「や」の連続は絶対禁止。\n\n"
+        "- **本文と画像の役割分離（厳守）**：投稿本文で書いた内容をそのまま画像にコピペ・言い換えすることは厳禁。図解には本文に書ききれなかった数値・分岐・現場のひとこと補足を入れること。\n"
+        f"{slot_card_rule}"
+        "- 朝・昼ポストは単体完結のため、『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。\n\n"
         "【図解カード用JSON（card）の厳守ルール】\n"
         f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
         f"{avoid_rule}\n"
         "【出力JSON形式（このスキーマのみを返すこと）】\n"
-        '{"post": "X投稿本文（改行は\\n）", "card": { ...3段構成の図解カード用JSON... }}'
+        '{"post": "X投稿本文（改行は\\n）", "card": { ...3層構成・引き算デザインの図解カード用JSON... }}'
     )
 
     extra_note = ""
@@ -1600,12 +1626,13 @@ def generate_clinical_post_and_card_via_llm(
         extra_note += f"\n※前回投稿（表現・切り口を変えて新しく作成すること）:\n{previous_post_preview}\n"
 
     base_user_prompt = (
+        f"時間帯スロット: {slot}\n"
         f"トピック: {candidate.topic}\n"
         f"領域: {candidate.domain}\n"
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
         f"{extra_note}\n"
-        "上記のみを根拠に、X換算240文字以内の `post` と、独立構造化された `card` のセットJSONを出力してください。"
+        f"上記のみを根拠に、全角130文字以内（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の `post` と、独立構造化された `card` のセットJSONを出力してください。"
     )
 
     feedback = ""
@@ -1624,17 +1651,9 @@ def generate_clinical_post_and_card_via_llm(
             continue
 
         post_text = clean_generated_post(str(parsed.get("post") or ""))
+        post_text = normalize_halfwidth_alnum(post_text)
         card_dict = parsed["card"]
         layout_id = str(card_dict.get("layout_id") or "").strip()
-
-        if layout_id in VALID_LAYOUT_IDS:
-            post_text = sync_post_cta_with_layout(
-                post_text,
-                layout_id,
-                is_night=False,
-                seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
-                max_weighted_len=MAX_NOON_WEIGHTED_LEN,
-            )
 
         if x_weighted_length(post_text) > MAX_NOON_WEIGHTED_LEN:
             post_text = rewrite_post_to_x_limit(
@@ -1644,12 +1663,14 @@ def generate_clinical_post_and_card_via_llm(
                 is_night=False,
                 is_clinical_standalone=True,
                 seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+                slot=slot,
             )
 
         post_ok, post_errs = validate_noon_post(
             post_text,
             max_weighted_len=MAX_NOON_WEIGHTED_LEN,
             layout_id=layout_id,
+            slot=slot,
         )
         card_errs = validate_x_card_dict(
             card_dict,
@@ -1657,6 +1678,7 @@ def generate_clinical_post_and_card_via_llm(
             post_text=post_text,
             avoid_layouts=clean_avoid or None,
             require_lower_section=True,
+            slot=slot,
         )
         all_errs = [f"[post] {e}" for e in post_errs] + [f"[card] {e}" for e in card_errs]
         if post_ok and not card_errs:
@@ -1681,15 +1703,7 @@ def ensure_valid_noon_post(
     whenever it exceeds 240 X-weighted characters or fails validation.
     """
     seed_key = f"{slot}:{candidate.source_id}:{candidate.topic}"
-    current = clean_generated_post(raw_text)
-    if layout_id in VALID_LAYOUT_IDS:
-        current = sync_post_cta_with_layout(
-            current,
-            layout_id,
-            is_night=False,
-            seed_key=seed_key,
-            max_weighted_len=max_weighted_len,
-        )
+    current = normalize_halfwidth_alnum(clean_generated_post(raw_text))
 
     refusals = has_refusal_phrase(current)
     if refusals:
@@ -1703,9 +1717,10 @@ def ensure_valid_noon_post(
             is_night=False,
             is_clinical_standalone=True,
             seed_key=seed_key,
+            slot=slot,
         )
 
-    ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
+    ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id, slot=slot)
     if ok:
         return current, True, []
 
@@ -1719,7 +1734,7 @@ def ensure_valid_noon_post(
                 correction_feedback="; ".join(errs),
                 previous_draft=current,
             )
-            current = clean_generated_post(retried)
+            current = normalize_halfwidth_alnum(clean_generated_post(retried))
             if x_weighted_length(current) > max_weighted_len:
                 current = rewrite_post_to_x_limit(
                     current,
@@ -1728,8 +1743,9 @@ def ensure_valid_noon_post(
                     is_night=False,
                     is_clinical_standalone=True,
                     seed_key=seed_key,
+                    slot=slot,
                 )
-            ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id)
+            ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id, slot=slot)
             if ok:
                 return current, True, []
         except Exception as e:
@@ -2178,11 +2194,12 @@ def _generate_single_clinical_post(
         domain=picked.domain,
         reference=picked.reference,
         summary=picked.summary,
+        slot=slot,
         avoid_layouts=avoid_layouts,
         structured_card=structured_card,
     )
 
-    # Final strict guard: sync CTA with actual rendered layout, unify punctuation, enforce <= 240 weighted chars
+    # Final strict guard: unify half-width/punctuation, enforce <= 260 weighted chars (130 full-width)
     seed_key = f"{slot}:{picked.source_id}:{picked.topic}"
     post_text = rewrite_post_to_x_limit(
         post_text,
@@ -2191,6 +2208,7 @@ def _generate_single_clinical_post(
         is_night=False,
         is_clinical_standalone=True,
         seed_key=seed_key,
+        slot=slot,
     )
 
     rendered_card_path = ""

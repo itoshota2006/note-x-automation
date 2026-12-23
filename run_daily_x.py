@@ -42,11 +42,14 @@ from noon_post_generator import (  # noqa: E402
 )
 from x_card_renderer import (  # noqa: E402
     LAYOUT_LABELS,
+    MAX_X_POST_WEIGHTED_LEN as RENDERER_MAX_X_POST_WEIGHTED_LEN,
     PALETTES,
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
+    X_POST_COMMON_RULES,
     X_POST_HYBRID_STYLE_RULES,
+    X_POST_NIGHT_RULES,
     GoogleFlowRecommendation,
     _call_llm_text,
     _extract_json_object,
@@ -57,6 +60,7 @@ from x_card_renderer import (  # noqa: E402
     generate_x_card_files,
     get_recent_layout_ids,
     has_layout_cta_mismatch,
+    normalize_halfwidth_alnum,
     normalize_post_punctuation,
     rewrite_post_to_x_limit,
     strip_html,
@@ -1357,7 +1361,6 @@ BANNED_NIGHT_TEMPLATE_PHRASES = (
     "明日の臨床で迷わないための具体策はこちら",
     "明日の臨床で迷わないための具体策",
     "詳しい解説はこちら👇",
-    "続きはこちら👇",
     "noteへ👇",
     "noteはこちら👇",
     "今すぐチェック",
@@ -1376,7 +1379,7 @@ BANNED_NIGHT_HOOK_PATTERNS = (
 )
 
 _URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
-MAX_X_POST_WEIGHTED_LEN = 240
+MAX_X_POST_WEIGHTED_LEN = RENDERER_MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内
 NIGHT_EXPERIENCE_TERMS = ("若手", "新人", "初心者", "新卒", "ルーキー", "中堅", "ベテラン")
 NIGHT_EXPERIENCE_YEAR_RE = re.compile(
     r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目"
@@ -1412,88 +1415,66 @@ def _validate_night_two_part_post(
     expected_status: str = "",
     layout_id: str = "",
 ) -> list[str]:
+    """
+    Validate Night (note誘導型) single post (<= 260 weighted chars = 130 full-width chars,
+    containing note URL at the closing line) while keeping function signature compatible.
+    """
     errs: list[str] = []
     if not main_post.strip():
-        errs.append("本投稿が空です")
-    if _URL_IN_TEXT_RE.search(main_post):
-        errs.append("本投稿にURLまたはnote.comが含まれています")
+        errs.append("夜用投稿本文が空です")
     if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
-        errs.append(f"本投稿が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(main_post)})")
+        errs.append(f"夜用投稿が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(main_post)} / 全角130字以内)")
+    if expected_url and expected_url not in main_post:
+        errs.append("夜用投稿の結びにnote記事URLが含まれていません")
     for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
-        if banned in main_post or banned in reply_post:
+        if banned in main_post:
             errs.append(f"禁止定型文を検出: {banned}")
-    combined_posts = f"{main_post}\n{reply_post}"
     for exp in NIGHT_EXPERIENCE_TERMS:
-        if exp in combined_posts:
+        if exp in main_post:
             errs.append(f"経験年数を指定する表現を検出: {exp}")
-    if NIGHT_EXPERIENCE_YEAR_RE.search(combined_posts):
+    if NIGHT_EXPERIENCE_YEAR_RE.search(main_post):
         errs.append("経験年数を指定する表現を検出: 〇年目")
     for acad in NIGHT_ACADEMIC_ENDINGS:
-        if acad in combined_posts:
+        if acad in main_post:
             errs.append(f"論文調の硬い文末を検出: {acad}")
     for directive in NIGHT_DIRECTIVE_PHRASES:
-        if directive in combined_posts:
+        if directive in main_post:
             errs.append(f"指示口調を検出: {directive}")
     if _has_repeated_ya_particle(main_post):
-        errs.append("本投稿の箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
+        errs.append("夜用投稿の箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
     main_lines = [ln.strip() for ln in main_post.splitlines() if ln.strip()]
     if main_lines:
-        hook_targets = main_lines[:2] if (main_lines[0].startswith("【") and main_lines[0].endswith("】")) else main_lines[:1]
-        for h_ln in hook_targets:
-            for pat in BANNED_NIGHT_HOOK_PATTERNS:
-                if pat.search(h_ln):
-                    errs.append(f"導入行に禁止フックパターンを検出: {pat.pattern}")
-                    break
-    if "図解" not in main_post and "👇" not in main_post and "リプ" not in main_post and "💡" not in main_post:
-        errs.append("本投稿に💡臨床の視点または図解・リプ欄への自然な案内がありません")
-    if layout_id:
-        mismatch = has_layout_cta_mismatch(main_post, layout_id)
-        if mismatch:
-            errs.append(
-                f"本投稿の画像誘導文（『{mismatch}』）が実際の図解レイアウト（{layout_id}: {LAYOUT_LABELS.get(layout_id, layout_id)}）と矛盾しています"
-            )
-    if expected_url not in reply_post:
-        errs.append("リプ欄1つ目に記事URLが含まれていません")
-    reply_lines = [ln.strip() for ln in reply_post.splitlines() if ln.strip()]
-    non_url_reply_lines = [ln for ln in reply_lines if expected_url not in ln]
-    if not non_url_reply_lines:
-        errs.append("リプ欄1つ目がURLのみになっています（臨床ヒントと誘導文が必要です）")
-    else:
-        reply_text_block = "\n".join(non_url_reply_lines)
+        first_ln = main_lines[0]
+        for pat in BANNED_NIGHT_HOOK_PATTERNS:
+            if pat.search(first_ln):
+                errs.append(f"導入行に禁止フックパターンを検出: {pat.pattern}")
+                break
+        non_url_block = "\n".join(ln for ln in main_lines if expected_url not in ln)
         norm_title = re.sub(r"[\s｜|「」『』【】]+", "", article_title or "")
-        norm_block = re.sub(r"[\s｜|「」『』【】▼]+", "", reply_text_block)
-        if norm_title and (norm_title == norm_block or norm_title in norm_block):
-            errs.append("リプ欄1つ目が記事タイトルのコピペになっています")
-        if expected_status:
-            acceptable = [expected_status]
-            if expected_status == "無料記事":
-                acceptable.append("無料公開中")
-            if not any(lbl in reply_text_block for lbl in acceptable):
-                errs.append(f"リプ欄1つ目にステータス表記『{expected_status}』がありません")
-        elif not any(lbl in reply_text_block for lbl in ("有料記事", "無料記事", "無料公開中")):
-            errs.append("リプ欄1つ目に『有料記事』または『無料記事』の表記がありません")
-    if x_weighted_length(reply_post) > MAX_X_POST_WEIGHTED_LEN:
-        errs.append(f"リプ欄1つ目が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(reply_post)})")
+        norm_block = re.sub(r"[\s｜|「」『』【】▼]+", "", non_url_block)
+        if norm_title and norm_title == norm_block:
+            errs.append("夜用投稿が記事タイトルの丸コピペになっています")
     return errs
 
 
 def _enforce_reply_limit(reply_text: str, url: str) -> str:
-    """Ensure Night reply post keeps URL intact and strictly fits <= 240 X-weighted chars."""
-    s = (reply_text or "").strip()
-    if url not in s:
+    """Ensure a Night post with note URL keeps URL intact and strictly fits <= 260 X-weighted chars."""
+    s = normalize_halfwidth_alnum((reply_text or "").strip())
+    if url and url not in s:
         s = f"{s}\n{url}" if s else url
     if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
         return s
-    body_lines = [ln.strip() for ln in s.splitlines() if ln.strip() and url not in ln]
+    body_lines = [ln.strip() for ln in s.splitlines() if ln.strip() and (not url or url not in ln)]
     body = "\n".join(body_lines)
-    budget = max(60, MAX_X_POST_WEIGHTED_LEN - x_weighted_length("\n" + url))
+    budget = max(60, MAX_X_POST_WEIGHTED_LEN - (x_weighted_length("\n" + url) if url else 0))
     rewritten_body = rewrite_post_to_x_limit(
         body,
         max_weighted_len=budget,
         is_night=True,
         is_clinical_standalone=False,
+        slot="evening",
     )
-    return f"{rewritten_body}\n{url}"
+    return f"{rewritten_body}\n{url}" if url else rewritten_body
 
 
 def generate_night_post_and_card(
@@ -1503,74 +1484,60 @@ def generate_night_post_and_card(
     avoid_layouts: list[str] | None = None,
 ) -> tuple[str, str, dict | None]:
     """
-    Dynamically generate BOTH the Night 2-part X post (main_post + reply_hook)
-    AND an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif
-    respecting avoid_layouts) as a single cohesive set.
+    Dynamically generate the Night (note誘導型) single X post (<= 130 full-width chars = 260 weighted,
+    including note URL at the end) AND a 3-element summary card JSON (`layout_cards`) as a cohesive set.
+    Returns (main_post, "", card_dict).
     """
     url = str(art["url"]).strip()
     status_label = "有料記事" if is_paid else "無料記事"
     seed_key = str(art.get("key") or art.get("title") or "")
-    clean_avoid = [lid for lid in (avoid_layouts or []) if lid in VALID_LAYOUT_IDS]
 
-    fallback_main = rewrite_post_to_x_limit(
-        str(art.get("post") or "").strip(),
-        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
-        is_night=True,
-        is_clinical_standalone=False,
-        seed_key=seed_key,
+    # Build concise fallback single post within 260 weighted chars including note URL
+    raw_fallback_body = (
+        f"{strip_html(art.get('header_msg', '')) or art.get('title', '')}\n\n"
+        f"・{strip_html(art.get('box1_title', '')) or '評価の急所'}\n"
+        f"・{strip_html(art.get('box2_title', '')) or '介入の判断軸'}\n\n"
+        f"続きはこちら（{status_label}）"
     )
-    fallback_reply = _enforce_reply_limit(
-        str(
-            art.get("reply")
-            or f"評価の前に動作の崩れ始めを1点だけ絞って観察すると、介入の狙いが一気に明確になります。\n明日の臨床から使える評価と介入の整理はこちら（{status_label}）▼\n{url}"
-        ).strip(),
-        url,
-    )
+    fallback_main = _enforce_reply_limit(raw_fallback_body, url)
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
-        return fallback_main, fallback_reply, None
+        return fallback_main, "", None
 
     steps_summary = "\n".join(
         f"- {strip_html(st[1])}: {strip_html(st[2])}"
         for st in art.get("steps", [])
         if len(st) >= 3
     )
-    avoid_rule = ""
-    if clean_avoid:
-        allowed = [lid for lid in VALID_LAYOUT_IDS if lid not in set(clean_avoid)]
-        avoid_rule = (
-            f"\n【レイアウト連続回避（厳守）】\n"
-            f"- 直近の配信で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
-            f"- 許可候補（{', '.join(allowed)}）の中から、この記事テーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
-        )
 
     system_prompt = (
-        "あなたは運動器・急性期リハの臨床に携わる理学療法士かつインフォグラフィック・アートディレクターです。\n"
-        "対象note記事から、『夜用X投稿（main_post + reply_hook）』と『本文とは独立して構造化した3段構成の図解カード用JSON（card）』を"
-        "セットで1つのJSONオブジェクトとして新規生成してください。\n\n"
-        f"{X_POST_HYBRID_STYLE_RULES}\n"
-        "【1. main_post（夜用・本投稿）の追加厳守ルール】\n"
-        "- URL・note.comは絶対に含めない（note誘導とURLはリプ欄1つ目のみ）。\n"
-        "- 押し売り感のある誘導文言（『noteへ👇』『今すぐチェック』『必見』等）は絶対禁止。\n"
-        "- **本文と画像の役割分離（厳守）**：本投稿では【見出し】＋導入＋要点＋💡臨床の視点を簡潔に伝え、図解カード（`card`）には本文に書ききれなかった「現場ですぐ使える具体例・記録項目・判断基準・根拠」を入れること。本投稿で書いた箇条書きをそのまま画像に要約・転記することは禁止。\n"
-        "- 選択した記事タイプ（A〜D）と `card.article_type` / `card.layout_id` を自然に連動させること（A→layout_flow、B→layout_matrix、C→layout_cards、D→layout_grid）。\n"
-        "- 末尾は `💡〜` の臨床視点に続けて、押し売り感のない自然な1行で図解・リプ欄を案内してもよい（全体で必ずX換算240文字以内厳守）。\n\n"
-        "【2. reply_hook（夜用・リプ欄1つ目の文言／URLはコード側で付与するため含めない）】\n"
-        "- note誘導はここ（リプ欄1つ目）に限定する。記事タイトルの丸コピペ禁止。\n"
-        "- まず1〜2行で臨床の確認ポイント・実践ヒントを示し、改行して"
-        f"『▼〜の整理はこちら（{status_label}）』と自然なトーンで記載すること（押し売り表現禁止・URL込みでX換算240文字以内）。\n\n"
-        "【3. card（図解カード用JSON）の厳守ルール】\n"
+        "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
+        "対象note記事から、『夜用X投稿（main_post：note誘導リンク込みで全角130文字以内）』と"
+        "『3要素サマリーカード用JSON（card：layout_cards）』をセットで1つのJSONオブジェクトとして新規生成してください。\n\n"
+        f"{X_POST_COMMON_RULES}\n"
+        f"{X_POST_NIGHT_RULES}\n"
+        "【1. main_post（夜用・本投稿／URLはコード側で末尾に付与するため本文内にはURLを入れず、URL分を除いた文字数で設計すること）】\n"
+        f"- 末尾に `続きはこちら（{status_label}）` を置き、その直後にコード側で note URL（{url}）を改行付与する。\n"
+        f"- したがって `main_post` 単体は **URL分（{x_weighted_length(url) + 2}ウェイト）を差し引いた {MAX_X_POST_WEIGHTED_LEN - x_weighted_length(url) - 2} ウェイト以内** に必ず収めること。\n"
+        "- 1行目：記事の核心・読むメリット（誰のどんな迷いが消えるか）を鋭く言い切る。\n"
+        "- 中段：記事内で解説している臨床の急所を2〜3語で簡潔に提示。\n"
+        "- 結び：`続きはこちら`（記事ステータス表記を添えても可）。\n"
+        "- 押し売り感のある誘導文言（『noteへ👇』『今すぐチェック』『必見』等）は禁止。\n"
+        "- **本文と画像の役割分離（厳守）**：投稿本文の文言をそのまま図解にコピペ・言い換えしないこと。\n\n"
+        "【2. card（夜用・3要素サマリーカードJSON）の厳守ルール】\n"
+        "- 夜用は必ず `layout_id: \"layout_cards\"`（3要素サマリーカード：読むと解決する3つのポイントをアイコン＋短文3つで並列配置）を使用すること。\n"
+        "- `badge` には対象疾患名・評価名を必ず含めること。\n"
         f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
-        f"{avoid_rule}\n"
         "【出力JSON形式（このスキーマのみを返すこと）】\n"
-        '{"main_post": "...", "reply_hook": "...", "card": { ...3段構成の図解カード用JSON... }}'
+        '{"main_post": "夜用X投稿本文（URL除く・改行は\\n）", "card": { ...3要素サマリーカードJSON(layout_cards)... }}'
     )
 
     base_user_prompt = (
         f"記事タイトル: {art.get('title', '')}\n"
         f"記事ステータス: {status_label}\n"
+        f"記事URL（コード側で末尾付与）: {url}\n"
         f"核心メッセージ: {strip_html(art.get('header_msg', ''))}\n"
         f"要点1: {strip_html(art.get('box1_title', ''))} / {strip_html(art.get('box1_point', ''))}\n"
         f"要点2: {strip_html(art.get('box2_title', ''))} / {strip_html(art.get('box2_point', ''))}\n"
@@ -1588,67 +1555,49 @@ def generate_night_post_and_card(
         )
         raw_text = _call_llm_text(system_prompt, user_prompt)
         if not raw_text:
-            return fallback_main, fallback_reply, None
+            return fallback_main, "", None
 
         parsed = _extract_json_object(raw_text)
         if not parsed or not isinstance(parsed.get("card"), dict):
-            feedback = "有効なJSONオブジェクト（キー: main_post, reply_hook, card）のみを返してください。"
+            feedback = "有効なJSONオブジェクト（キー: main_post, card）のみを返してください。"
             continue
 
         card_dict = parsed["card"]
-        layout_id = str(card_dict.get("layout_id") or "").strip()
-
-        main_post = normalize_post_punctuation(str(parsed.get("main_post") or "").strip())
-        if layout_id in VALID_LAYOUT_IDS:
-            main_post = sync_post_cta_with_layout(
-                main_post,
-                layout_id,
-                is_night=True,
-                seed_key=seed_key,
-                max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
-            )
-        if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
-            main_post = rewrite_post_to_x_limit(
-                main_post,
-                max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
-                layout_id=layout_id,
-                is_night=True,
-                is_clinical_standalone=False,
-                seed_key=seed_key,
-            )
-
-        raw_reply_hook = str(parsed.get("reply_hook") or "").strip()
-        reply_hook_lines = [
+        card_dict["layout_id"] = "layout_cards"
+        raw_body = str(parsed.get("main_post") or "").strip()
+        # Strip any accidental URL before cleanly appending the verified note URL
+        body_lines = [
             _URL_IN_TEXT_RE.sub("", ln).strip()
-            for ln in raw_reply_hook.splitlines()
+            for ln in raw_body.splitlines()
             if _URL_IN_TEXT_RE.sub("", ln).strip()
         ]
-        reply_hook = "\n".join(reply_hook_lines)
-        reply_post = _enforce_reply_limit(f"{reply_hook}\n{url}" if reply_hook else fallback_reply, url)
+        clean_body = normalize_post_punctuation("\n".join(body_lines), slot="evening")
+        main_post = _enforce_reply_limit(f"{clean_body}\n{url}" if clean_body else fallback_main, url)
 
         post_errs = _validate_night_two_part_post(
             main_post,
-            reply_post,
+            "",
             url,
             article_title=str(art.get("title") or ""),
             expected_status=status_label,
-            layout_id=layout_id,
+            layout_id="layout_cards",
         )
         card_errs = validate_x_card_dict(
             card_dict,
             mode="note_intro",
             post_text=main_post,
-            avoid_layouts=clean_avoid or None,
+            avoid_layouts=None,
             require_lower_section=True,
+            slot="evening",
         )
         if not post_errs and not card_errs:
-            return main_post, reply_post, card_dict
+            return main_post, "", card_dict
         feedback = "\n".join(
             [f"- [post] {e}" for e in post_errs] + [f"- [card] {e}" for e in card_errs]
         )
 
     print(f"[night][llm] Generated set failed validation after retries ({feedback}), falling back.")
-    return fallback_main, fallback_reply, None
+    return fallback_main, "", None
 
 
 def _format_clinical_email_section(
@@ -1689,7 +1638,7 @@ def _format_clinical_email_section(
         f"{motif_line}"
         f"図解配色：{palette_label}\n"
         f"{ref_line}"
-        f"文字数チェック：X換算 {wlen}/240（全角約 {wlen / 2:.1f} 字）\n"
+        f"文字数チェック：X換算 {wlen}/{MAX_X_POST_WEIGHTED_LEN}（全角約 {wlen / 2:.1f}/130 字）\n"
         f"{reset_notice}"
         "============================================================\n"
         f"{result.post}\n\n"
@@ -1710,16 +1659,15 @@ def build_daily_email_body(
     night_flow_rec: GoogleFlowRecommendation,
 ) -> str:
     night_main_wlen = x_weighted_length(night_main_post)
-    night_reply_wlen = x_weighted_length(night_reply_post)
 
     morning_section, morning_flow_rec = _format_clinical_email_section(
-        heading="【翌朝用（リンクなし・臨床知見）】",
+        heading="【翌朝用（検索型・リンクなし）】",
         schedule_label=f"{tomorrow_str} 朝",
         image_filename="x_card_morning.png",
         result=morning_result,
     )
     noon_section, noon_flow_rec = _format_clinical_email_section(
-        heading="【翌日 昼用（リンクなし・臨床知見）】",
+        heading="【翌日 昼用（タイムライン型・リンクなし）】",
         schedule_label=f"{tomorrow_str} 昼",
         image_filename="x_card_noon.png",
         result=noon_result,
@@ -1736,22 +1684,18 @@ def build_daily_email_body(
     night_motif_line = f"図解ビジュアル：{night_motif}（{night_motif_label}）\n" if night_motif else ""
 
     return (
-        f"毎日06:30 JST 自動生成X投稿まとめ（{today_str} 配信）\n"
+        f"毎日自動生成X投稿まとめ（{today_str} 配信）\n"
         "※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。\n"
-        "※翌朝用・翌日昼用はURL・note誘導なしのX単体完結ポスト＆図解です。\n\n"
+        "※全投稿はX無料版対応（全角130文字以内）。note誘導リンクは夜用のみに含みます。\n\n"
         "============================================================\n"
-        f"【夜用】（{today_str} 夜｜添付図解：x_card_night.png｜note誘導：1日1回・リプ欄形式）\n"
+        f"【夜用（note誘導型）】（{today_str} 夜｜添付図解：x_card_night.png｜3要素サマリーカード）\n"
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
         f"{night_motif_line}"
         f"図解配色：{night_card_meta['palette_label']}\n"
-        f"文字数チェック：本投稿 X換算 {night_main_wlen}/240（全角約 {night_main_wlen / 2:.1f} 字）｜"
-        f"リプ欄1つ目 X換算 {night_reply_wlen}/240\n"
+        f"文字数チェック：X換算 {night_main_wlen}/{MAX_X_POST_WEIGHTED_LEN}（全角約 {night_main_wlen / 2:.1f}/130 字）\n"
         "============================================================\n"
-        "【夜用・本投稿】\n"
         f"{night_main_post}\n\n"
-        "【夜用・リプ欄1つ目】\n"
-        f"{night_reply_post}\n\n"
         f"{morning_section}"
         f"{noon_section}"
         f"{flow_section}"
@@ -2006,36 +1950,24 @@ def main() -> None:
     layout_window = int(state.get("layout_rotation_window", 2))
     rolling_layouts = get_recent_layout_ids(state, existing_noon_state, window=layout_window)
 
-    # 1. Generate Evening note-intro 2-part post + independent 16:9 card JSON as a cohesive set (1 post/day)
+    # 1. Generate Evening note-intro single post (<= 130 full-width chars with note URL) + 3-element summary card
     paid_keys = load_paid_article_keys(BASE_DIR)
     night_is_paid = is_article_paid_or_funnel(night_art, paid_keys)
-    night_avoid = rolling_layouts[-layout_window:]
     night_main_post, night_reply_post, night_card_dict = generate_night_post_and_card(
         night_art,
         is_paid=night_is_paid,
-        avoid_layouts=night_avoid,
+        avoid_layouts=None,
     )
     night_art_for_card = dict(night_art, post=night_main_post)
     night_spec = build_x_card_spec_from_article(
         night_art_for_card,
         night_post=night_main_post,
-        avoid_layouts=night_avoid,
+        avoid_layouts=None,
+        forced_layout="layout_cards",
         structured_card=night_card_dict,
     )
-    night_seed = str(night_art.get("key") or night_art.get("title") or "")
-    night_main_post = rewrite_post_to_x_limit(
-        night_main_post,
-        max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
-        layout_id=night_spec.layout_id,
-        is_night=True,
-        is_clinical_standalone=False,
-        seed_key=night_seed,
-    )
-    night_reply_post = _enforce_reply_limit(night_reply_post, str(night_art["url"]).strip())
-    night_post_path.write_text(
-        f"【夜用・本投稿】\n{night_main_post}\n\n【夜用・リプ欄1つ目】\n{night_reply_post}\n",
-        encoding="utf-8",
-    )
+    night_main_post = _enforce_reply_limit(night_main_post, str(night_art["url"]).strip())
+    night_post_path.write_text(f"{night_main_post}\n", encoding="utf-8")
     night_card_meta = generate_x_card_files(
         night_spec,
         night_html_path,
@@ -2082,7 +2014,7 @@ def main() -> None:
     )
     morning_result, noon_result = clinical_results[0], clinical_results[1]
 
-    # Final pre-email 240-char & punctuation guard across all 3 posts
+    # Final pre-email 260-weighted-char (130 full-width) & punctuation guard across morning/noon
     morning_result.post = rewrite_post_to_x_limit(
         morning_result.post,
         max_weighted_len=MAX_X_POST_WEIGHTED_LEN,
@@ -2090,6 +2022,7 @@ def main() -> None:
         is_night=False,
         is_clinical_standalone=True,
         seed_key=f"next_morning:{morning_result.candidate.source_id}",
+        slot="next_morning",
     )
     noon_result.post = rewrite_post_to_x_limit(
         noon_result.post,
@@ -2098,6 +2031,7 @@ def main() -> None:
         is_night=False,
         is_clinical_standalone=True,
         seed_key=f"next_noon:{noon_result.candidate.source_id}",
+        slot="next_noon",
     )
     morning_post_path.write_text(morning_result.post + "\n", encoding="utf-8")
     noon_post_path.write_text(noon_result.post + "\n", encoding="utf-8")
