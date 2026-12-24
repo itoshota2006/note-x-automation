@@ -186,13 +186,12 @@ NotebookLM の一次文献・ガイドライン等から抽出した、経験年
 - reference: Quadlbauer et al., Arch Orthop Trauma Surg 2017; Harden et al., Pain Med 2010 (Budapest criteria)
 - summary: 橈骨遠位端骨折術後は手関節背屈ROMばかり注目されがちだが、ADL（洗顔・茶碗保持・更衣）には前腕回外可動域と手指の完全屈曲（浮腫管理・腱滑走）が直結する。また、損傷に見合わない疼痛・左右差のある皮膚温や色調変化・発汗異常・浮腫などCRPS徴候（Budapest基準）の早期把握と医師共有が極めて重要。
 - post: |
-  手首の背屈は出たのに患者さんの満足度が低いケース、見落としはだいたい2つです。
+  【橈骨遠位端骨折：DRF】背屈だけ追うとADLとCRPSを見落とす。
 
-  ・洗顔や茶碗保持に直結する「前腕回外」
-  ・浮腫と腱滑走で決まる「手指の完全屈曲」
-  ・毎回確認したいCRPS初期徴候（皮膚温・色調差）
+  ・洗顔・茶碗保持に直結する前腕回外と手指完全屈曲
+  ・皮膚温・色調差・浮腫はBudapest基準で毎回確認
 
-  3つのチェック軸は図解にまとめました。
+  明日の手関節評価の前に1回だけ確認を👇
 
 ## [kb-proximal-humerus-pendulum] 上腕骨近位端骨折保存療法での振り子運動（Codman体操）の落とし穴
 - source_id: kb-proximal-humerus-pendulum

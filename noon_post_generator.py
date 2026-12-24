@@ -47,6 +47,7 @@ from x_card_renderer import (
     X_POST_MORNING_RULES,
     X_POST_NOON_RULES,
     GoogleFlowRecommendation,
+    _call_llm_plain_text,
     _call_llm_text,
     _extract_json_object,
     _has_repeated_ya_particle,
@@ -1558,7 +1559,7 @@ def generate_clinical_post_and_card_via_llm(
     avoid_layouts: list[str] | None = None,
     previous_post_preview: str = "",
     avoid_theme: str = "",
-) -> tuple[str, dict[str, Any]] | None:
+) -> tuple[str, dict[str, Any] | None] | None:
     """
     Generate BOTH a standalone clinical X post (<= 240 weighted chars, no URL/note)
     AND an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif)
@@ -1625,17 +1626,27 @@ def generate_clinical_post_and_card_via_llm(
     if previous_post_preview:
         extra_note += f"\n※前回投稿（表現・切り口を変えて新しく作成すること）:\n{previous_post_preview}\n"
 
+    morning_first_line_reminder = ""
+    if slot == "next_morning":
+        morning_first_line_reminder = (
+            "\n※朝（検索型）の1行目は必ず『【正式名称：略語】損失回避の1フレーズ。』"
+            "（略語がない疾患・評価のみ『【正式名称】損失回避の1フレーズ。』）で始め、"
+            "【見出し】だけで改行せず1行目に続けて損失回避フレーズを入れること。\n"
+        )
+
     base_user_prompt = (
         f"時間帯スロット: {slot}\n"
         f"トピック: {candidate.topic}\n"
         f"領域: {candidate.domain}\n"
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
-        f"{extra_note}\n"
+        f"{extra_note}"
+        f"{morning_first_line_reminder}\n"
         f"上記のみを根拠に、全角130文字以内（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の `post` と、独立構造化された `card` のセットJSONを出力してください。"
     )
 
     feedback = ""
+    best_valid_post = ""
     for _attempt in range(4):
         prompt = (
             f"{base_user_prompt}\n\n【前回のバリデーションNG（すべて必ず修正して再生成すること）】\n{feedback}"
@@ -1644,7 +1655,7 @@ def generate_clinical_post_and_card_via_llm(
         )
         raw = _call_llm_text(system_prompt, prompt)
         if not raw:
-            return None
+            break
         parsed = _extract_json_object(raw)
         if not parsed or not isinstance(parsed.get("card"), dict):
             feedback = "有効なJSONオブジェクト（キー: post, card）のみを返してください。"
@@ -1672,6 +1683,8 @@ def generate_clinical_post_and_card_via_llm(
             layout_id=layout_id,
             slot=slot,
         )
+        if post_ok:
+            best_valid_post = post_text
         card_errs = validate_x_card_dict(
             card_dict,
             mode="noon_pearl",
@@ -1685,7 +1698,128 @@ def generate_clinical_post_and_card_via_llm(
             return post_text, card_dict
         feedback = "\n".join(f"- {e}" for e in all_errs)
 
+    if best_valid_post:
+        print(
+            f"[noon][llm] Card validation did not pass within retries for '{candidate.source_id}'; "
+            "keeping validated post and falling back to automatic card spec."
+        )
+        return best_valid_post, None
+
     return None
+
+
+def _build_morning_header(candidate: NoonCandidate) -> str:
+    """Build a concise `【正式名称：略語】` (or `【正式名称】`) prefix from candidate metadata."""
+    formal = ""
+    abbr = ""
+
+    # Prefer the first concise Japanese keyword as formal disease/assessment name,
+    # and the first uppercase/alphanumeric acronym as abbreviation.
+    for kw in candidate.keywords:
+        token = normalize_halfwidth_alnum(kw).strip()
+        if not token:
+            continue
+        if not abbr and re.fullmatch(r"[A-Za-z][A-Za-z0-9\-/]{1,10}", token):
+            abbr = token
+        elif not formal and re.search(r"[\u3040-\u30FF\u4E00-\u9FFF]", token):
+            formal = token
+
+    if not formal:
+        topic_clean = normalize_halfwidth_alnum(candidate.topic).strip()
+        # Extract leading disease/assessment phrase before の / に / で / ・ / （
+        m = re.split(r"[のにで・（(：:\s]", topic_clean, maxsplit=1)
+        formal = (m[0] if m and m[0] else topic_clean)[:14]
+
+    if not abbr:
+        m_abbr = re.search(r"\b([A-Z]{2,8})\b", f"{candidate.topic} {candidate.summary}")
+        if m_abbr:
+            abbr = m_abbr.group(1)
+
+    if formal and abbr and abbr.lower() not in formal.lower():
+        return f"【{formal}：{abbr}】"
+    return f"【{formal or '臨床評価'}】"
+
+
+def _adapt_post_for_slot_fallback(text: str, candidate: NoonCandidate, slot: str) -> str:
+    """
+    Deterministic minimal fallback to adapt a curated KB post to slot-specific structural rules
+    when LLM rewriting is unavailable or retries do not resolve structural errors.
+    """
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    if not lines:
+        return text
+
+    if slot == "next_morning":
+        first = lines[0]
+        if not first.startswith("【") or "】" not in first:
+            header = _build_morning_header(candidate)
+            lines[0] = f"{header}{first}"
+        elif first.endswith("】") and len(lines) >= 2:
+            lines[0] = f"{first}{lines[1]}"
+            lines.pop(1)
+        elif first.endswith("】"):
+            lines[0] = f"{first}見落とすと回復が遅れる。"
+        # Remove forbidden intro hook patterns if present on line 1
+        lines[0] = re.sub(r"(?:していませんか|いませんか)[？?]?$", "は要注意。", lines[0])
+        lines[0] = re.sub(r"ケースがあります[。.]?$", "は見落としやすい。", lines[0])
+        return "\n".join(lines)
+
+    if slot == "next_noon":
+        # Strip leading 【...】 heading for noon timeline format
+        if lines[0].startswith("【") and "】" in lines[0]:
+            after = lines[0].split("】", 1)[1].strip()
+            if after:
+                lines[0] = after
+            elif len(lines) >= 2:
+                lines.pop(0)
+        joined = "\n".join(lines)
+        joined = joined.replace("になりやすい", "に直結する").replace("が大切です", "が必須")
+        if not (re.search(r"NG\s*[:：]", joined) and re.search(r"OK\s*[:：]", joined)):
+            body_lines = [ln.strip() for ln in joined.splitlines() if ln.strip()]
+            first = body_lines[0]
+            bullets = [re.sub(r"^[・\-*]\s*", "", ln) for ln in body_lines[1:] if ln.startswith(("・", "-", "*"))]
+            ng_text = bullets[0][:24] if bullets else "症状だけ見て局所対応で終わる"
+            ok_text = bullets[1][:24] if len(bullets) >= 2 else f"{candidate.topic[:18]}を基準で確認"
+            tail = body_lines[-1] if len(body_lines) >= 2 and not body_lines[-1].startswith(("・", "-", "*")) else "迷ったら基準から確認。"
+            joined = f"{first}\n\nNG：{ng_text}\nOK：{ok_text}\n\n{tail}"
+        return joined
+
+    return "\n".join(lines)
+
+
+def _rewrite_post_for_validation_via_llm(
+    current: str,
+    candidate: NoonCandidate,
+    *,
+    slot: str,
+    errs: list[str],
+    max_weighted_len: int,
+    attempt: int = 0,
+) -> str | None:
+    """Retry fixing a post that failed validate_noon_post by passing exact validation errors to LLM."""
+    slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
+    sys_prompt = (
+        "あなたは運動器理学療法のX投稿編集者です。\n"
+        "与えられた下書きのバリデーションエラーをすべて解消し、"
+        f"X無料版対応（全角130文字以内・X換算{max_weighted_len}ウェイト以内）の投稿本文のみを出力してください。\n"
+        "前置き・解説・コードブロックは一切出力しないでください。\n\n"
+        f"{X_POST_COMMON_RULES}\n"
+        f"{slot_directive}\n"
+        "- 単体完結のため『note』『ノート』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。"
+    )
+    user_prompt = (
+        f"時間帯スロット: {slot}\n"
+        f"トピック: {candidate.topic}\n"
+        f"キーワード: {', '.join(candidate.keywords)}\n"
+        f"知見メモ: {candidate.summary}\n\n"
+        f"【修正対象の現在本文】\n{current}\n\n"
+        "【バリデーションNG（すべて必ず修正すること）】\n"
+        + "\n".join(f"- {e}" for e in errs)
+    )
+    raw = _call_llm_plain_text(sys_prompt, user_prompt, temperature=0.2 + 0.1 * attempt, max_tokens=512)
+    if not raw:
+        return None
+    return normalize_halfwidth_alnum(clean_generated_post(raw))
 
 
 def ensure_valid_noon_post(
@@ -1699,8 +1833,8 @@ def ensure_valid_noon_post(
     layout_id: str = "",
 ) -> tuple[str, bool, list[str]]:
     """
-    Validate a standalone clinical post, syncing layout CTA and auto-rewriting via LLM
-    whenever it exceeds 240 X-weighted characters or fails validation.
+    Validate a standalone clinical post, retrying with exact validation errors via NLM/LLM
+    (up to 2 LLM retries) and falling back to deterministic slot adaptation when offline.
     """
     seed_key = f"{slot}:{candidate.source_id}:{candidate.topic}"
     current = normalize_halfwidth_alnum(clean_generated_post(raw_text))
@@ -1750,6 +1884,56 @@ def ensure_valid_noon_post(
                 return current, True, []
         except Exception as e:
             print(f"[noon][nlm] Retry rewrite failed: {e}")
+
+    # Retry up to 2 times via LLM with exact validation errors
+    if os.environ.get("GEMINI_API_KEY", "").strip() or os.environ.get("OPENAI_API_KEY", "").strip():
+        for attempt in range(2):
+            rewritten = _rewrite_post_for_validation_via_llm(
+                current,
+                candidate,
+                slot=slot,
+                errs=errs,
+                max_weighted_len=max_weighted_len,
+                attempt=attempt,
+            )
+            if not rewritten:
+                break
+            current = rewritten
+            if x_weighted_length(current) > max_weighted_len:
+                current = rewrite_post_to_x_limit(
+                    current,
+                    max_weighted_len=max_weighted_len,
+                    layout_id=layout_id,
+                    is_night=False,
+                    is_clinical_standalone=True,
+                    seed_key=seed_key,
+                    slot=slot,
+                )
+            ok, errs = validate_noon_post(current, max_weighted_len=max_weighted_len, layout_id=layout_id, slot=slot)
+            if ok:
+                print(f"[noon][validate] Fixed '{candidate.source_id}' on LLM retry #{attempt + 1}.")
+                return current, True, []
+
+    # Minimal deterministic slot-adaptation fallback (offline / API-unavailable safety net)
+    adapted = normalize_halfwidth_alnum(_adapt_post_for_slot_fallback(current, candidate, slot))
+    if adapted != current:
+        if x_weighted_length(adapted) > max_weighted_len:
+            adapted = rewrite_post_to_x_limit(
+                adapted,
+                max_weighted_len=max_weighted_len,
+                layout_id=layout_id,
+                is_night=False,
+                is_clinical_standalone=True,
+                seed_key=seed_key,
+                slot=slot,
+            )
+        ok_adapted, errs_adapted = validate_noon_post(
+            adapted, max_weighted_len=max_weighted_len, layout_id=layout_id, slot=slot
+        )
+        if ok_adapted:
+            print(f"[noon][validate] Applied slot-format fallback for '{candidate.source_id}' ({slot}).")
+            return adapted, True, []
+        return adapted, False, errs_adapted
 
     return current, False, errs
 
