@@ -1,68 +1,76 @@
-毎日自動生成X投稿まとめ（2026-12-24 配信）
+毎日自動生成X投稿まとめ（2026-12-25 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※全投稿はX無料版対応（全角130文字以内）。note誘導リンクは夜用のみに含みます。
 
 ============================================================
-【夜用（note誘導型）】（2026-12-24 夜｜添付図解：x_card_night.png｜3要素サマリーカード）
-対象記事：【大腿骨頸部骨折術後リハ】早期離床と早期荷重は違う？若手PTが押さえたい評価の基本
+【夜用（note誘導型）】（2026-12-25 夜｜添付図解：x_card_night.png｜3要素サマリーカード）
+対象記事：【実践編】大腿骨転子部骨折術後のリハビリ｜荷重・評価・介入をつなげる臨床判断ガイド
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
 図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
-図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-文字数チェック：X換算 237/260（全角約 118.5/130 字）
+図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
+文字数チェック：X換算 225/260（全角約 112.5/130 字）
 ============================================================
-早期離床と早期荷重は違う。評価尺度の切り替えと補助具の変化を見落とさない条件統一が、理学療法の変化を捉える鍵。
-・CASとTUGの使い分け
-・MDCを超える意味ある変化の解釈
-続きはこちら
-https://note.com/
-https://note.com/benita_pt/n/n2c76e4749845
+「全荷重許可 ＝ すぐ歩ける」ではない。4段階で要因を絞る。
+
+・① 術後早期の評価を進める4ステップ（STEP 1〜4）
+・② 荷重制限がないのに立てない時の原因切り分け
+
+続きはこちら（有料記事）
+https://note.com/benita_pt/n/n3b63663ba585
 
 ============================================================
-【翌朝用（検索型・リンクなし）】（2026-12-25 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-drf-forearm-crps）
-トピック：橈骨遠位端骨折術後の前腕回外・手指屈曲とCRPS早期評価
+【翌朝用（検索型・リンクなし）】（2026-12-26 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-cts-splint-assessment）
+トピック：手根管症候群における誘発テストの限界と夜間中間位固定
 図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
 図解ビジュアル：metric（割合・カットオフゲージ図）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Quadlbauer et al., Arch Orthop Trauma Surg 2017; Harden et al., Pain Med 2010 (Budapest criteria)
-文字数チェック：X換算 163/260（全角約 81.5/130 字）
+参考根拠：Erickson et al., JOSPT CPG 2019 (Hand Pain and Sensory Deficits: Carpal Tunnel Syndrome)
+文字数チェック：X換算 235/260（全角約 117.5/130 字）
 ============================================================
-【橈骨遠位端骨折術後】背屈ばかり追うと日常生活动作の自立が遅れる。
-・回外・手指屈曲の完全獲得が最優先
-・Budapest基準でCRPS初期徴候を拾う
-次の可動域評価のカンペに👇
+【手根管症候群：CTS】誘発テストだけで判断すると見落とす。
+
+・夜間しびれや振戦軽減徴候の有無
+・母指球筋萎縮とOKサイン破綻
+
+軽〜中等度では手関節中間位を保つ夜間スプリントを選択し、夜間の神経圧迫を回避する。
+次の感覚・筋力評価のカンペに👇
 
 ============================================================
-【翌日 昼用（タイムライン型・リンクなし）】（2026-12-25 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-acl-rts-criteria）
-トピック：ACL再建術後の期間依存からの脱却と多面的RTS基準
+【翌日 昼用（タイムライン型・リンクなし）】（2026-12-26 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-gtps-leap-compression）
+トピック：大転子部痛症候群（GTPS）におけるITBストレッチ禁忌と教育＋運動
 図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
 図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Grindem et al., Br J Sports Med 2016; Webster & Feller, Am J Sports Med 2018
-文字数チェック：X換算 223/260（全角約 111.5/130 字）
+参考根拠：Mellor et al., BMJ 2018 (LEAP trial: Education plus exercise vs corticosteroid injection)
+文字数チェック：X換算 195/260（全角約 97.5/130 字）
 ============================================================
-術後9か月なら安全、という思い込みはリスキーです。
+外側股関節痛にITBストレッチを続けるほど、腱の圧迫ストレスが増して長引きます。
 
-NG：期間依存の判断
-OK：LSI90%・心理準備度
+NG：ITBストレッチと患側下の横向き寝
+OK：圧迫回避の生活修正と段階的負荷
 
-期間だけでの復帰判断は再断裂リスクを高めます。四頭筋筋力やホップテストに加え、ACL-RSIの数値を必ず統合評価して判断に迷いをなくす。
+痛みを引かせるコツは、まず圧迫源を断つこと。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle pulse animations flow sequentially along the directional arrows, highlighting the core biomechanical movement cards from left to right with a soft glow." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Gentle glowing light pulses sequentially along the directional flow arrows connecting the cards. The highlighted accent card subtly breathes with a soft luminance." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+- 対象画像ファイル名：x_card_morning.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+{ "motion_prompt": "Subtle directional pulses illuminate the sequential workflow arrows connecting each anatomical diagram. A gentle glowing highlight flows smoothly through the central pathway toward the final target outcome card." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -70,4 +78,4 @@ OK：LSI90%・心理準備度
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "motion_prompt": "A subtle glowing pulse flows sequentially along the contrast paths, highlighting the active movement states while keeping the static background and text completely locked in place." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "Subtle pulsing glows illuminate the correct movement pathway while an X mark gently flashes over the incorrect contrasting section. Directional arrows softly animate in sequence to guide the visual contrast." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
