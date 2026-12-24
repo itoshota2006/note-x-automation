@@ -641,12 +641,38 @@ if [ "$DO_HEADER" -eq 1 ] && [ -f "${SCRIPT_DIR}/generate_header.py" ]; then
   fi
 fi
 
+# ==============================================================================
+# Step 5.6: note用ハッシュタグ（計7〜8個：固定3個＋可変4〜5個）自動抽出・正規化
+# ==============================================================================
+HASHTAGS_FILE="${OUT_DIR}/hashtags.json"
+if [ -f "${SCRIPT_DIR}/note_hashtags.py" ]; then
+  HASHTAG_ARGS=(
+    --theme "$THEME"
+    --out "$HASHTAGS_FILE"
+  )
+  if [ "$ARTICLE_GENERATED" = "true" ] && [ -f "$ARTICLE_FILE" ]; then
+    HASHTAG_ARGS+=(--article "$ARTICLE_FILE")
+  elif [ -f "$SUMMARY_FILE" ]; then
+    HASHTAG_ARGS+=(--article "$SUMMARY_FILE")
+  fi
+  if ! python3 "${SCRIPT_DIR}/note_hashtags.py" "${HASHTAG_ARGS[@]}"; then
+    log_warn "ハッシュタグ自動抽出で警告またはエラーが発生しました（記事作業は継続可能です）。"
+  fi
+fi
+
 # メタデータ保存
-python3 - "$META_FILE" "$NOW_JST" "$THEME" "$NOTEBOOK_TITLE" "$NOTEBOOK_ID" "$SUMMARY_FILE" "$SOURCES_LIST_FILE" "$ARTICLE_FILE" "$ARTICLE_GENERATED" <<'PY'
+python3 - "$META_FILE" "$NOW_JST" "$THEME" "$NOTEBOOK_TITLE" "$NOTEBOOK_ID" "$SUMMARY_FILE" "$SOURCES_LIST_FILE" "$ARTICLE_FILE" "$ARTICLE_GENERATED" "$HASHTAGS_FILE" <<'PY'
 import json, sys
 from pathlib import Path
 
-meta_path, now_jst, theme, nb_title, nb_id, summary_f, sources_f, article_f, gen = sys.argv[1:]
+meta_path, now_jst, theme, nb_title, nb_id, summary_f, sources_f, article_f, gen, hashtags_f = sys.argv[1:]
+hashtags_list = []
+hp = Path(hashtags_f)
+if hp.exists():
+    try:
+        hashtags_list = json.loads(hp.read_text(encoding="utf-8")).get("hashtags", [])
+    except Exception:
+        hashtags_list = []
 meta = {
     "created_at_jst": now_jst,
     "theme": theme,
@@ -655,6 +681,8 @@ meta = {
     "summary_file": summary_f,
     "sources_list_file": sources_f,
     "article_file": article_f if gen == "true" else None,
+    "hashtags_file": hashtags_f if hp.exists() else None,
+    "hashtags": hashtags_list,
 }
 Path(meta_path).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PY
@@ -684,6 +712,9 @@ log_info "  3点要約      : ${SUMMARY_FILE}"
 log_info "  ソース一覧   : ${SOURCES_LIST_FILE}"
 if [ "$ARTICLE_GENERATED" = "true" ]; then
   log_info "  記事下書き   : ${ARTICLE_FILE}"
+fi
+if [ -f "$HASHTAGS_FILE" ]; then
+  log_info "  ハッシュタグ : ${HASHTAGS_FILE}"
 fi
 log_info "  メタデータ   : ${META_FILE}"
 log_info "=============================================="
