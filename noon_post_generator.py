@@ -53,13 +53,17 @@ from x_card_renderer import (
     _has_repeated_ya_particle,
     build_x_card_spec_from_noon,
     evaluate_google_flow_recommendation,
+    find_simplified_chinese,
+    find_stiff_phrases,
     format_google_flow_section,
     generate_x_card_files,
     get_recent_layout_ids,
     has_layout_cta_mismatch,
+    has_mixed_tone,
     normalize_halfwidth_alnum,
     normalize_post_punctuation,
     rewrite_post_to_x_limit,
+    sanitize_simplified_chinese,
     sync_post_cta_with_layout,
     validate_x_card_dict,
     x_weighted_length,
@@ -862,6 +866,17 @@ def validate_noon_post(
 
     if _has_repeated_ya_particle(cleaned):
         errors.append("箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
+
+    cn_hits = find_simplified_chinese(cleaned)
+    if cn_hits:
+        errors.append(f"簡体字または文字化けを検出しました（日本の常用漢字を使用してください）: {''.join(cn_hits)}")
+
+    if has_mixed_tone(cleaned):
+        errors.append("1投稿内で「です・ます調」と「だ・である調」が混在しています（文体を統一してください）")
+
+    stiff_hits = find_stiff_phrases(cleaned)
+    if stiff_hits:
+        errors.append(f"硬い直訳調の表現を検出: {', '.join(stiff_hits)}")
 
     return len(errors) == 0, errors
 

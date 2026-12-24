@@ -44,6 +44,7 @@ from x_card_renderer import (  # noqa: E402
     LAYOUT_LABELS,
     MAX_X_POST_WEIGHTED_LEN as RENDERER_MAX_X_POST_WEIGHTED_LEN,
     PALETTES,
+    URL_RE,
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
@@ -56,13 +57,17 @@ from x_card_renderer import (  # noqa: E402
     _has_repeated_ya_particle,
     build_x_card_spec_from_article,
     evaluate_google_flow_recommendation,
+    find_simplified_chinese,
+    find_stiff_phrases,
     format_google_flow_section,
     generate_x_card_files,
     get_recent_layout_ids,
     has_layout_cta_mismatch,
+    has_mixed_tone,
     normalize_halfwidth_alnum,
     normalize_post_punctuation,
     rewrite_post_to_x_limit,
+    sanitize_simplified_chinese,
     strip_html,
     sync_post_cta_with_layout,
     validate_x_card_dict,
@@ -1378,7 +1383,7 @@ BANNED_NIGHT_HOOK_PATTERNS = (
     re.compile(r"ケースがあります[。.]?$"),
 )
 
-_URL_IN_TEXT_RE = re.compile(r"https?://|note\.com|www\.", re.IGNORECASE)
+_URL_IN_TEXT_RE = re.compile(r"https?://\S+|www\.\S+|note\.com\S*", re.IGNORECASE)
 MAX_X_POST_WEIGHTED_LEN = RENDERER_MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内
 NIGHT_EXPERIENCE_TERMS = ("若手", "新人", "初心者", "新卒", "ルーキー", "中堅", "ベテラン")
 NIGHT_EXPERIENCE_YEAR_RE = re.compile(
@@ -1406,6 +1411,24 @@ NIGHT_DIRECTIVE_PHRASES = (
 )
 
 
+def _strip_all_urls_from_body(text: str) -> str:
+    """Remove all URLs (including bare https://note.com/ base URLs and duplicate links) from body text."""
+    out_lines: list[str] = []
+    prev_blank = False
+    for raw_ln in (text or "").splitlines():
+        cleaned_ln = _URL_IN_TEXT_RE.sub("", raw_ln).strip()
+        if cleaned_ln in ("/", "\\", "-", "—"):
+            cleaned_ln = ""
+        if not cleaned_ln:
+            if out_lines and not prev_blank:
+                out_lines.append("")
+            prev_blank = True
+        else:
+            out_lines.append(cleaned_ln)
+            prev_blank = False
+    return "\n".join(out_lines).strip()
+
+
 def _validate_night_two_part_post(
     main_post: str,
     reply_post: str,
@@ -1417,15 +1440,30 @@ def _validate_night_two_part_post(
 ) -> list[str]:
     """
     Validate Night (note誘導型) single post (<= 260 weighted chars = 130 full-width chars,
-    containing note URL at the closing line) while keeping function signature compatible.
+    containing ONLY the single canonical note URL at the closing line) while keeping function signature compatible.
     """
     errs: list[str] = []
     if not main_post.strip():
         errs.append("夜用投稿本文が空です")
     if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
         errs.append(f"夜用投稿が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(main_post)} / 全角130字以内)")
-    if expected_url and expected_url not in main_post:
-        errs.append("夜用投稿の結びにnote記事URLが含まれていません")
+    found_urls = URL_RE.findall(main_post)
+    if expected_url:
+        if expected_url not in found_urls:
+            errs.append("夜用投稿の結びに正規note記事URLが含まれていません")
+        extra_urls = [u for u in found_urls if u != expected_url]
+        if extra_urls:
+            errs.append(f"正規URL以外の余計なURL（ベースURL等）を検出: {', '.join(extra_urls)}")
+        if found_urls.count(expected_url) > 1:
+            errs.append("夜用投稿内にnote記事URLが重複しています")
+    cn_hits = find_simplified_chinese(main_post)
+    if cn_hits:
+        errs.append(f"簡体字または文字化けを検出: {''.join(cn_hits)}")
+    if has_mixed_tone(main_post):
+        errs.append("1投稿内で「です・ます調」と「だ・である調」が混在しています（文体を統一してください）")
+    stiff_hits = find_stiff_phrases(main_post)
+    if stiff_hits:
+        errs.append(f"硬い直訳調の表現を検出: {', '.join(stiff_hits)}")
     for banned in BANNED_NIGHT_TEMPLATE_PHRASES:
         if banned in main_post:
             errs.append(f"禁止定型文を検出: {banned}")
@@ -1458,23 +1496,25 @@ def _validate_night_two_part_post(
 
 
 def _enforce_reply_limit(reply_text: str, url: str) -> str:
-    """Ensure a Night post with note URL keeps URL intact and strictly fits <= 260 X-weighted chars."""
-    s = normalize_halfwidth_alnum((reply_text or "").strip())
-    if url and url not in s:
-        s = f"{s}\n{url}" if s else url
+    """Ensure a Night post contains ONLY the single canonical note URL on the final line and fits <= 260 X-weighted chars."""
+    clean_body = sanitize_simplified_chinese(normalize_halfwidth_alnum(_strip_all_urls_from_body(reply_text)))
+    clean_body = normalize_post_punctuation(clean_body, slot="evening")
+    s = f"{clean_body}\n{url}" if (clean_body and url) else (url or clean_body)
     if x_weighted_length(s) <= MAX_X_POST_WEIGHTED_LEN:
         return s
-    body_lines = [ln.strip() for ln in s.splitlines() if ln.strip() and (not url or url not in ln)]
-    body = "\n".join(body_lines)
     budget = max(60, MAX_X_POST_WEIGHTED_LEN - (x_weighted_length("\n" + url) if url else 0))
     rewritten_body = rewrite_post_to_x_limit(
-        body,
+        clean_body,
         max_weighted_len=budget,
         is_night=True,
         is_clinical_standalone=False,
         slot="evening",
     )
-    return f"{rewritten_body}\n{url}" if url else rewritten_body
+    rewritten_body = normalize_post_punctuation(
+        sanitize_simplified_chinese(_strip_all_urls_from_body(rewritten_body)),
+        slot="evening",
+    )
+    return f"{rewritten_body}\n{url}" if (rewritten_body and url) else (url or rewritten_body)
 
 
 def generate_night_post_and_card(
@@ -1518,8 +1558,9 @@ def generate_night_post_and_card(
         "『3要素サマリーカード用JSON（card：layout_cards）』をセットで1つのJSONオブジェクトとして新規生成してください。\n\n"
         f"{X_POST_COMMON_RULES}\n"
         f"{X_POST_NIGHT_RULES}\n"
-        "【1. main_post（夜用・本投稿／URLはコード側で末尾に付与するため本文内にはURLを入れず、URL分を除いた文字数で設計すること）】\n"
-        f"- 末尾に `続きはこちら（{status_label}）` を置き、その直後にコード側で note URL（{url}）を改行付与する。\n"
+        "【1. main_post（夜用・本投稿／URLはコード側で末尾に付与するため本文内にはURLを一切入れず、URL分を除いた文字数で設計すること）】\n"
+        f"- 末尾に `続きはこちら（{status_label}）` を置き、その直後にコード側で正規 note URL（{url}）を1行だけ自動付与する。\n"
+        "- 本文中に `https://note.com/` のようなベースURLや記事URLを一切含めないこと。\n"
         f"- したがって `main_post` 単体は **URL分（{x_weighted_length(url) + 2}ウェイト）を差し引いた {MAX_X_POST_WEIGHTED_LEN - x_weighted_length(url) - 2} ウェイト以内** に必ず収めること。\n"
         "- 1行目：記事の核心・読むメリット（誰のどんな迷いが消えるか）を鋭く言い切る。\n"
         "- 中段：記事内で解説している臨床の急所を2〜3語で簡潔に提示。\n"
@@ -1565,14 +1606,9 @@ def generate_night_post_and_card(
         card_dict = parsed["card"]
         card_dict["layout_id"] = "layout_cards"
         raw_body = str(parsed.get("main_post") or "").strip()
-        # Strip any accidental URL before cleanly appending the verified note URL
-        body_lines = [
-            _URL_IN_TEXT_RE.sub("", ln).strip()
-            for ln in raw_body.splitlines()
-            if _URL_IN_TEXT_RE.sub("", ln).strip()
-        ]
-        clean_body = normalize_post_punctuation("\n".join(body_lines), slot="evening")
-        main_post = _enforce_reply_limit(f"{clean_body}\n{url}" if clean_body else fallback_main, url)
+        # Strip any accidental/base URL before cleanly appending the single verified note URL
+        clean_body = normalize_post_punctuation(_strip_all_urls_from_body(raw_body), slot="evening")
+        main_post = _enforce_reply_limit(clean_body if clean_body else fallback_main, url)
 
         post_errs = _validate_night_two_part_post(
             main_post,

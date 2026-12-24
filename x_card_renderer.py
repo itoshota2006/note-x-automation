@@ -295,6 +295,9 @@ PALETTES: dict[str, dict[str, str]] = {
 X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（X無料版対応・全時間帯共通）】
 - 改行・空白・絵文字込みで【全角130文字以内（X換算260ウェイト以内／上限140字に対し余白確保）】を厳守すること。
 - 英数字・記号（TKA, LSS, 90°, NG/OK, 13.5秒, 28kg など）は半角で統一して情報量を確保すること。
+- **簡体字・文字化け厳禁**：必ず日本の常用漢字・標準日本語を使用し、中国語の簡体字（例：动→動、发→発、进→進、评→評、关节→関節、恢复→回復、训练→訓練、强度→強度、检查→検査、压→圧、软→軟、韧带→靭帯 など）を一切混入させないこと。
+- **文体の統一（厳守）**：1つの投稿内で「です・ます調（敬体）」と「だ・である調（常体・体言止め連発）」を混在させないこと。地の文の文末は敬体または常体のどちらか一方に統一する。
+- **自然な臨床日本語**：「必ず統合評価して判断に迷いをなくす」「〜を担保する」「〜に資する」のような硬い直訳調・翻訳調を避け、臨床現場のPTにスッと入る自然な言い回しにすること。
 - 「無難できれいなまとめ」は禁止。タイムラインで親指を止め、臨床でふと思い出す強い表現にすること。
 - 運動器理学療法に特化し、「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルは絶対に使わないこと。
 - 箇条書きやリスト内で助詞の「や」を2回以上連続させない（中黒「・」や読点「、」を使う）。
@@ -330,10 +333,10 @@ X_POST_NOON_RULES = """【昼（タイムライン型：フロー・気づき型
 
 X_POST_NIGHT_RULES = """【夜（note誘導型：深掘り・回遊型）の本文構成ルール】
 - 目的：公開済みnote記事への遷移・ファン化
-- note誘導リンク：あり（夜の投稿のみに限定）
+- note誘導リンク：あり（夜の投稿のみに限定。正規記事URLはコード側で末尾に1行だけ自動付与するため、本文内には `https://note.com/` 等のURLを一切出力しないこと）
 - 1行目：記事の核心・読むメリット（誰のどんな迷いが消えるか）を鋭く言い切る。
 - 中段：記事内で解説している臨床の急所を2〜3語（箇条書き2〜3点または簡潔な並列）で提示。
-- 結び：`続きはこちら` に続けてnote URLを記載する（URL込みで全角130文字以内・X換算260ウェイト以内厳守）。
+- 結び：`続きはこちら` で締める（コード側で正規記事URLを直後に1行付与し、URL込みで全角130文字以内・X換算260ウェイト以内厳守）。
 """
 
 # Backward-compatible alias
@@ -400,8 +403,8 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
   "relation_type": "contrast または flow",
   "matrix_mode": "ng_ok（layout_matrix時。他は空文字）",
   "hero_metric_type": "ratio または cutoff（layout_hero時。他は空文字）",
-  "left_header": "layout_matrix時の左見出し（8字以内。他は空文字）",
-  "right_header": "layout_matrix時の右見出し（8字以内。他は空文字）",
+  "left_header": "layout_matrix時の左見出し（8字以内。'NG'や'×'はコード側で『× NG：』として自動付与するため絶対に含めない。例: '期間依存', '痛みだけ見る'。他は空文字）",
+  "right_header": "layout_matrix時の右見出し（8字以内。'OK'や'◎'はコード側で『◎ OK：』として自動付与するため絶対に含めない。例: '多面的評価', '機能で判断'。他は空文字）",
   "big_number": "layout_hero時の特大数値（例: '90°', '13.5秒', '53%'。他は空文字）",
   "big_number_label": "big_numberの短い補足（10字以内。他は空文字）",
   "gauge_pct": 65,
@@ -415,6 +418,8 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 }
 
 【絶対禁止事項】
+- 中国語の簡体字（例：动→動、发→発、进→進、关节→関節 等）や文字化け文字の混入（必ず日本の常用漢字を使用すること）。
+- layout_matrixの `left_header` に `NG`/`×` を、`right_header` に `OK`/`◎` を含めること（コード側で自動付与するため重複禁止）。
 - 投稿本文の箇条書きをそのまま要約・転記すること（文章のコピペ化厳禁）。
 - 助詞の「や」を2回以上連続させること（中黒「・」や読点「、」を使う）。
 - 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記。
@@ -581,6 +586,242 @@ def normalize_halfwidth_alnum(text: str) -> str:
     return text.translate(_FULLWIDTH_ALNUM_TRANS)
 
 
+# Common Simplified Chinese phrases/characters that LLMs occasionally leak into Japanese clinical text.
+# All single-character keys are strictly non-CP932 (never valid standard Japanese Joyo/JIS kanji).
+_SIMPLIFIED_CN_PHRASES: tuple[tuple[str, str], ...] = (
+    ("恢复", "回復"),
+    ("关节", "関節"),
+    ("训练", "訓練"),
+    ("评估", "評価"),
+    ("检查", "検査"),
+    ("康复", "リハビリ"),
+    ("运动", "運動"),
+    ("动作", "動作"),
+    ("活动", "活動"),
+    ("肌力", "筋力"),
+    ("韧带", "靭帯"),
+    ("软骨", "軟骨"),
+    ("椎间盘", "椎間板"),
+    ("髋关节", "股関節"),
+    ("踝关节", "足関節"),
+    ("并发症", "合併症"),
+    ("营养", "栄養"),
+    ("异化", "異化"),
+    ("负荷", "負荷"),
+    ("强度", "強度"),
+    ("稳定", "安定"),
+    ("姿势", "姿勢"),
+    ("临床", "臨床"),
+    ("治疗", "治療"),
+    ("标准", "基準"),
+    ("范围", "範囲"),
+    ("影响", "影響"),
+    ("预防", "予防"),
+    ("持续", "継続"),
+    ("继续", "継続"),
+    ("明显", "明確"),
+    ("观察", "観察"),
+    ("确认", "確認"),
+    ("选择", "選択"),
+    ("改变", "変化"),
+    ("实际", "実際"),
+    ("过程", "過程"),
+    ("结构", "構造"),
+    ("组织", "組織"),
+    ("机能", "機能"),
+    ("状态", "状態"),
+    ("单独", "単独"),
+    ("对应", "対応"),
+    ("异常", "異常"),
+    ("轻度", "軽度"),
+    ("缓慢", "緩徐"),
+    ("减少", "減少"),
+    ("增加", "増加"),
+    ("综合", "総合"),
+    ("补充", "補足"),
+    ("问题", "問題"),
+    ("简单", "簡単"),
+    ("复杂", "複雑"),
+    ("详细", "詳細"),
+    ("报告", "報告"),
+    ("专业", "専門"),
+    ("频率", "頻度"),
+    ("数值", "数値"),
+    ("统计", "統計"),
+    ("关键", "重要"),
+)
+
+_SIMPLIFIED_CN_CHAR_MAP: dict[str, str] = {
+    "动": "動", "发": "発", "进": "進", "评": "評", "关": "関", "节": "節",
+    "复": "復", "训": "訓", "练": "練", "强": "強", "检": "検", "查": "査",
+    "压": "圧", "张": "張", "觉": "覚", "软": "軟", "韧": "靭", "带": "帯",
+    "疗": "療", "诊": "診", "伤": "傷", "损": "損", "肿": "腫", "胀": "脹",
+    "缩": "縮", "转": "転", "轴": "軸", "稳": "穏", "质": "質", "标": "標",
+    "确": "確", "认": "認", "证": "証", "验": "験", "测": "測", "试": "試",
+    "图": "図", "释": "釈", "说": "説", "话": "話", "语": "語", "记": "記",
+    "录": "録", "选": "選", "择": "択", "变": "変", "现": "現", "实": "実",
+    "际": "際", "临": "臨", "护": "護", "药": "薬", "术": "術", "间": "間",
+    "时": "時", "阶": "階", "过": "過", "结": "結", "构": "構", "组": "組",
+    "织": "織", "运": "運", "负": "負", "态": "態", "势": "勢", "侧": "側",
+    "单": "単", "对": "対", "应": "応", "导": "導", "异": "異", "显": "顕",
+    "轻": "軽", "缓": "緩", "剧": "劇", "观": "観", "视": "視", "响": "響",
+    "风": "風", "险": "険", "预": "予", "减": "減", "长": "長", "宽": "寛",
+    "闭": "閉", "开": "開", "启": "啓", "续": "続", "继": "継", "维": "維",
+    "错": "錯", "误": "誤", "别": "別", "类": "類", "样": "様", "种": "種",
+    "项": "項", "线": "線", "围": "囲", "约": "約", "锁": "鎖", "链": "鎖",
+    "连": "連", "离": "離", "卧": "臥", "颈": "頸", "髋": "股", "头": "頭",
+    "脑": "脳", "盘": "板", "经": "経", "脏": "臓", "肾": "腎", "营": "営",
+    "养": "養", "摄": "摂", "饮": "飲", "总": "総", "综": "総", "齐": "斉",
+    "补": "補", "给": "給", "帮": "助", "让": "譲", "为": "為", "仅": "僅",
+    "该": "該", "还": "還", "问": "問", "题": "題", "难": "難", "简": "簡",
+    "杂": "雑", "详": "詳", "细": "細", "报": "報", "专": "専", "业": "業",
+    "页": "頁", "频": "頻", "值": "値", "计": "計", "统": "統", "键": "鍵",
+    "铁": "鉄", "劳": "労", "产": "産", "处": "処", "击": "撃", "办": "弁",
+    "务": "務", "协": "協", "卫": "衛", "历": "歴", "员": "員", "严": "厳",
+    "圆": "円", "块": "塊", "坚": "堅", "备": "備", "层": "層", "岁": "歳",
+    "师": "師", "庆": "慶", "库": "庫", "废": "廃", "弹": "弾", "归": "帰",
+    "彻": "徹", "忆": "憶", "忧": "憂", "恶": "悪", "悬": "懸", "惊": "驚",
+    "惯": "慣", "战": "戦", "户": "戸", "执": "執", "扩": "拡", "扫": "掃",
+    "扬": "揚", "扰": "擾", "拥": "擁", "挥": "揮", "换": "換", "摇": "揺",
+    "敌": "敵", "极": "極", "权": "権", "步": "歩", "毕": "畢", "汉": "漢",
+    "汤": "湯", "沟": "溝", "泽": "沢", "洁": "潔", "浊": "濁", "济": "済",
+    "浓": "濃", "涂": "塗", "涉": "渉", "润": "潤", "涩": "渋", "满": "満",
+    "滤": "濾", "灭": "滅", "灵": "霊", "灾": "災", "热": "熱", "烧": "焼",
+    "爱": "愛", "牵": "牽", "环": "環", "畅": "暢", "痉": "痙", "瘫": "癱",
+    "监": "監", "矫": "矯", "码": "碼", "矿": "鉱", "积": "積", "竞": "競",
+    "笔": "筆", "筛": "篩", "紧": "緊", "红": "紅", "纤": "繊", "级": "級",
+    "纪": "紀", "纯": "純", "纲": "綱", "纳": "納", "纵": "縦", "纷": "紛",
+    "纸": "紙", "纹": "紋", "纺": "紡", "终": "終", "绕": "繞", "绘": "絵",
+    "绝": "絶", "绩": "績", "绪": "緒", "绿": "緑", "缝": "縫", "缠": "纏",
+    "罗": "羅", "罚": "罰", "义": "義", "习": "習", "联": "連", "聪": "聡",
+    "肃": "粛", "肠": "腸", "肤": "膚", "胁": "脅", "胜": "勝", "胫": "脛",
+    "胶": "膠", "脸": "顔", "腾": "騰", "举": "挙", "舰": "艦", "艰": "艱",
+    "茧": "繭", "荣": "栄", "获": "獲", "蓝": "藍", "艺": "芸", "虑": "慮",
+    "蚀": "蝕", "见": "見", "规": "規", "览": "覧", "订": "訂", "讨": "討",
+    "议": "議", "讯": "訊", "讲": "講", "许": "許", "论": "論", "设": "設",
+    "访": "訪", "识": "識", "诉": "訴", "词": "詞", "译": "訳", "诗": "詩",
+    "诚": "誠", "诞": "誕", "询": "詢", "诱": "誘", "请": "請", "诸": "諸",
+    "诺": "諾", "读": "読", "课": "課", "谁": "誰", "调": "調", "谈": "談",
+    "谋": "謀", "谐": "諧", "谓": "謂", "谢": "謝", "谨": "謹", "贝": "貝",
+    "责": "責", "败": "敗", "账": "帳", "货": "貨", "贫": "貧", "购": "購",
+    "贯": "貫", "贴": "貼", "贵": "貴", "贷": "貸", "贸": "貿", "费": "費",
+    "贺": "賀", "资": "資", "赏": "賞", "赖": "頼", "赛": "賽", "赞": "賛",
+    "赠": "贈", "趋": "趨", "跃": "躍", "车": "車", "轨": "軌", "轮": "輪",
+    "轰": "轟", "载": "載", "较": "較", "辅": "輔", "辆": "両", "辈": "輩",
+    "辉": "輝", "辑": "輯", "输": "輸", "辖": "轄", "边": "辺", "达": "達",
+    "迁": "遷", "远": "遠", "违": "違", "迟": "遅", "适": "適", "递": "逓",
+    "逻": "邏", "遗": "遺", "邻": "隣", "鉴": "鑑", "针": "針", "钝": "鈍",
+    "钢": "鋼", "钩": "鉤", "钱": "銭", "钳": "鉗", "钻": "鑽", "铃": "鈴",
+    "铅": "鉛", "铜": "銅", "铭": "銘", "银": "銀", "铺": "舗", "销": "銷",
+    "锅": "鍋", "锋": "鋒", "锡": "錫", "锦": "錦", "锤": "錘", "锻": "鍛",
+    "镇": "鎮", "镜": "鏡", "门": "門", "闪": "閃", "闲": "閑", "闷": "悶",
+    "闸": "閘", "闹": "鬧", "闻": "聞", "阀": "弁", "阁": "閣", "阅": "閲",
+    "队": "隊", "阳": "陽", "阴": "陰", "阵": "陣", "陆": "陸", "陈": "陳",
+    "隐": "隠", "雾": "霧", "顶": "頂", "顺": "順", "须": "須", "顽": "頑",
+    "顾": "顧", "顿": "頓", "颁": "頒", "颂": "頌", "领": "領", "颇": "頗",
+    "颗": "顆", "颜": "顔", "额": "額", "颠": "顛", "颤": "振", "飞": "飛",
+    "饥": "飢", "饭": "飯", "饰": "飾", "饱": "飽", "饲": "飼", "饼": "餅",
+    "饿": "餓", "馆": "館", "马": "馬", "驱": "駆", "驳": "駁", "驻": "駐",
+    "驾": "駕", "骑": "騎", "骗": "騙", "骚": "騒", "骤": "驟", "鱼": "魚",
+    "鲁": "魯", "鲜": "鮮", "鸟": "鳥", "鸣": "鳴", "鸭": "鴨", "齿": "歯",
+    "龄": "齢", "龙": "竜", "龟": "亀",
+}
+_SIMPLIFIED_CN_TRANS = str.maketrans(_SIMPLIFIED_CN_CHAR_MAP)
+
+
+def sanitize_simplified_chinese(text: str) -> str:
+    """Replace leaked Simplified Chinese phrases/characters and strip U+FFFD mojibake."""
+    if not text:
+        return ""
+    s = text.replace("\ufffd", "")
+    for src, dst in _SIMPLIFIED_CN_PHRASES:
+        if src in s:
+            s = s.replace(src, dst)
+    return s.translate(_SIMPLIFIED_CN_TRANS)
+
+
+def find_simplified_chinese(text: str) -> list[str]:
+    """Return any remaining Simplified Chinese or U+FFFD mojibake characters found in text."""
+    if not text:
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+    for ch in text:
+        if (ch == "\ufffd" or ch in _SIMPLIFIED_CN_CHAR_MAP) and ch not in seen:
+            seen.add(ch)
+            found.append(ch)
+    return found
+
+
+_POLITE_ENDING_RE = re.compile(r"(?:です|ます|ません|でした|ました|ましょう)[。！？!?]?$")
+_PLAIN_PROSE_ENDING_RE = re.compile(
+    r"(?:である|であった|のだ|からだ|べきだ|ではない|しない|できない|なくなる|防ぐ|なくす|変わる|起こる|招く|減る|増える|詰まる|落ちる)[。！？!?]?$"
+)
+_STIFF_TRANSLATION_PHRASES: tuple[str, ...] = (
+    "判断に迷いをなくす",
+    "判断の迷いをなくす",
+    "必ず統合評価して",
+    "に資する",
+    "を惹起",
+    "を担保する",
+    "を企図",
+    "を享受する",
+)
+
+
+def has_mixed_tone(text: str) -> bool:
+    """
+    Detect unnatural mixing of polite ('です・ます') and plain prose ('だ・である・〜する。')
+    within the same post (ignoring bullets, headers, URLs, and short CTA lines).
+    """
+    has_polite = False
+    has_plain = False
+    for raw_ln in (text or "").splitlines():
+        ln = raw_ln.strip()
+        if not ln or URL_RE.search(ln):
+            continue
+        if ln.startswith(("・", "-", "●", "①", "②", "③", "④", "☑", "⚠", "NG:", "NG：", "OK:", "OK：", "×", "◎", "💡", "▼")):
+            continue
+        if ln.startswith("【") and ln.endswith("】"):
+            continue
+        # Strip leading 【...】 prefix on morning line 1 when checking sentence ending
+        check_ln = re.sub(r"^【[^】]+】\s*", "", ln).strip()
+        if not check_ln or "👇" in check_ln:
+            continue
+        if _POLITE_ENDING_RE.search(check_ln):
+            has_polite = True
+        elif _PLAIN_PROSE_ENDING_RE.search(check_ln):
+            has_plain = True
+    return has_polite and has_plain
+
+
+def find_stiff_phrases(text: str) -> list[str]:
+    """Return stiff/translation-ese phrases that read unnaturally to clinical PTs."""
+    if not text:
+        return []
+    return [p for p in _STIFF_TRANSLATION_PHRASES if p in text]
+
+
+def clean_matrix_header(header: str, *, is_ng: bool) -> str:
+    """
+    Strip redundant 'NG'/'OK'/'×'/'◎' markers from layout_matrix panel headers
+    so the UI renders cleanly as '× NG：期間依存' / '◎ OK：多面的評価' without duplication.
+    """
+    h = sanitize_simplified_chinese(normalize_halfwidth_alnum((header or "").strip()))
+    if not h:
+        return "従来対応" if is_ng else "推奨対応"
+    # Strip leading symbols / NG / OK / colons
+    h = re.sub(r"^[×✕✖◎○◯\s]+", "", h)
+    h = re.sub(r"^(?:NG|OK)\s*[:：・\-\s]*", "", h, flags=re.IGNORECASE)
+    # Strip trailing 'のNG', 'なOK', 'NG対応', 'OK対応', 'NG', 'OK', symbols
+    h = re.sub(r"(?:の|な)?(?:NG|OK)(?:対応|パターン|例|評価)?\s*[×✕✖◎○◯]*$", "", h, flags=re.IGNORECASE)
+    h = re.sub(r"[\s:：・×✕✖◎○◯]+$", "", h)
+    h = h.strip()
+    if not h or h.upper() in ("NG", "OK", "対応"):
+        return "従来対応" if is_ng else "推奨対応"
+    return h
+
+
 def x_weighted_length(text: str) -> int:
     """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; target limit = 260 = 130 full-width chars)."""
     return sum(1 if ord(ch) <= 0x7F else 2 for ch in (text or ""))
@@ -589,6 +830,7 @@ def x_weighted_length(text: str) -> int:
 def normalize_post_punctuation(text: str, *, slot: str = "") -> str:
     """
     Normalize punctuation and half-width alphanumerics across all 3 daily X post slots:
+    - Sanitizes leaked Simplified Chinese characters / mojibake to standard Japanese kanji.
     - Converts full-width ASCII alphanumerics (TKA, LSS, 90°, NG/OK) to half-width.
     - Preserves URL lines untouched.
     - Bullet lines (starting with ・, -, ●, ①..③, ☑, ⚠) have no trailing '。'.
@@ -597,7 +839,7 @@ def normalize_post_punctuation(text: str, *, slot: str = "") -> str:
     """
     if not text:
         return ""
-    text = normalize_halfwidth_alnum(text)
+    text = sanitize_simplified_chinese(normalize_halfwidth_alnum(text))
     out_lines: list[str] = []
     intro_seen = False
     for raw_ln in text.splitlines():
@@ -1143,9 +1385,15 @@ def rewrite_post_to_x_limit(
     if x_weighted_length(current) <= max_weighted_len:
         return current
 
-    # For Night posts with embedded URL, preserve URL intact while rewriting the body
-    url_match = URL_RE.search(current) if is_night else None
-    preserved_url = url_match.group(0) if url_match else ""
+    # For Night posts with embedded URL, preserve the canonical article URL (never a bare base URL like https://note.com/)
+    preserved_url = ""
+    if is_night:
+        all_urls = URL_RE.findall(current)
+        note_article_urls = [u for u in all_urls if re.search(r"note\.com/[^/\s]+/n/[a-zA-Z0-9]+", u)]
+        if note_article_urls:
+            preserved_url = note_article_urls[-1]
+        elif all_urls:
+            preserved_url = all_urls[-1]
     effective_slot = slot or ("evening" if is_night else "next_noon")
 
     slot_structure_hint = {
@@ -1158,9 +1406,9 @@ def rewrite_post_to_x_limit(
         "- 『note』『ノート』『記事』『URL』『リンク』『リプ欄』は絶対に使用しないこと。\n"
         if is_clinical_standalone
         else (
-            f"- 末尾のnote URL（{preserved_url}）は必ずそのまま残し、URL込みで全角130文字以内（X換算{max_weighted_len}ウェイト以内）に収めること。\n"
+            f"- 末尾の正規note URL（{preserved_url}）のみを1行だけ残し、https://note.com/ のような余計なベースURLや重複URLは絶対に出力しないこと。URL込みで全角130文字以内（X換算{max_weighted_len}ウェイト以内）に収めること。\n"
             if preserved_url
-            else "- 押し売り文言（今すぐチェック・必見等）は禁止。\n"
+            else "- 本文中にURL（https://note.com/ 等）は含めないこと。押し売り文言（今すぐチェック・必見等）は禁止。\n"
         )
     )
     sys_prompt = (
@@ -1168,6 +1416,8 @@ def rewrite_post_to_x_limit(
         f"与えられたX投稿文の意味と構成（{slot_structure_hint}）を保ったまま、"
         f"**必ず全角130文字以内（X換算{max_weighted_len}ウェイト以内・改行/空白/絵文字込み）**に簡潔にリライトしてください。\n"
         "【厳守ルール】\n"
+        "- 必ず日本の常用漢字を使用し、中国語の簡体字（例：动→動 等）を混入させないこと。\n"
+        "- 1つの投稿内で「です・ます調」と「だ・である調」を混在させず、臨床現場のPTにスッと入る自然な日本語にすること。\n"
         "- 英数字・記号（TKA, LSS, 90°, NG/OK 等）は半角で統一すること。\n"
         "- 「無難できれいなまとめ」にせず、現場で指が止まる強い表現を維持すること。\n"
         f"{standalone_rule}"
@@ -1187,8 +1437,16 @@ def rewrite_post_to_x_limit(
         if not rewritten:
             break
         rewritten = re.sub(r"^```[a-zA-Z0-9_-]*\s*|\s*```$", "", rewritten).strip()
-        if preserved_url and preserved_url not in rewritten:
-            rewritten = f"{rewritten}\n{preserved_url}"
+        if is_night:
+            # Strip any stray/base URLs before cleanly appending preserved_url once
+            clean_lines = []
+            for ln in rewritten.splitlines():
+                stripped_ln = URL_RE.sub("", ln).strip()
+                if stripped_ln and stripped_ln != "/":
+                    clean_lines.append(stripped_ln)
+            rewritten = "\n".join(clean_lines)
+            if preserved_url:
+                rewritten = f"{rewritten}\n{preserved_url}" if rewritten else preserved_url
         rewritten = normalize_post_punctuation(rewritten, slot=effective_slot)
         if x_weighted_length(rewritten) <= max_weighted_len:
             print(
@@ -1688,6 +1946,14 @@ def validate_x_card_dict(
                 "ng_ok" if (neg_count > 0 or pos_count > 0) else "compare"
             )
             if eff_matrix_mode == "ng_ok":
+                if re.search(r"(?:NG|×|✕|✖)", left_header, re.IGNORECASE):
+                    errors.append(
+                        f"layout_matrixのleft_header（'{left_header}'）に'NG'や'×'を含めないでください（コード側で『× NG：』を自動付与します）"
+                    )
+                if re.search(r"(?:OK|◎|○|◯)", right_header, re.IGNORECASE):
+                    errors.append(
+                        f"layout_matrixのright_header（'{right_header}'）に'OK'や'◎'を含めないでください（コード側で『◎ OK：』を自動付与します）"
+                    )
                 if neg_count != 2 or pos_count != 2:
                     errors.append(
                         f"layout_matrix（ng_ok）では左(×)ちょうど2項目・右(◎)ちょうど2項目に厳密に揃えてください（現在×={neg_count}, ◎={pos_count}）"
@@ -1878,6 +2144,9 @@ def validate_x_card_dict(
     )
     if _has_repeated_ya_particle(joined):
         errors.append("助詞「や」の連続（例：AやBやC）を検出しました。中黒「・」または読点「、」に書き換えてください")
+    cn_hits = find_simplified_chinese(joined)
+    if cn_hits:
+        errors.append(f"簡体字または文字化けを検出しました（日本の常用漢字を使用してください）: {''.join(cn_hits)}")
     for bad in FORBIDDEN_DEV_LABELS:
         if bad.lower() in joined.lower():
             errors.append(f"禁止メタラベル混入: {bad}")
@@ -2157,7 +2426,7 @@ def get_recent_layout_ids(*states: dict[str, Any] | None, window: int = 2) -> li
 
 
 def _sanitize_placeholder(text: str, *, preserve_newlines: bool = False) -> str:
-    raw = text or ""
+    raw = sanitize_simplified_chinese(text or "")
     if preserve_newlines:
         lines = [strip_html(ln) for ln in raw.splitlines()]
         s = "\n".join(ln for ln in lines if ln)
@@ -2176,7 +2445,7 @@ def _derive_matrix_headers(topic: str, post: str) -> tuple[str, str]:
     if "筋トレ" in t and "バランス" in t:
         return "筋トレのみ", "バランス訓練"
     if "大振幅" in t or "大きく" in t:
-        return "大きく動かすNG", "小振幅・分離OK"
+        return "大きく動かす", "小振幅・分離"
     return "従来の捉え方", "臨床の正解軸"
 
 
@@ -2970,11 +3239,108 @@ def _svg_hero_ratio(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> 
     """
 
 
-def _svg_hero_cutoff(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> str:
-    """Large Gold/White Threshold / Risk Curve SVG for cutoff values (Morning Type C)."""
-    num_px = _big_num_font_size(big_num or "0")
-    x_cut = int(48 + (324 * (pct / 100.0)))
+def _parse_angle_metric(big_num: str, big_lbl: str = "") -> tuple[bool, float, float | None]:
+    """
+    Detect if a layout_hero metric represents a joint ROM / angle value (e.g. '90°', '0°〜90°', '120度').
+    Returns (is_angle, target_deg, range_start_deg_or_None).
+    """
+    num_s = normalize_halfwidth_alnum(big_num or "").strip()
+    lbl_s = big_lbl or ""
+    has_deg_unit = ("°" in num_s) or ("度" in num_s)
+    has_rom_kw = any(k in lbl_s for k in ("ROM", "可動域", "角度", "屈曲", "伸展", "背屈", "底屈", "外転", "内転", "回旋", "外旋", "内旋"))
+    if not has_deg_unit and not has_rom_kw:
+        return False, 0.0, None
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", num_s)]
+    if not nums:
+        return False, 0.0, None
+    if len(nums) >= 2 and any(sep in num_s for sep in ("〜", "~", "-", "–", "—")):
+        start_d, end_d = min(nums[0], nums[1]), max(nums[0], nums[1])
+        return True, min(180.0, end_d), max(0.0, start_d)
+    return True, min(180.0, nums[0]), None
+
+
+def _svg_hero_angle(
+    big_num: str,
+    big_lbl: str,
+    target_deg: float,
+    range_start: float | None,
+    p: dict[str, str],
+) -> str:
+    """Protractor-style semi-circular arc gauge for ROM / joint angle targets (Morning Type C)."""
+    num_px = _big_num_font_size(big_num or "90°")
     lbl_html = f'<div class="stat-label">{_esc(big_lbl)}</div>' if big_lbl else ""
+
+    # Choose a clinically intuitive protractor scale
+    if target_deg <= 25:
+        max_deg = 30
+        tick_step = 10
+    elif target_deg <= 45:
+        max_deg = 60
+        tick_step = 15
+    elif target_deg <= 90:
+        max_deg = 120
+        tick_step = 30
+    elif target_deg <= 135:
+        max_deg = 150
+        tick_step = 30
+    else:
+        max_deg = 180
+        tick_step = 45
+
+    cx, cy, r = 210.0, 152.0, 92.0
+
+    def _pt(deg_val: float, radius: float = r) -> tuple[float, float]:
+        # 0 deg -> left (180 deg in SVG), max_deg -> right (0 deg in SVG)
+        ratio = max(0.0, min(1.0, deg_val / float(max_deg)))
+        rad = math.radians(180.0 - 180.0 * ratio)
+        return cx + radius * math.cos(rad), cy - radius * math.sin(rad)
+
+    x_start_bg, y_start_bg = _pt(0.0)
+    x_end_bg, y_end_bg = _pt(float(max_deg))
+
+    start_val = range_start if range_start is not None else 0.0
+    x_f1, y_f1 = _pt(start_val)
+    x_f2, y_f2 = _pt(target_deg)
+    # In a semicircle (<= 180 deg), large-arc-flag is always 0, sweep-flag is 1 (clockwise from left to right)
+    is_lt_risk = "<" in (big_num or "") or "未満" in (big_num or "") or "制限" in (big_lbl or "")
+    arc_grad_id = "angleRiskGrad" if is_lt_risk else "angleOkGrad"
+
+    # Build tick marks and scale labels (placed cleanly outside arc & baseline)
+    ticks_svg: list[str] = []
+    deg_t = 0
+    while deg_t <= max_deg:
+        tx1, ty1 = _pt(float(deg_t), r - 13)
+        tx2, ty2 = _pt(float(deg_t), r + 13)
+        ticks_svg.append(
+            f'<line x1="{tx1:.1f}" y1="{ty1:.1f}" x2="{tx2:.1f}" y2="{ty2:.1f}" '
+            f'stroke="#64748B" stroke-width="2" stroke-linecap="round"/>'
+        )
+        if deg_t == 0:
+            ticks_svg.append(
+                f'<text x="{cx - r - 28:.1f}" y="{cy + 5:.1f}" text-anchor="end" '
+                f'fill="#94A3B8" font-size="16" font-weight="800">0°</text>'
+            )
+        elif deg_t == max_deg:
+            ticks_svg.append(
+                f'<text x="{cx + r + 28:.1f}" y="{cy + 5:.1f}" text-anchor="start" '
+                f'fill="#94A3B8" font-size="16" font-weight="800">{max_deg}°</text>'
+            )
+        elif deg_t == max_deg // 2 and abs(deg_t - target_deg) >= tick_step * 0.6:
+            lx, ly = _pt(float(deg_t), r + 24)
+            ticks_svg.append(
+                f'<text x="{lx:.1f}" y="{ly + 2:.1f}" text-anchor="middle" '
+                f'fill="#94A3B8" font-size="15" font-weight="800">{deg_t}°</text>'
+            )
+        deg_t += tick_step
+
+    nx, ny = _pt(target_deg, r + 5)
+    nx_dot, ny_dot = _pt(target_deg, r)
+    # Position gold target badge cleanly outside the arc with zero overlap
+    target_disp = f"{int(target_deg)}°" if target_deg == int(target_deg) else f"{target_deg:.1f}°"
+    tag_text = f"目標 {target_disp}" if not is_lt_risk else f"基準 {target_disp}"
+    bx_raw, by_raw = _pt(target_deg, r + 42)
+    badge_x = max(72.0, min(348.0, bx_raw + (26.0 if target_deg > max_deg * 0.55 else (-26.0 if target_deg < max_deg * 0.45 else 0.0))))
+    badge_y = max(20.0, min(88.0, by_raw))
 
     return f"""
     <div class="hero-cutoff-box">
@@ -2982,34 +3348,106 @@ def _svg_hero_cutoff(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) ->
       {lbl_html}
       <svg class="hero-cutoff-svg" viewBox="0 0 420 175" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="riskFill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.52"/>
-            <stop offset="100%" stop-color="#F97316" stop-opacity="0.22"/>
+          <linearGradient id="angleOkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#06B6D4"/>
+            <stop offset="100%" stop-color="#38BDF8"/>
           </linearGradient>
-          <linearGradient id="safeFill" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.48"/>
+          <linearGradient id="angleRiskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#EF4444"/>
+            <stop offset="100%" stop-color="#F97316"/>
           </linearGradient>
-          <clipPath id="leftClip">
-            <rect x="24" y="10" width="{x_cut - 24}" height="128"/>
-          </clipPath>
-          <clipPath id="rightClip">
-            <rect x="{x_cut}" y="10" width="{396 - x_cut}" height="128"/>
+        </defs>
+        <line x1="{cx - r - 18:.1f}" y1="{cy:.1f}" x2="{cx + r + 18:.1f}" y2="{cy:.1f}" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M {x_start_bg:.1f} {y_start_bg:.1f} A {r:.1f} {r:.1f} 0 0 1 {x_end_bg:.1f} {y_end_bg:.1f}"
+              stroke="#1E293B" stroke-width="20" stroke-linecap="round"/>
+        <path d="M {x_f1:.1f} {y_f1:.1f} A {r:.1f} {r:.1f} 0 0 1 {x_f2:.1f} {y_f2:.1f}"
+              stroke="url(#{arc_grad_id})" stroke-width="20" stroke-linecap="round"/>
+        {"".join(ticks_svg)}
+        <line x1="{cx:.1f}" y1="{cy:.1f}" x2="{nx:.1f}" y2="{ny:.1f}"
+              stroke="#FBBF24" stroke-width="4.5" stroke-dasharray="6 4" stroke-linecap="round"/>
+        <circle cx="{cx:.1f}" cy="{cy:.1f}" r="6" fill="#94A3B8"/>
+        <circle cx="{nx_dot:.1f}" cy="{ny_dot:.1f}" r="9.5" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3.5"/>
+        <rect x="{badge_x - 54:.1f}" y="{badge_y - 14:.1f}" width="108" height="28" rx="14"
+              fill="rgba(251,191,36,0.22)" stroke="#FBBF24" stroke-width="1.8"/>
+        <text x="{badge_x:.1f}" y="{badge_y + 6:.1f}" text-anchor="middle"
+              fill="#FDE68A" font-size="18" font-weight="900">{_esc(tag_text)}</text>
+      </svg>
+    </div>
+    """
+
+
+def _svg_hero_cutoff(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> str:
+    """
+    Linear Horizontal Threshold Bar Gauge (or Protractor Gauge for ROM angles) for Morning Type C.
+    Never draws an unrelated bell curve / normal distribution.
+    """
+    is_angle, target_deg, range_start = _parse_angle_metric(big_num, big_lbl)
+    if is_angle:
+        return _svg_hero_angle(big_num, big_lbl, target_deg, range_start, p)
+
+    num_px = _big_num_font_size(big_num or "0")
+    lbl_html = f'<div class="stat-label">{_esc(big_lbl)}</div>' if big_lbl else ""
+    bar_x, bar_w, bar_y, bar_h = 28, 364, 72, 30
+    x_cut = int(bar_x + bar_w * (max(18, min(82, pct)) / 100.0))
+
+    # Determine whether lower values are better (e.g. TUG / 5xSTS / FSST / VAS / NRS)
+    ctx = f"{big_num} {big_lbl}".lower()
+    lower_is_ok = (
+        ("秒" in ctx and any(k in ctx for k in ("tug", "歩行", "立ち上がり", "fsst", "10m", "タイム")))
+        or any(k in ctx for k in ("vas", "nrs", "疼痛", "痛み"))
+    )
+    if lower_is_ok:
+        left_grad, right_grad = "barOkGrad", "barRiskGrad"
+        left_bg, left_fg, left_txt = "rgba(6,182,212,0.24)", "#67E8F9", "推奨・目安内"
+        right_bg, right_fg, right_txt = "rgba(239,68,68,0.24)", "#FCA5A5", "注意・要確認"
+    else:
+        left_grad, right_grad = "barRiskGrad", "barOkGrad"
+        left_bg, left_fg, left_txt = "rgba(239,68,68,0.24)", "#FCA5A5", "基準未満"
+        right_bg, right_fg, right_txt = "rgba(6,182,212,0.24)", "#67E8F9", "基準達成"
+
+    pill_x = max(76, min(344, x_cut))
+    pill_txt = f"基準 {big_num}" if big_num and len(big_num) <= 7 else "カットオフ"
+
+    ticks_svg = "".join(
+        f'<line x1="{bar_x + int(bar_w * f)}" y1="{bar_y + bar_h + 4}" '
+        f'x2="{bar_x + int(bar_w * f)}" y2="{bar_y + bar_h + 12}" stroke="#475569" stroke-width="2"/>'
+        for f in (0.0, 0.25, 0.5, 0.75, 1.0)
+    )
+
+    return f"""
+    <div class="hero-cutoff-box">
+      <div class="stat-value" style="font-size:{num_px}px;">{_esc(big_num)}</div>
+      {lbl_html}
+      <svg class="hero-cutoff-svg" viewBox="0 0 420 175" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="barRiskGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#F97316" stop-opacity="0.72"/>
+          </linearGradient>
+          <linearGradient id="barOkGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.92"/>
+          </linearGradient>
+          <clipPath id="barTrackClip">
+            <rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="15"/>
           </clipPath>
         </defs>
-        <line x1="24" y1="136" x2="396" y2="136" stroke="#475569" stroke-width="2.5"/>
-        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134 Z"
-              fill="url(#riskFill)" clip-path="url(#leftClip)"/>
-        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134 Z"
-              fill="url(#safeFill)" clip-path="url(#rightClip)"/>
-        <path d="M 30 134 C 95 130, 145 30, 210 30 C 275 30, 325 130, 390 134"
-              stroke="#E2E8F0" stroke-width="4" stroke-linecap="round"/>
-        <line x1="{x_cut}" y1="18" x2="{x_cut}" y2="142" stroke="#FBBF24" stroke-width="5" stroke-dasharray="7 5"/>
-        <circle cx="{x_cut}" cy="18" r="10" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3.5"/>
-        <rect x="24" y="144" width="118" height="28" rx="14" fill="rgba(239,68,68,0.24)"/>
-        <text x="83" y="165" text-anchor="middle" fill="#FCA5A5" font-size="22" font-weight="900">注意・NG</text>
-        <rect x="278" y="144" width="118" height="28" rx="14" fill="rgba(6,182,212,0.24)"/>
-        <text x="337" y="165" text-anchor="middle" fill="#67E8F9" font-size="22" font-weight="900">推奨・OK</text>
+        <rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="15"
+              fill="#0F172A" stroke="#334155" stroke-width="2"/>
+        <g clip-path="url(#barTrackClip)">
+          <rect x="{bar_x}" y="{bar_y}" width="{x_cut - bar_x}" height="{bar_h}" fill="url(#{left_grad})"/>
+          <rect x="{x_cut}" y="{bar_y}" width="{bar_x + bar_w - x_cut}" height="{bar_h}" fill="url(#{right_grad})"/>
+        </g>
+        {ticks_svg}
+        <line x1="{x_cut}" y1="42" x2="{x_cut}" y2="122" stroke="#FBBF24" stroke-width="5" stroke-dasharray="6 4"/>
+        <circle cx="{x_cut}" cy="{bar_y + bar_h // 2}" r="9" fill="#FBBF24" stroke="#FFFFFF" stroke-width="3.5"/>
+        <rect x="{pill_x - 62}" y="12" width="124" height="30" rx="15"
+              fill="rgba(251,191,36,0.22)" stroke="#FBBF24" stroke-width="1.8"/>
+        <text x="{pill_x}" y="33" text-anchor="middle" fill="#FDE68A" font-size="18" font-weight="900">{_esc(pill_txt)}</text>
+        <rect x="28" y="136" width="144" height="30" rx="15" fill="{left_bg}"/>
+        <text x="100" y="157" text-anchor="middle" fill="{left_fg}" font-size="19" font-weight="900">{left_txt}</text>
+        <rect x="248" y="136" width="144" height="30" rx="15" fill="{right_bg}"/>
+        <text x="320" y="157" text-anchor="middle" fill="{right_fg}" font-size="19" font-weight="900">{right_txt}</text>
       </svg>
     </div>
     """
@@ -3319,10 +3757,14 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
     left_items = left_items[:2]
     right_items = right_items[:2]
 
-    left_h = spec.left_header or ("NG対応" if is_ng_ok else "比較A")
-    right_h = spec.right_header or ("OK対応" if is_ng_ok else "比較B")
+    left_h = clean_matrix_header(spec.left_header, is_ng=True) if is_ng_ok else (spec.left_header or "比較A")
+    right_h = clean_matrix_header(spec.right_header, is_ng=False) if is_ng_ok else (spec.right_header or "比較B")
     left_chip = "× NG" if is_ng_ok else "A"
     right_chip = "◎ OK" if is_ng_ok else "B"
+    sep_left = f'<span class="head-sep {("is-ng" if is_ng_ok else "is-side-a")}">：</span>' if is_ng_ok else ""
+    sep_right = f'<span class="head-sep {("is-ok" if is_ng_ok else "is-side-b")}">：</span>' if is_ng_ok else ""
+    left_hdr_px = 26 if _visual_len(left_h) <= 7 else (23 if _visual_len(left_h) <= 10 else 20)
+    right_hdr_px = 26 if _visual_len(right_h) <= 7 else (23 if _visual_len(right_h) <= 10 else 20)
     left_cls = "is-ng" if is_ng_ok else "is-side-a"
     right_cls = "is-ok" if is_ng_ok else "is-side-b"
     panel_left_cls = "panel-ng" if is_ng_ok else "panel-side-a"
@@ -3362,8 +3804,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
     <div class="split-stage {'is-compact' if compact else ''}">
       <div class="split-panel {panel_left_cls} {'is-compact' if compact else ''}">
         <div class="panel-header {left_cls} {'is-compact' if compact else ''}">
-          <span class="head-chip {left_cls}">{left_chip}</span>
-          <span>{_esc(left_h)}</span>
+          <span class="head-chip {left_cls}">{left_chip}</span>{sep_left}<span class="head-title" style="font-size:{left_hdr_px}px;">{_esc(left_h)}</span>
         </div>
         <div class="split-list {'is-compact' if compact else ''}">{left_html}</div>
       </div>
@@ -3374,8 +3815,7 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
 
       <div class="split-panel {panel_right_cls} {'is-compact' if compact else ''}">
         <div class="panel-header {right_cls} {'is-compact' if compact else ''}">
-          <span class="head-chip {right_cls}">{right_chip}</span>
-          <span>{_esc(right_h)}</span>
+          <span class="head-chip {right_cls}">{right_chip}</span>{sep_right}<span class="head-title" style="font-size:{right_hdr_px}px;">{_esc(right_h)}</span>
         </div>
         <div class="split-list {'is-compact' if compact else ''}">{right_html}</div>
       </div>
@@ -3624,10 +4064,14 @@ def _render_lower_section(spec: XCardSpec, p: dict[str, str]) -> str:
     right_cls = "is-caution" if is_caution else "is-evidence"
 
     def _bullets_html(items: list[str], dot_cls: str) -> str:
-        return "".join(
-            f'<div class="lower-bullet"><span class="lower-dot {dot_cls}"></span><span>{_esc(pt)}</span></div>'
-            for pt in items
-        )
+        parts: list[str] = []
+        for pt in items:
+            vlen = _visual_len(pt)
+            sz_style = ' style="font-size:18px;"' if vlen > 22 else (' style="font-size:20px;"' if vlen > 19 else "")
+            parts.append(
+                f'<div class="lower-bullet"{sz_style}><span class="lower-dot {dot_cls}"></span><span>{_esc(pt)}</span></div>'
+            )
+        return "".join(parts)
 
     return f"""
     <div class="lower-stage">
@@ -3695,6 +4139,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
     color: {sc["text"]};
     position: relative;
+    line-break: strict;
+    overflow-wrap: break-word;
   }}
 
   /* Top semantic accent bar (Cyan -> Gold) */
@@ -3888,21 +4334,37 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .panel-header {{
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
     font-size: 26px;
     font-weight: 900;
     line-height: 1.15;
     flex-shrink: 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }}
+  .head-sep {{
+    font-size: 24px;
+    font-weight: 900;
+    margin-left: -2px;
+    margin-right: -2px;
+    flex-shrink: 0;
+  }}
+  .head-title {{
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }}
   .panel-header.is-ng {{ color: {sc["ng_text"]}; }}
   .panel-header.is-ok, .panel-header.is-side-b {{ color: {sc["ok_text"]}; }}
   .panel-header.is-side-a {{ color: #7DD3FC; }}
   .head-chip {{
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 900;
-    padding: 3px 14px;
+    padding: 3px 12px;
     border-radius: 10px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     flex-shrink: 0;
   }}
   .head-chip.is-ng {{ background: {sc["ng_main"]}; color: #FFFFFF; }}
