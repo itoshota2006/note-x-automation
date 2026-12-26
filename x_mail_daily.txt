@@ -1,66 +1,69 @@
-毎日自動生成X投稿まとめ（2026-12-26 配信）
+毎日自動生成X投稿まとめ（2026-12-27 配信）
 ※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
 ※全投稿はX無料版対応（全角130文字以内）。note誘導リンクは夜用のみに含みます。
 
 ============================================================
-【夜用（note誘導型）】（2026-12-26 夜｜添付図解：x_card_night.png｜3要素サマリーカード）
-対象記事：片脚立位時間をどう評価する？測定方法・結果の解釈から考えるバランス能力と転倒リスク｜新人理学療法士が押さえたい評価の基本
+【夜用（note誘導型）】（2026-12-27 夜｜添付図解：x_card_night.png｜3要素サマリーカード）
+対象記事：【TKA術後リハ実践編】膝の可動域・筋力・歩行から考える臨床推論と具体的な治療アプローチ
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
 図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
-図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-文字数チェック：X換算 249/260（全角約 124.5/130 字）
+図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
+文字数チェック：X換算 211/260（全角約 105.5/130 字）
 ============================================================
-片脚立位は秒数だけで判断すると危ない。崩れ方の質と条件を揃えてこそ転倒リスクが見える。評価と記録の急所を整理した。
-・開眼閉眼と上肢条件の統一
-・体幹傾斜と足趾把持の評価
-・動的検査との組み合わせ
-続きはこちら
-https://note.com/benita_pt/n/n9868e711433d
+TKA術後のROM制限や筋活動不全に悩んでいませんか。
+
+AMIの病態把握
+自動と他動の差の解釈
+段階的な荷重と運動療法
+
+的確な評価で治療戦略が変わります。
+続きはこちら（有料記事）
+https://note.com/benita_pt/n/nf37a082323b3
 
 ============================================================
-【翌朝用（検索型・リンクなし）】（2026-12-27 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: c17243e1-5907-4c8e-8b07-886576fe89a1__spinoff）
-トピック：片脚ブリッジ疲労テストによる大臀筋機能と相乗筋優位の評価
+【翌朝用（検索型・リンクなし）】（2026-12-28 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-proximal-humerus-pendulum）
+トピック：上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理
 図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
 図解ビジュアル：metric（割合・カットオフゲージ図）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：ASSESSING AND TREATING GLUTEUS MAXIMUS WEAKNESS – A CLINICAL COMMENTARY - PMC
-文字数チェック：X換算 212/260（全角約 106.0/130 字）
+参考根拠：Long et al., J Shoulder Elbow Surg 2010 (EMG analysis of pendulum exercises)
+文字数チェック：X換算 215/260（全角約 107.5/130 字）
 ============================================================
-【片脚ブリッジ疲労テスト：大臀筋評価】骨盤後傾やハムストリングスの早期疲労を放置すると殿部が機能しない。
+【上腕骨近位端骨折】保存初期の振り子運動、腕を自力で大きく振るのは骨折部へのストレスとなり転位リスクを高めるNG手技。
 
-・5回以上の挙上で殿部より先にハムが疲労・痙攣
-・代償動作を見抜き主動作筋へ再教育
+・体幹の回旋で小振幅・完全脱力
+・肘の伸展と手部浮腫の同時管理
 
-次の歩行評価のカンペに👇
+明日の初期評価と指導の前に確認を👇
 
 ============================================================
-【翌日 昼用（タイムライン型・リンクなし）】（2026-12-27 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-osgood-load-biomechanics）
-トピック：オスグッド・シュラッター病における疼痛モニタリングと足関節・骨盤連動評価
+【翌日 昼用（タイムライン型・リンクなし）】（2026-12-28 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-lateral-epicondylalgia-pfg）
+トピック：外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理
 図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
 図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Rathleff et al., Orthop J Sports Med 2020 (Activity Modification and Knee Strengthening for Osgood-Schlatter Disease)
-文字数チェック：X換算 193/260（全角約 96.5/130 字）
+参考根拠：Coombes et al., JOSPT 2015 (Management of Lateral Elbow Tendinopathy)
+文字数チェック：X換算 167/260（全角約 83.5/130 字）
 ============================================================
-オスグッドで完全休止と大腿四頭筋ストレッチだけでは不十分です。
+外側上顆炎の評価で最大握力を測っても、痛みの変化を取りこぼします。
 
-NG：安静で痛みが消えるのを待つ
-OK：NRS 0〜2以内で活動を段階調整する
+NG：最大握力と強いマッサージ
+OK：無痛握力と段階的伸筋負荷
 
-足首や骨盤の連動を直さないと、復帰後に必ず痛みが再発します。
+「無痛域の反応」これだけで十分追えます。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
+根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle glowing pulses flow sequentially across the comparative contrast cards, highlighting the key evaluation pathways. Directional motion lines subtly illuminate toward the final balance risk indicator." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle, clean pulse gently highlights each sequential card along the directional flow, leading smoothly to the final accent goal card with a soft steady glow." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -68,7 +71,7 @@ OK：NRS 0〜2以内で活動を段階調整する
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "motion_prompt": "Subtle light pulses sequentially along the directional flow arrows from the starting posture to the final assessment card. A gentle glowing highlight gently sweeps across the central muscle activation diagram." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Gentle glowing light sweeps sequentially along the directional arrows, while the central skeletal diagram exhibits a subtle, smooth rhythmic pulse. The final target node illuminates with a soft, steady accent glow." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌日 昼用（x_card_noon.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -76,4 +79,4 @@ OK：NRS 0〜2以内で活動を段階調整する
 - 対象画像ファイル名：x_card_noon.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle pulses of light trace along the directional arrows, highlighting the contrast between the incorrect and correct movement paths. A subtle glowing highlight sequentially activates the recommended clinical evaluation steps toward the final goal card." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Subtle light pulses animate sequentially along the comparative pathway arrows from the left NG panel to the right OK panel, highlighting the shift in load management." }. Keep all text sharp, static, and completely readable. No dialogue. No music.

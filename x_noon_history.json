@@ -23,7 +23,9 @@
     "kb-cts-splint-assessment",
     "kb-gtps-leap-compression",
     "c17243e1-5907-4c8e-8b07-886576fe89a1__spinoff",
-    "kb-osgood-load-biomechanics"
+    "kb-osgood-load-biomechanics",
+    "kb-proximal-humerus-pendulum",
+    "kb-lateral-epicondylalgia-pfg"
   ],
   "used_topics": [
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
@@ -41,7 +43,9 @@
     "手根管症候群における誘発テストの限界と夜間中間位固定",
     "大転子部痛症候群（GTPS）におけるITBストレッチ禁忌と教育＋運動",
     "片脚ブリッジ疲労テストによる大臀筋機能と相乗筋優位の評価",
-    "オスグッド・シュラッター病における疼痛モニタリングと足関節・骨盤連動評価"
+    "オスグッド・シュラッター病における疼痛モニタリングと足関節・骨盤連動評価",
+    "上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理",
+    "外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -1104,6 +1108,48 @@
       "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-28",
+      "slot": "next_morning",
+      "cycle": 2,
+      "source_id": "kb-proximal-humerus-pendulum",
+      "source_origin": "knowledge_base",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": null,
+      "topic": "上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理",
+      "domain": "運動器・肩関節",
+      "reference": "Long et al., J Shoulder Elbow Surg 2010 (EMG analysis of pendulum exercises)",
+      "layout_id": "layout_hero",
+      "visual_motif": "metric",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "【上腕骨近位端骨折】保存初期の振り子運動、腕を自力で大きく振るのは骨折部へのストレスとなり転位リスクを高めるNG手技。\n\n・体幹の回旋で小振幅・完全脱力\n・肘の伸展と手部浮腫の同時管理\n\n明日の初期評価と指導の前に確認を👇",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-28",
+      "slot": "next_noon",
+      "cycle": 2,
+      "source_id": "kb-lateral-epicondylalgia-pfg",
+      "source_origin": "knowledge_base",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": null,
+      "topic": "外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理",
+      "domain": "運動器・肘関節",
+      "reference": "Coombes et al., JOSPT 2015 (Management of Lateral Elbow Tendinopathy)",
+      "layout_id": "layout_matrix",
+      "visual_motif": "compare_chart",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "外側上顆炎の評価で最大握力を測っても、痛みの変化を取りこぼします。\n\nNG：最大握力と強いマッサージ\nOK：無痛握力と段階的伸筋負荷\n\n「無痛域の反応」これだけで十分追えます。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_noon.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [
@@ -1114,5 +1160,5 @@
       "next_cycle": 2
     }
   ],
-  "last_updated_jst": "2026-12-26T18:18:15+09:00"
+  "last_updated_jst": "2026-12-27T00:44:02+09:00"
 }
