@@ -805,7 +805,7 @@ def validate_noon_post(
     if wlen < 40:
         errors.append(f"本文が短すぎます（weighted={wlen}）")
     if wlen > max_weighted_len:
-        errors.append(f"X文字数上限超過（weighted={wlen} > {max_weighted_len} / 全角130字以内）")
+        errors.append(f"X文字数上限超過（weighted={wlen} > {max_weighted_len} / 目安140〜240字）")
 
     for pat in URL_PATTERNS:
         if pat.search(cleaned):
@@ -838,31 +838,26 @@ def validate_noon_post(
             errors.append(f"論文調の硬い文末を検出: {acad}")
 
     non_empty_lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
-    hook_candidates = non_empty_lines[:2] if (non_empty_lines and non_empty_lines[0].startswith("【") and non_empty_lines[0].endswith("】")) else non_empty_lines[:1]
-    for h_ln in hook_candidates:
-        if re.search(r"(?:していませんか|いませんか[？?]?)$", h_ln):
-            errors.append("導入行に禁止フック『〜していませんか？』を検出")
-            break
-        if re.search(r"ケースがあります[。.]?$", h_ln):
-            errors.append("導入行に禁止フック『〜ケースがあります』を検出")
-            break
-
-    # Slot-specific structural checks
-    if slot == "next_morning" and non_empty_lines:
-        first_ln = non_empty_lines[0]
-        if not first_ln.startswith("【") or "】" not in first_ln:
-            errors.append("朝（検索型）の1行目は『【正式名称：略語】損失回避の1フレーズ。』形式で始めてください")
-        elif first_ln.endswith("】"):
-            errors.append("朝（検索型）の1行目は【見出し】だけで終わらせず、続けて損失回避の1フレーズを入れてください")
-    elif slot == "next_noon" and non_empty_lines:
+    if non_empty_lines:
         first_ln = non_empty_lines[0]
         if first_ln.startswith("【"):
-            errors.append("昼（タイムライン型）の1行目に【見出し】は置かず、15〜20字程度の言い切り短文で始めてください")
-        for vague in ("になりやすい", "が大切です"):
-            if vague in cleaned:
-                errors.append(f"昼（タイムライン型）で曖昧な語尾（『{vague}』）を検出。言い切り表現にしてください")
-        if not (re.search(r"NG\s*[:：]", cleaned) and re.search(r"OK\s*[:：]", cleaned)):
-            errors.append("昼（タイムライン型）の中段には『NG：〜』と『OK：〜』の対比を短く入れてください")
+            errors.append("冒頭に機械的な【見出し】括弧を置かないでください（具体的な現場場面や違和感から自然に入ってください）")
+        if re.search(r"(?:していませんか|いませんか[？?]?)$", first_ln):
+            errors.append("導入行に禁止フック『〜していませんか？』を検出")
+        if re.search(r"ケースがあります[。.]?$", first_ln):
+            errors.append("導入行に禁止フック『〜ケースがあります』を検出")
+
+    # Forbid mechanical template phrases across all slots
+    if re.search(r"(?:^|\n)\s*(?:NG|OK)\s*[:：]", cleaned, re.IGNORECASE):
+        errors.append("機械的な『NG：〜 / OK：〜』形式は禁止です（自然な文章で語ってください）")
+    for tpl_phrase in ("カンペに👇", "カンペに", "保存推奨", "明日の評価前に1回だけ確認を👇"):
+        if tpl_phrase in cleaned:
+            errors.append(f"機械的な定型CTAを検出しました（{tpl_phrase}）。自然なひとことで締めてください")
+
+    if slot == "next_noon":
+        for img_ref in ("下の図解", "図解にまとめ", "図解参照", "図解をチェック"):
+            if img_ref in cleaned:
+                errors.append(f"昼枠はテキストのみ（画像なし）のため図解への言及（{img_ref}）は禁止です")
 
     if _has_repeated_ya_particle(cleaned):
         errors.append("箇条書き等で助詞「や」が連続しています（中黒「・」や読点「、」を使ってください）")
@@ -1491,24 +1486,24 @@ def query_nlm_for_noon_post(
             f"【前回のNG理由（必ず修正すること）】\n"
             f"- 理由: {correction_feedback}\n"
             f"- 前回出力:\n{previous_draft}\n"
-            "- 上記を必ずX換算240文字以内（全角110〜120文字以内）、『note』『ノート』完全不使用、固定定型文不使用で簡潔に書き直してください。\n\n"
+            "- 上記を必ず140〜240文字程度（X換算500ウェイト以内）、『note』『ノート』完全不使用、冒頭【見出し】・NG：/OK：・カンペに👇不使用で自然に書き直してください。\n\n"
         )
 
     prompt = (
         f"以下の特定ソース（文献名: {candidate.topic} / ID: {candidate.source_id}）の記載内容のみを根拠に、"
-        "運動器領域の理学療法士が経験年数を問わず『明日の臨床でそのまま使える』と感じる"
-        "評価・治療のワンポイントまたは文献知見を、X（旧Twitter）単体で完結する投稿文として1つだけ作成してください。\n\n"
+        "臨床現場の理学療法士がふと思った違和感・本音・経験則のトーンで、"
+        "X（旧Twitter）単体で完結する投稿文を1つだけ作成してください。\n\n"
         f"{slot_directive}\n\n"
         f"{X_POST_HYBRID_STYLE_RULES}\n"
         f"{spinoff_instruction}"
         f"{retry_instruction}"
         "【厳守ルール（違反不可）】\n"
-        "1. 文字数は**必ずX換算240文字以内（全角約110〜118字目安）**に収めること。240ウェイトを絶対に超えないこと。\n"
-        "2. 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜認められました』『〜と考えられます』『〜と言えます』『〜推奨されます』）は禁止。対等な臨床家同士の自然なトーンで書くこと。\n"
-        "3. 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』および押し売り表現（noteへ👇等）は理由を問わず絶対に使わないこと（URL・宣伝は一切なし、単体完結・リプ欄なし）。\n"
+        "1. 1行目（20〜30文字）は具体的な現場の場面や誤解から入り、2〜3行ごとに空行を入れて**140〜240文字程度（X換算500ウェイト以内）**に整えること。\n"
+        "2. 冒頭の『【〇〇：△△】』、中段の『NG：〜 / OK：〜』、末尾の『次の〇〇のカンペに👇』のような機械的テンプレは禁止。\n"
+        "3. 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は理由を問わず絶対に使わないこと。\n"
         "4. 『このノートでは』『提供されたソースによると』『以下は〜』などの前置きは禁止。ソースに記載された事実・数値・基準のみを使い、捏造しないこと。\n"
-        "5. 引用番号（[1]など）やMarkdown記号（**、#など）は出力せず、冒頭【見出し】を含む投稿本文のみを出力すること。\n"
-        "6. 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『1〜5年目』『〇年目』など経験年数を指定する表現と、『〜してください』『〜しましょう』『〜すべきです』『〜するように』などの指示口調は一切使わないこと。"
+        "5. 引用番号（[1]など）やMarkdown記号（**、#など）は出力せず、投稿本文のみを出力すること。\n"
+        "6. 『若手』『新人』『初心者』『新卒』『中堅』『ベテラン』『10年目』『〇年目』など経験年数ラベルや指示口調・論文調は一切使わないこと。"
     )
     raw = _run_nlm_query(nlm_bin, candidate.notebook_id, prompt)
     return clean_generated_post(raw)
@@ -1574,64 +1569,26 @@ def generate_clinical_post_and_card_via_llm(
     avoid_layouts: list[str] | None = None,
     previous_post_preview: str = "",
     avoid_theme: str = "",
+    generate_card: bool = True,
 ) -> tuple[str, dict[str, Any] | None] | None:
     """
-    Generate BOTH a standalone clinical X post (<= 240 weighted chars, no URL/note)
-    AND an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif)
-    as a cohesive set from the clinical source data.
+    Generate a standalone clinical X post (140-240 JP chars, human-tone, no URL/note)
+    and, when `generate_card=True` (Morning slot), an independent structured 16:9 card JSON.
+    For Noon slot (`generate_card=False`), generates text-only post with no card JSON.
     """
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not gemini_key and not openai_key:
         return None
 
+    need_card = bool(generate_card and slot != "next_noon")
     slot_directive = SLOT_PROMPT_DIRECTIVES.get(slot, SLOT_PROMPT_DIRECTIVES["next_noon"])
-    slot_pool = list(SLOT_ALLOWED_LAYOUTS.get(slot, VALID_LAYOUT_IDS))
+    slot_pool = list(SLOT_ALLOWED_LAYOUTS.get(slot, VALID_LAYOUT_IDS)) if need_card else []
     clean_avoid = [lid for lid in (avoid_layouts or []) if lid in slot_pool]
     allowed_after_avoid = [lid for lid in slot_pool if lid not in set(clean_avoid)]
-    if not allowed_after_avoid:
+    if need_card and not allowed_after_avoid:
         clean_avoid = []
         allowed_after_avoid = slot_pool
-
-    if slot == "next_morning":
-        slot_card_rule = (
-            "- **朝（検索型）の図解選択（必須）**：\n"
-            "  ・型A（手順・評価フロー）→ `layout_flow`（ステップ・矢印分岐フロー図／最重要の数値・分岐1箇所を `spotlight_index` で1.5〜2倍強調）\n"
-            "  ・型C（文献・基準値）→ `layout_hero`（数値・基準メーター／テーブル型／`big_number` に最重要数値・カットオフ値）\n"
-            "  ・※動作・姿勢の因果遷移のみ `layout_timeline` 可（時期別フェーズ管理には禁止）\n"
-            "  ・`badge` に疾患名・評価名を必ず含めること。\n"
-        )
-    else:
-        slot_card_rule = (
-            "- **昼（タイムライン型）の図解選択（必須）**：\n"
-            "  ・型B（比較・鑑別）→ `layout_matrix`（`matrix_mode: 'ng_ok'`・左赤系NG× ／ 右シアン系OK◎・ラベル8〜10文字目安）\n"
-            "  ・型D（リスク・注意）→ `layout_grid`（矢印1本『誤解→修正』構造図・`elements` は左×と右◎の2要素・ラベル8〜10文字目安）\n"
-        )
-
-    avoid_rule = ""
-    if clean_avoid:
-        avoid_rule = (
-            f"\n【レイアウト連続回避（厳守）】\n"
-            f"- 直近の同時間帯で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
-            f"- 許可候補（{', '.join(allowed_after_avoid)}）の中から、このテーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
-        )
-
-    system_prompt = (
-        "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
-        "提供された一次文献・知見メモのみを根拠に、『X（無料版対応・全角130文字以内）単体完結の投稿本文（post）』と"
-        "『本文とは独立して構造化した3層構成・引き算デザインの図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
-        f"{X_POST_COMMON_RULES}\n"
-        f"{slot_directive}\n"
-        "【朝・昼単体完結ポスト（post）の追加厳守ルール】\n"
-        "- **本文と画像の役割分離（厳守）**：投稿本文で書いた内容をそのまま画像にコピペ・言い換えすることは厳禁。図解には本文に書ききれなかった数値・分岐・現場のひとこと補足を入れること。\n"
-        f"{slot_card_rule}"
-        "- 朝・昼ポストは単体完結のため、『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。\n\n"
-        "【図解カード用JSON（card）の厳守ルール】\n"
-        f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
-        f"{avoid_rule}\n"
-        "【出力JSON形式（このスキーマのみを返すこと）】\n"
-        '{"post": "X投稿本文（改行は\\n）", "card": { ...3層構成・引き算デザインの図解カード用JSON... }}'
-    )
 
     extra_note = ""
     if avoid_theme:
@@ -1641,13 +1598,96 @@ def generate_clinical_post_and_card_via_llm(
     if previous_post_preview:
         extra_note += f"\n※前回投稿（表現・切り口を変えて新しく作成すること）:\n{previous_post_preview}\n"
 
-    morning_first_line_reminder = ""
-    if slot == "next_morning":
-        morning_first_line_reminder = (
-            "\n※朝（検索型）の1行目は必ず『【正式名称：略語】損失回避の1フレーズ。』"
-            "（略語がない疾患・評価のみ『【正式名称】損失回避の1フレーズ。』）で始め、"
-            "【見出し】だけで改行せず1行目に続けて損失回避フレーズを入れること。\n"
+    if not need_card:
+        # Text-only Noon post generation
+        system_prompt = (
+            "あなたは臨床現場で働く理学療法士として、X（旧Twitter）に自然な臨床の気づきを投稿します。\n"
+            "提供された一次文献・知見メモのみを根拠に、**図解なし・テキストのみ**の短文投稿（140〜240文字程度）をJSONオブジェクトで生成してください。\n\n"
+            f"{X_POST_COMMON_RULES}\n"
+            f"{slot_directive}\n"
+            "【追加厳守ルール】\n"
+            "- 図解画像は添付しないため、『下の図解』『図解参照』等の画像言及は禁止。\n"
+            "- 単体完結のため、『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。\n\n"
+            "【出力JSON形式（このスキーマのみを返すこと）】\n"
+            '{"post": "X投稿本文（2〜3行ごとに空行・改行は\\n）"}'
         )
+        base_user_prompt = (
+            f"時間帯スロット: {slot}（テキストのみ・画像なし）\n"
+            f"トピック: {candidate.topic}\n"
+            f"領域: {candidate.domain}\n"
+            f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
+            f"知見メモ:\n{candidate.summary or candidate.post}\n"
+            f"{extra_note}\n"
+            f"上記のみを根拠に、140〜240文字程度（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の自然な短文投稿をJSON（キー: post）で出力してください。"
+        )
+        feedback = ""
+        for _attempt in range(4):
+            prompt = (
+                f"{base_user_prompt}\n\n【前回のバリデーションNG（すべて必ず修正して再生成すること）】\n{feedback}"
+                if feedback
+                else base_user_prompt
+            )
+            raw = _call_llm_text(system_prompt, prompt)
+            if not raw:
+                break
+            parsed = _extract_json_object(raw)
+            if not parsed or not str(parsed.get("post") or "").strip():
+                feedback = "有効なJSONオブジェクト（キー: post）のみを返してください。"
+                continue
+            post_text = clean_generated_post(str(parsed.get("post") or ""))
+            post_text = normalize_halfwidth_alnum(post_text)
+            if x_weighted_length(post_text) > MAX_NOON_WEIGHTED_LEN:
+                post_text = rewrite_post_to_x_limit(
+                    post_text,
+                    max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+                    is_night=False,
+                    is_clinical_standalone=True,
+                    seed_key=f"{slot}:{candidate.source_id}:{candidate.topic}",
+                    slot=slot,
+                )
+            post_ok, post_errs = validate_noon_post(
+                post_text,
+                max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+                slot=slot,
+            )
+            if post_ok:
+                return post_text, None
+            feedback = "\n".join(f"- [post] {e}" for e in post_errs)
+        return None
+
+    slot_card_rule = (
+        "- **朝枠の図解選択（スマホ即読・情報引き算）**：\n"
+        "  ・明確な数字・カットオフ値・割合があるテーマ → `layout_hero`（特大数字を主役）\n"
+        "  ・評価手順・3ステップ → `layout_flow`（最重要1箇所を `spotlight_index` で強調）\n"
+        "  ・NG/OK比較が核のテーマ → `layout_matrix`（`matrix_mode: 'ng_ok'`）\n"
+        "  ・動作・姿勢の因果遷移のみ → `layout_timeline`\n"
+        "  ・`badge` に疾患名・評価名を必ず含めること。下段補足ボックスは廃止済み。\n"
+    )
+
+    avoid_rule = ""
+    if clean_avoid:
+        avoid_rule = (
+            f"\n【レイアウト連続回避（厳守）】\n"
+            f"- 直近の配信で使用済みのレイアウト（{', '.join(clean_avoid)}）は今回は使用禁止です。\n"
+            f"- 許可候補（{', '.join(allowed_after_avoid)}）の中から、このテーマに最も直感的に合う `layout_id` と `visual_motif` を選んでください。\n"
+        )
+
+    system_prompt = (
+        "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
+        "提供された一次文献・知見メモのみを根拠に、『自然な臨床PTトーンのX投稿本文（post：140〜240文字程度）』と"
+        "『スマホで拡大せず一瞬で読める図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
+        f"{X_POST_COMMON_RULES}\n"
+        f"{slot_directive}\n"
+        "【朝枠単体完結ポスト（post）の追加厳守ルール】\n"
+        "- **本文と画像の役割分離（厳守）**：投稿本文で書いた内容をそのまま画像にコピペ・言い換えしないこと。下段ボックス廃止分の補足は本文側で自然に語ること。\n"
+        f"{slot_card_rule}"
+        "- 単体完結のため、『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。\n\n"
+        "【図解カード用JSON（card）の厳守ルール】\n"
+        f"{X_CARD_SUMMARY_SYSTEM_PROMPT}\n"
+        f"{avoid_rule}\n"
+        "【出力JSON形式（このスキーマのみを返すこと）】\n"
+        '{"post": "X投稿本文（2〜3行ごとに空行・改行は\\n）", "card": { ...スマホ即読・情報引き算の図解カード用JSON... }}'
+    )
 
     base_user_prompt = (
         f"時間帯スロット: {slot}\n"
@@ -1655,9 +1695,8 @@ def generate_clinical_post_and_card_via_llm(
         f"領域: {candidate.domain}\n"
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
-        f"{extra_note}"
-        f"{morning_first_line_reminder}\n"
-        f"上記のみを根拠に、全角130文字以内（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の `post` と、独立構造化された `card` のセットJSONを出力してください。"
+        f"{extra_note}\n"
+        f"上記のみを根拠に、140〜240文字程度（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の `post` と、スマホ即読 `card` のセットJSONを出力してください。"
     )
 
     feedback = ""
@@ -1705,7 +1744,7 @@ def generate_clinical_post_and_card_via_llm(
             mode="noon_pearl",
             post_text=post_text,
             avoid_layouts=clean_avoid or None,
-            require_lower_section=True,
+            require_lower_section=False,
             slot=slot,
         )
         all_errs = [f"[post] {e}" for e in post_errs] + [f"[card] {e}" for e in card_errs]
@@ -1757,49 +1796,45 @@ def _build_morning_header(candidate: NoonCandidate) -> str:
 
 def _adapt_post_for_slot_fallback(text: str, candidate: NoonCandidate, slot: str) -> str:
     """
-    Deterministic minimal fallback to adapt a curated KB post to slot-specific structural rules
-    when LLM rewriting is unavailable or retries do not resolve structural errors.
+    Deterministic minimal fallback to strip mechanical templates (leading 【...】, NG:/OK:,
+    'カンペに👇', etc.) and format into clean 2-3 line paragraphs when LLM is unavailable.
     """
-    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
-    if not lines:
+    raw_lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    if not raw_lines:
         return text
 
-    if slot == "next_morning":
-        first = lines[0]
-        if not first.startswith("【") or "】" not in first:
-            header = _build_morning_header(candidate)
-            lines[0] = f"{header}{first}"
-        elif first.endswith("】") and len(lines) >= 2:
-            lines[0] = f"{first}{lines[1]}"
-            lines.pop(1)
-        elif first.endswith("】"):
-            lines[0] = f"{first}見落とすと回復が遅れる。"
-        # Remove forbidden intro hook patterns if present on line 1
-        lines[0] = re.sub(r"(?:していませんか|いませんか)[？?]?$", "は要注意。", lines[0])
-        lines[0] = re.sub(r"ケースがあります[。.]?$", "は見落としやすい。", lines[0])
-        return "\n".join(lines)
-
-    if slot == "next_noon":
-        # Strip leading 【...】 heading for noon timeline format
-        if lines[0].startswith("【") and "】" in lines[0]:
-            after = lines[0].split("】", 1)[1].strip()
+    cleaned_lines: list[str] = []
+    for idx, ln in enumerate(raw_lines):
+        # Strip leading 【...】 bracket headers
+        if idx == 0 and ln.startswith("【") and "】" in ln:
+            after = ln.split("】", 1)[1].strip()
             if after:
-                lines[0] = after
-            elif len(lines) >= 2:
-                lines.pop(0)
-        joined = "\n".join(lines)
-        joined = joined.replace("になりやすい", "に直結する").replace("が大切です", "が必須")
-        if not (re.search(r"NG\s*[:：]", joined) and re.search(r"OK\s*[:：]", joined)):
-            body_lines = [ln.strip() for ln in joined.splitlines() if ln.strip()]
-            first = body_lines[0]
-            bullets = [re.sub(r"^[・\-*]\s*", "", ln) for ln in body_lines[1:] if ln.startswith(("・", "-", "*"))]
-            ng_text = bullets[0][:24] if bullets else "症状だけ見て局所対応で終わる"
-            ok_text = bullets[1][:24] if len(bullets) >= 2 else f"{candidate.topic[:18]}を基準で確認"
-            tail = body_lines[-1] if len(body_lines) >= 2 and not body_lines[-1].startswith(("・", "-", "*")) else "迷ったら基準から確認。"
-            joined = f"{first}\n\nNG：{ng_text}\nOK：{ok_text}\n\n{tail}"
-        return joined
+                ln = after
+            else:
+                continue
+        # Strip mechanical NG:/OK: prefixes
+        ln = re.sub(r"^(?:NG|OK)\s*[:：]\s*", "", ln, flags=re.IGNORECASE).strip()
+        # Drop mechanical boilerplate CTA lines
+        if any(bad in ln for bad in ("カンペに👇", "カンペに", "保存推奨", "明日の評価前に1回だけ確認を👇")):
+            continue
+        if slot == "next_noon" and any(bad in ln for bad in ("下の図解", "図解にまとめ", "図解参照")):
+            continue
+        if idx == 0:
+            ln = re.sub(r"(?:していませんか|いませんか)[？?]?$", "は意外と見落としがち。", ln)
+            ln = re.sub(r"ケースがあります[。.]?$", "場面、現場でもよく見かけます。", ln)
+        if ln:
+            cleaned_lines.append(ln)
 
-    return "\n".join(lines)
+    if not cleaned_lines:
+        return text
+
+    # Group into 2-line blocks separated by blank lines for mobile readability
+    blocks: list[str] = []
+    blocks.append(cleaned_lines[0])
+    rest = cleaned_lines[1:]
+    for i in range(0, len(rest), 2):
+        blocks.append("\n".join(rest[i : i + 2]))
+    return "\n\n".join(blocks)
 
 
 def _rewrite_post_for_validation_via_llm(
@@ -1816,7 +1851,7 @@ def _rewrite_post_for_validation_via_llm(
     sys_prompt = (
         "あなたは運動器理学療法のX投稿編集者です。\n"
         "与えられた下書きのバリデーションエラーをすべて解消し、"
-        f"X無料版対応（全角130文字以内・X換算{max_weighted_len}ウェイト以内）の投稿本文のみを出力してください。\n"
+        f"140〜240文字程度（X換算{max_weighted_len}ウェイト以内・2〜3行ごとに空行）の自然な投稿本文のみを出力してください。\n"
         "前置き・解説・コードブロックは一切出力しないでください。\n\n"
         f"{X_POST_COMMON_RULES}\n"
         f"{slot_directive}\n"
@@ -2304,12 +2339,14 @@ def _generate_single_clinical_post(
     card_html_path: Path | None = None,
     card_png_path: Path | None = None,
     render_card: bool = False,
+    generate_card: bool = True,
 ) -> NoonResult:
     """
-    Select one non-overlapping clinical source, dynamically generate BOTH the standalone X post
-    and an independent structured 16:9 card JSON (with LLM-selected layout_id & visual_motif
-    avoiding recent layouts), enforce <= 240 X-weighted chars, and render the card.
+    Select one non-overlapping clinical source, dynamically generate the standalone X post
+    (140-240 JP chars), and when `generate_card=True` (Morning slot), generate and render
+    the 16:9 card. For Noon slot (`generate_card=False`), skips card generation (text-only).
     """
+    need_card = bool(generate_card and slot != "next_noon")
     picked, was_reset = select_candidate_with_rotation(
         all_candidates,
         existing_ctx,
@@ -2352,7 +2389,7 @@ def _generate_single_clinical_post(
             )
             cycle = int(history_state.get("cycle", 1))
 
-    # 2. Unified dynamic LLM generation: X post + independent card JSON as a cohesive set
+    # 2. Unified dynamic LLM generation: X post (+ card JSON when need_card=True)
     if not post_text:
         prev_preview = _find_previous_preview(history_state, picked.source_id)
         llm_bundle = generate_clinical_post_and_card_via_llm(
@@ -2361,10 +2398,11 @@ def _generate_single_clinical_post(
             avoid_layouts=avoid_layouts,
             previous_post_preview=prev_preview,
             avoid_theme=picked.parent_theme,
+            generate_card=need_card,
         )
         if llm_bundle:
             post_text, structured_card = llm_bundle
-            generation_method = "kb_plus_llm_set"
+            generation_method = "kb_plus_llm_set" if need_card else "kb_plus_llm_text_only"
 
     # 3. Offline curated KB post fallback (only when LLM API key is unavailable)
     if not post_text and picked.post:
@@ -2387,6 +2425,33 @@ def _generate_single_clinical_post(
         "drafts_nlm_export": "リポジトリ内NotebookLM書き出し（drafts/）",
     }
 
+    seed_key = f"{slot}:{picked.source_id}:{picked.topic}"
+
+    if not need_card:
+        post_text = rewrite_post_to_x_limit(
+            post_text,
+            max_weighted_len=MAX_NOON_WEIGHTED_LEN,
+            layout_id="",
+            is_night=False,
+            is_clinical_standalone=True,
+            seed_key=seed_key,
+            slot=slot,
+        )
+        return NoonResult(
+            candidate=picked,
+            post=post_text,
+            cycle=cycle,
+            was_reset=was_reset,
+            source_origin_label=origin_labels.get(picked.origin, picked.origin),
+            generation_method=generation_method,
+            slot=slot,
+            layout_id="",
+            visual_motif="",
+            palette_id="",
+            card_file="",
+            flow_recommendation=None,
+        )
+
     card_spec = build_x_card_spec_from_noon(
         topic=picked.topic,
         post=post_text,
@@ -2398,8 +2463,7 @@ def _generate_single_clinical_post(
         structured_card=structured_card,
     )
 
-    # Final strict guard: unify half-width/punctuation, enforce <= 260 weighted chars (130 full-width)
-    seed_key = f"{slot}:{picked.source_id}:{picked.topic}"
+    # Final strict guard: unify half-width/punctuation, enforce max weighted length
     post_text = rewrite_post_to_x_limit(
         post_text,
         max_weighted_len=MAX_NOON_WEIGHTED_LEN,
@@ -2415,7 +2479,7 @@ def _generate_single_clinical_post(
         generate_x_card_files(card_spec, card_html_path, card_png_path, render=render_card)
         rendered_card_path = str(card_png_path)
 
-    image_name = card_png_path.name if card_png_path else ("x_card_morning.png" if slot == "next_morning" else "x_card_noon.png")
+    image_name = card_png_path.name if card_png_path else "x_card_morning.png"
     flow_rec = evaluate_google_flow_recommendation(
         image_filename=image_name,
         spec=card_spec,
@@ -2529,6 +2593,7 @@ def generate_next_clinical_posts(
             card_html_path=slot_spec.get("card_html_path"),
             card_png_path=slot_spec.get("card_png_path"),
             render_card=render_card,
+            generate_card=bool(slot_spec.get("generate_card", slot_name != "next_noon")),
         )
         results.append(result)
 

@@ -50,23 +50,23 @@ CARD_WIDTH = 1200
 CARD_HEIGHT = 675
 DEFAULT_X_HANDLE = "@pt110pt"
 
-MAX_X_POST_WEIGHTED_LEN = 260  # 全角130文字以内（X無料版上限140字=280ウェイトに対し余白確保）
+MAX_X_POST_WEIGHTED_LEN = 500  # 全角250文字以内（推奨140〜240文字＝280〜480ウェイト）
 
 MAX_TITLE_CHARS = 15           # 上段タイトルは1行（15文字以内）
-MAX_FOCUS_CHARS = 12           # 1ラベル8〜12文字以内（名詞・数値・記号）
-MAX_INTERP_CHARS = 24          # 短い数値・名詞・記号表現（文章コピペ厳禁）
+MAX_FOCUS_CHARS = 14           # 各カード見出し：10〜14文字以内（名詞・数値・記号）
+MAX_INTERP_CHARS = 15          # 超短い補足：10〜15文字以内（情報量の引き算）
 MAX_HEADER_CHARS = 10
 MAX_LABEL_CHARS = 10
 MAX_BADGE_CHARS = 24
 MAX_TOP_RIGHT_BADGE_CHARS = 10
-MAX_LOWER_POINT_CHARS = 22     # 下段2カラム補足は1行ずつ短く
+MAX_LOWER_POINT_CHARS = 22     # 廃止済み下段ボックス用（後方互換定数）
 MAX_ELEMENTS = 3
 MATRIX_ELEMENTS = 4
 
 SLOT_ALLOWED_LAYOUTS: dict[str, tuple[str, ...]] = {
-    "next_morning": ("layout_flow", "layout_hero", "layout_timeline"),
-    "next_noon": ("layout_matrix", "layout_grid"),
-    "evening": ("layout_cards",),
+    "next_morning": ("layout_hero", "layout_flow", "layout_matrix", "layout_timeline"),
+    "next_noon": (),  # 昼枠はテキストのみ（図解なし）
+    "evening": ("layout_cards", "layout_hero", "layout_flow"),
 }
 
 VALID_LAYOUT_IDS: tuple[str, ...] = (
@@ -289,139 +289,120 @@ PALETTES: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Slot-Specific X Post Prompt Rules (X Free Tier <= 130 full-width chars)
+# Slot-Specific X Post Prompt Rules (Human-Tone Clinical PT, 140-240 JP chars)
 # ---------------------------------------------------------------------------
 
-X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（X無料版対応・全時間帯共通）】
-- 改行・空白・絵文字込みで【全角130文字以内（X換算260ウェイト以内／上限140字に対し余白確保）】を厳守すること。
-- 英数字・記号（TKA, LSS, 90°, NG/OK, 13.5秒, 28kg など）は半角で統一して情報量を確保すること。
+X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（全時間帯共通・脱テンプレ／人間味重視）】
+- **ペルソナ・トーン**：臨床10年目の理学療法士が、現場でふと思った違和感・本音・経験則を同僚にボソッと共有するような自然で飾らないトーンで書くこと（※ただし「10年目」「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「〇年目」などの経験年数ラベル自体は本文に絶対に書かないこと）。
+- **文字数・段落構成**：
+  - 1行目（20〜30文字）は、具体的な現場の場面やよくある誤解・違和感からスッと入ること。
+  - 2〜3行ごとに空行を入れ、スマホのタイムラインで息苦しくなく読めるリズムで **140〜240文字程度（X換算280〜480ウェイト目安・最大500ウェイト以内）** に整えること。
+- **機械的な定型表現の完全禁止（違反即NG）**：
+  - 冒頭の `【〇〇：△△】` や `【〇〇】` のような見出し括弧を1行目に置かないこと。
+  - `NG：〜` / `OK：〜`、`NG:〜` / `OK:〜` のようなテンプレ対比形式を使わないこと。
+  - 末尾の `次の〇〇のカンペに👇`、`明日の評価前に1回だけ確認を👇`、`保存推奨`、`〜のカンペに👇` のような機械的定型CTAを絶対に使わないこと。
+- 英数字・記号（TKA, LSS, 90°, 13.5秒, 28kg など）は半角で統一すること。
 - **簡体字・文字化け厳禁**：必ず日本の常用漢字・標準日本語を使用し、中国語の簡体字（例：动→動、发→発、进→進、评→評、关节→関節、恢复→回復、训练→訓練、强度→強度、检查→検査、压→圧、软→軟、韧带→靭帯 など）を一切混入させないこと。
-- **文体の統一（厳守）**：1つの投稿内で「です・ます調（敬体）」と「だ・である調（常体・体言止め連発）」を混在させないこと。地の文の文末は敬体または常体のどちらか一方に統一する。
-- **自然な臨床日本語**：「必ず統合評価して判断に迷いをなくす」「〜を担保する」「〜に資する」のような硬い直訳調・翻訳調を避け、臨床現場のPTにスッと入る自然な言い回しにすること。
-- 「無難できれいなまとめ」は禁止。タイムラインで親指を止め、臨床でふと思い出す強い表現にすること。
-- 運動器理学療法に特化し、「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルは絶対に使わないこと。
-- 箇条書きやリスト内で助詞の「や」を2回以上連続させない（中黒「・」や読点「、」を使う）。
-- 指示口調（〜してください／〜しましょう／〜すべきです）や論文調の硬い文末（〜不適切です／〜示唆されています等）は禁止。
+- **文体の統一（厳守）**：1つの投稿内で「です・ます調（敬体）」と「だ・である調（常体）」を不自然に混在させず、自然な話し言葉・臨床メモの文体に統一すること。
+- **自然な臨床日本語**：「必ず統合評価して判断に迷いをなくす」「〜を担保する」「〜に資する」のような硬い直訳調・翻訳調や、論文調の硬い文末（〜不適切です／〜示唆されています等）、指示口調（〜してください／〜しましょう／〜すべきです）は禁止。
+- 箇条書きや文中で助詞の「や」を2回以上連続させない（中黒「・」や読点「、」を使う）。
 """
 
-X_POST_MORNING_RULES = """【朝（検索型：ストック・辞書型）の本文構成ルール】
-- 目的：検索流入とブックマーク（あとで臨床で見返す用）
-- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）
-- 1行目：`【{正式名称}：{略語}】{臨床のリアルな痛み・損失回避の1フレーズ}。`
-  ・NG例：`【人工膝関節全置換術：TKA】術後ROM評価の目安。`（無難なまとめは禁止）
-  ・OK例：`【人工膝関節全置換術：TKA】屈曲ばかり追うと歩行で詰まる。`
-  （※略語がない疾患・評価のみ `【{正式名称}】{損失回避の1フレーズ}。` 可）
-- 中段：一番大事な数値・基準を「主役1つ」に据え、他の条件・中止基準を短く箇条書き2点程度（`・〜`）で添える（各行末に句点「。」なし）。
-- 結び：「保存推奨」だけで終わらせず、「明日の評価前に1回だけ確認を👇」「次の歩行評価のカンペに👇」など、使う場面を浮かばせる1行で締める。
-- 検索最適化：略語と正式名称の両方、および評価テスト名・カットオフ値・術後日数などの検索ワードを自然に含めること。
+X_POST_MORNING_RULES = """【朝枠（臨床知見＋図解カード付き・リンクなし）の構成ルール】
+- 目的：現場で「たしかに」「これ見落としがちだよな」と腑に落ちて見返したくなる臨床メモ。
+- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）。
+- 1行目（20〜30文字）：冒頭に `【〜】` は置かず、具体的な臨床場面やよくある見落としから自然に入る。
+  ・NG例：`【人工膝関節全置換術：TKA】屈曲ばかり追うと歩行で詰まる。`
+  ・OK例：`TKA術後、屈曲角度ばかり追ってた時期がありました。`
+- 中段：2〜3行ごとに空行を入れつつ、経験則や文献の基準値・評価の急所を自分の言葉で噛み砕いて伝える（`NG：〜 / OK：〜` 形式は禁止）。
+- 結び：`次の〇〇のカンペに👇` のようなテンプレCTAは禁止。現場での実感や余韻の残る自然なひとことで締める。
 """
 
-X_POST_NOON_RULES = """【昼（タイムライン型：フロー・気づき型）の本文構成ルール】
-- 目的：親指を止める（スクロール停止）、共感・いいね・リポスト
-- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）
-- 1投稿＝1メッセージ。冒頭に【見出し】は置かない。
-- 1行目：「教科書の問い」ではなく「現場のヒヤリ・逆張り・思い込み」を突く短文（15〜20文字程度）で言い切る。
-  ・NG例：`ロッキングのない変性半月板断裂、まず筋トレだけで進めていませんか？`
-  ・OK例：`痛いまま筋トレ続けるほど、長引きます。`
-- 中段：曖昧な語尾（「〜になりやすい」「〜が大切です」）を削り、
-  `NG：{よくある対応}`
-  `OK：{修正した対応}`
-  の対比を短く置く。
-- 結び：口に出して言いたくなる短い合言葉（10〜15文字以内）＋ひとこと行動喚起。
-  ・例：`「翌日の反応が答え」これだけ覚えておけばOK。`
+X_POST_NOON_RULES = """【昼枠（テキストのみ・画像なし・リンクなし）の構成ルール】
+- 目的：タイムラインでふと手が止まる、現場の違和感・本音・気づきの短文投稿（図解画像は添付しない）。
+- note誘導リンク：なし（URL・note・ノート・記事・リンク・リプ欄は絶対禁止）。
+- 1行目（20〜30文字）：冒頭に `【〜】` は置かず、現場のリアルな場面・ヒヤリ・ちょっとした思い込みから入る。
+  ・NG例：`術後9か月なら安全、という思い込みはリスキーです。` / `NG：〜 OK：〜`
+  ・OK例：`痛いまま筋トレを続けて、翌日に腫れが引かない患者さん。`
+- 中段：2〜3行ごとに空行を入れ、`NG：〜 / OK：〜` のようなテンプレ対比は使わず、普通の会話や臨床の気づきとして「なぜズレるのか」「どこを見直すか」を140〜240文字程度で語る。
+- 結び：画像への誘導（「下の図解」等）やテンプレCTA（「カンペに👇」等）は絶対に入れず、テキスト単体で自然に言い切る。
 """
 
-X_POST_NIGHT_RULES = """【夜（note誘導型：深掘り・回遊型）の本文構成ルール】
-- 目的：公開済みnote記事への遷移・ファン化
-- note誘導リンク：あり（夜の投稿のみに限定。正規記事URLはコード側で末尾に1行だけ自動付与するため、本文内には `https://note.com/` 等のURLを一切出力しないこと）
-- 1行目：記事の核心・読むメリット（誰のどんな迷いが消えるか）を鋭く言い切る。
-- 中段：記事内で解説している臨床の急所を2〜3語（箇条書き2〜3点または簡潔な並列）で提示。
-- 結び：`続きはこちら` で締める（コード側で正規記事URLを直後に1行付与し、URL込みで全角130文字以内・X換算260ウェイト以内厳守）。
+X_POST_NIGHT_RULES = """【夜枠（note誘導型・URLは本文から完全分離）の構成ルール】
+- 目的：公開済みnote記事への自然な誘導（本文にURLを置かず、リプ欄へ案内する）。
+- **URL完全分離（絶対厳守）**：
+  - 本文中に `https://` `http://` `note.com` などのURLを**一切含めないこと**。
+  - `続きはこちら` のような定型フレーズや押し売り表現（`noteへ👇` `今すぐチェック` `必見` 等）も禁止。
+- 1行目（20〜30文字）：冒頭に `【〜】` は置かず、記事テーマにまつわる現場の迷い・違和感から自然に入る。
+- 中段：2〜3行ごとに空行を入れ、現場で判断がブレやすいポイントや、押さえておくと楽になる視点を140〜240文字程度で語る。
+- 結び：「整理したやつリプ欄に置いときます」「細かい判断軸はリプ欄に置いておきます」のように、押しつけがましくない自然なひとことで締める（URLはメール内の別欄『【リプライ欄用URL】』に記載される）。
 """
 
 # Backward-compatible alias
 X_POST_HYBRID_STYLE_RULES = X_POST_COMMON_RULES
 
 # ---------------------------------------------------------------------------
-# LLM Summarization Prompt (3-Tier Dark-Navy Subtraction Design Diagram JSON)
+# LLM Summarization Prompt (High-Readability Mobile-First Dark-Navy Card JSON)
 # ---------------------------------------------------------------------------
 
 X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォグラフィック・アートディレクターです。
-「文章のコピペ化」を厳禁とし、文を読まなくても0.5〜1秒で意味が頭に入る【3層構成・引き算デザイン】の16:9（1200×675px）図解カード専用JSONを設計してください。
+スマホのXタイムライン上で「拡大せずに一瞬で読める」【引き算デザイン・大文字・1点集中】の16:9（1200×675px）図解カード専用JSONを設計してください。
 
-【共通デザイン・視認性（絶対厳守）】
-- 背景：ダークネイビー（#0F172A）固定、フッターなし。
-- ラベル文字数：1ラベル【8〜12文字以内】に絞り、文章ではなく「名詞・数値・記号（×, ◎, →, ↑, ↓）」で表現すること。
-- 色の役割（固定）：シアン/ブルー＝正常・推奨（OK）・評価手順・臨床推論 ／ レッド/オレンジ＝中止基準・注意・NG対応 ／ ゴールド/ホワイト＝結論・重要数値・カットオフ値。
-- 本文（130文字）のコピペ・言い換え厳禁。本文に書ききれなかった数値・分岐・現場のコツを図解で補完すること。
+【スマホ即読・情報引き算の絶対ルール】
+- 背景：ダークネイビー（#0F172A）固定。
+- **下段ボックス廃止**：下段の「臨床のコツ」「根拠・補足」ボックスは廃止したため、`clinical_points` / `right_column_points` は出力しないこと（空配列にする）。補足は投稿本文側で語る。
+- **極限の文字数引き算**：
+  - `conclusion_title`：1行・全角15文字以内（疑問形・途中切れ禁止）。
+  - 各要素の `focus`（見出し）：**10〜14文字以内**（名詞・数値・記号で短く言い切る）。
+  - 各要素の `interpretation`（超短い補足）：**10〜15文字以内**（余白を広げてスマホ縮小でも潰れない長さにする）。
+- **視覚的な1点集中（メリハリ）**：
+  - 1枚の中で「一番最初に目が行く主役要素」を1つに絞る。
+  - 明確な数字（例：`50%`, `5回`, `80°`, `13.5秒`）があるテーマは積極的に `layout_hero` を選び、特大数字を主役にする。
+  - 比較・対比が核のテーマは `layout_matrix`（赤系NG × vs シアン/エメラルドOK ◎）を選ぶ。
+  - 評価手順・3ステップが核のテーマは `layout_flow`（最重要1ステップを `spotlight_index` で強調）または `layout_cards`（夜用・右端の結論カードを強調）を選ぶ。
+- 本文の丸コピペ・言い換えは禁止。本文を補完する数値・基準・対比を短い単語で構造化すること。
 
-【3層レイアウト構造】
-1. **上段（結論ヘッダー＋バッジ）**：
-   - `conclusion_title`：**1行・全角15文字以内**の強い結論タイトル（疑問形・途中切れ禁止）。
-   - `title_highlight`：`conclusion_title` 内で強調する最重要語句（必ず部分文字列）。
-   - `badge`（左上バッジ・全角24文字以内）：**朝・夜は必ず「疾患名・評価名」を入れる**（例：`人工膝関節全置換術（TKA）` `腰部脊柱管狭窄症（LSS）` `BBS評価`）。画像単体で何のカンペか即判別できるようにする。
-   - `top_right_badge`（右上バッジ・全角10文字以内）：用途タグ（例：`検索カンペ` `臨床対比` `誤解→修正` `記事まとめ`）。
-
-2. **中段（時間帯＆構造タイプ別の図解・厳密マッピング）**：
-   - **朝（検索型：`slot = next_morning`）**：
-     - **型A（手順・評価フロー）→ `"layout_flow"`**：ステップ・矢印分岐フロー図（`elements` 3項目）。
-       ※最重要の数値・カットオフ値または決定的分岐の1箇所を `spotlight_index`（1〜3）で指定し、ゴールド/ホワイトで1.5〜2倍サイズに強調する。
-     - **型C（文献・基準値）→ `"layout_hero"`**：数値・基準メーター／テーブル型（`big_number` に最重要数値・カットオフ値、`big_number_label` に短い見出し、`elements` 3項目に条件・中止基準）。
-       ※`big_number` は明確な臨床数値・カットオフ値・割合のみ（単なる項目数「3原則」等は禁止）。
-     - （補助）動作・姿勢の因果遷移のみ `"layout_timeline"` 可（時期別プロトコル・フェーズ管理には使用禁止）。
-   - **昼（タイムライン型：`slot = next_noon`）**：
-     - **型B（比較・鑑別）→ `"layout_matrix"`**（`matrix_mode: "ng_ok"` 固定）：2カラム対比型（左：赤系NG `×` 2項目 ／ 右：シアン系OK `◎` 2項目、`elements` 計4項目）。
-       ※`elements[0].label == elements[2].label`、`elements[1].label == elements[3].label` の対称見出しを揃え、各 `focus` は極限まで短く【8〜10文字目安】に絞る。左NG側に解決策を混入させない。
-     - **型D（リスク・注意）→ `"layout_grid"`**：矢印1本で示す「誤解→修正」構造図（`elements` は**ちょうど2項目**：`elements[0]`＝左・赤系 `×` 誤解/NG、`elements[1]`＝右・シアン系 `◎` 修正/OK）。
-       ※各 `focus` は【8〜10文字目安】の超短文、`interpretation` は14文字以内の名詞・数値・記号で0.5秒で意味が入る構造にする。
-   - **夜（note誘導型：`slot = evening`）**：
-     - **3要素サマリーカード → `"layout_cards"`**：読むと解決する3つのポイントをアイコン＋短文3つで並列配置（`elements` 3項目、各要素に `icon` 指定）。
-
-3. **下段（2カラム補足：臨床のコツ・注意点）**：
-   - 本文（130文字）と重複させず、「書ききれなかった現場のひとこと補足」や「中止基準・根拠」を**各カラム1行（1項目、最大2項目・各全角20文字以内・体言止め・句点なし）**で短く配置する。
-   - 左カラム `clinical_points`（💡臨床のコツ）：1〜2項目
-   - 右カラム `right_column_mode`（`"caution"`＝⚠中止基準・注意 ／ `"evidence"`＝📌根拠・補足）& `right_column_points`：1〜2項目
+【構造タイプ別の指定】
+- **数字強調型 (`layout_hero`)**：`big_number`（特大数値：例 `50%`, `5回`, `13.5秒`）、`big_number_label`（10文字以内）、`hero_metric_type`（`ratio` または `cutoff`）、`elements` 3項目（各 `focus` 10〜14字、`interpretation` 10〜15字）。※単なる項目数「3原則」等は `big_number` 禁止。
+- **NG/OK比較型 (`layout_matrix`, `matrix_mode: "ng_ok"`)**：左NG `×` 2項目＋右OK `◎` 2項目の計4要素。`elements[0].label == elements[2].label`、`elements[1].label == elements[3].label` で対称見出しを揃え、`left_header` に `NG`/`×`、`right_header` に `OK`/`◎` を含めないこと。
+- **3ステップ・評価フロー型 (`layout_flow`)**：`elements` 3項目。最重要1箇所を `spotlight_index`（1〜3）で指定。
+- **動作連鎖メカニズム型 (`layout_timeline`)**：動作・姿勢の因果遷移のみ（原因→代償→正解の3項目）。
+- **夜用・3要素サマリー型 (`layout_cards`)**：`elements` 3項目（各要素に `icon` 指定。3番目を最重要の結論カードとして強調表示）。
 
 【visual_motif の選択（レイアウト整合厳守）】
   - `layout_flow`：`"flow_eval"` / `"cluster_test"`
   - `layout_hero`：`"metric"`
   - `layout_matrix`：`"compare_chart"` / `"compare_load"` / `"compare_posture"`
-  - `layout_grid`：`"alert"`
   - `layout_cards`：`"cards_evidence"` / `"cards_mechanism"`
   - `layout_timeline`：`"posture"` / `"joint"` / `"emg"`（動作遷移のみ）
 
 【出力JSONスキーマ（厳守）】
 {
   "article_type": "A | B | C | D",
-  "layout_id": "layout_flow | layout_hero | layout_matrix | layout_grid | layout_cards | layout_timeline",
-  "visual_motif": "flow_eval | cluster_test | metric | compare_chart | compare_load | compare_posture | alert | cards_evidence | cards_mechanism | posture | joint | emg",
-  "badge": "全角24文字以内の左上バッジ（朝・夜は疾患名・評価名を必須記載）",
-  "top_right_badge": "全角10文字以内の右上バッジ（例: '検索カンペ', '臨床対比', '誤解→修正', '記事まとめ'）",
+  "layout_id": "layout_hero | layout_flow | layout_matrix | layout_cards | layout_timeline",
+  "visual_motif": "metric | flow_eval | cluster_test | compare_chart | compare_load | compare_posture | cards_evidence | cards_mechanism | posture | joint | emg",
+  "badge": "全角24文字以内の左上バッジ（疾患名・評価名を記載）",
+  "top_right_badge": "全角10文字以内の右上バッジ（例: '数値基準', '評価フロー', 'NG/OK対比', '記事要点'）",
   "conclusion_title": "1行・全角15文字以内の強い結論タイトル（疑問形・途中切れ禁止）",
   "title_highlight": "conclusion_title内の強調語句（部分文字列）",
   "spotlight_index": 2,
   "relation_type": "contrast または flow",
   "matrix_mode": "ng_ok（layout_matrix時。他は空文字）",
   "hero_metric_type": "ratio または cutoff（layout_hero時。他は空文字）",
-  "left_header": "layout_matrix時の左見出し（8字以内。'NG'や'×'はコード側で『× NG：』として自動付与するため絶対に含めない。例: '期間依存', '痛みだけ見る'。他は空文字）",
-  "right_header": "layout_matrix時の右見出し（8字以内。'OK'や'◎'はコード側で『◎ OK：』として自動付与するため絶対に含めない。例: '多面的評価', '機能で判断'。他は空文字）",
-  "big_number": "layout_hero時の特大数値（例: '90°', '13.5秒', '53%'。他は空文字）",
+  "left_header": "layout_matrix時の左見出し（8字以内。NG/×は含めない。他は空文字）",
+  "right_header": "layout_matrix時の右見出し（8字以内。OK/◎は含めない。他は空文字）",
+  "big_number": "layout_hero時の特大数値（例: '50%', '5回', '80°'。他は空文字）",
   "big_number_label": "big_numberの短い補足（10字以内。他は空文字）",
   "gauge_pct": 65,
   "elements": [
-    {"symbol": "①|②|③|×|◎", "icon": "layout_cards時のみ（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "8字以内のタグ（名詞・記号）", "focus": "8〜12文字以内（昼は8〜10文字目安）の名詞・数値・記号", "interpretation": "16文字以内の短い数値・条件・記号"}
-  ],
-  "clinical_points": ["下段左：現場のひとこと補足（20字以内・1行）"],
-  "right_column_mode": "caution または evidence",
-  "right_column_title": "中止基準・注意 または 根拠・補足",
-  "right_column_points": ["下段右：中止基準または根拠（20字以内・1行）"]
+    {"symbol": "①|②|③|×|◎", "icon": "layout_cards時のみ（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "8字以内の短いタグ", "focus": "10〜14文字以内の見出し（名詞・数値・記号）", "interpretation": "10〜15文字以内の超短い補足"}
+  ]
 }
 
 【絶対禁止事項】
-- 中国語の簡体字（例：动→動、发→発、进→進、关节→関節 等）や文字化け文字の混入（必ず日本の常用漢字を使用すること）。
-- layout_matrixの `left_header` に `NG`/`×` を、`right_header` に `OK`/`◎` を含めること（コード側で自動付与するため重複禁止）。
-- 投稿本文の箇条書きをそのまま要約・転記すること（文章のコピペ化厳禁）。
-- 助詞の「や」を2回以上連続させること（中黒「・」や読点「、」を使う）。
+- 中国語の簡体字（例：动→動、发→発、进→進、关节→関節 等）や文字化け文字の混入。
+- layout_matrixの `left_header` に `NG`/`×`、`right_header` に `OK`/`◎` を含めること。
+- 助詞の「や」を2回以上連続させること。
 - 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数表記。
 - 固定プレースホルダー文言・英語メタラベル・根拠なき数値の捏造・単語の途中切れ。
 - JSONオブジェクトのみを出力すること（コードフェンスや解説文なし）。
@@ -1376,52 +1357,40 @@ def rewrite_post_to_x_limit(
     slot: str = "",
 ) -> str:
     """
-    Strictly enforce the 260 X-weighted character limit (<= 130 full-width chars for X Free Tier).
-    If post_text exceeds max_weighted_len, automatically rewrites it via LLM
-    (preserving slot-specific structure, half-width alphanumerics, URL for night, and forbidden-word rules)
-    so the final text ALWAYS fits <= max_weighted_len before email generation.
+    Enforce the X-weighted character ceiling (default 500 = 250 full-width chars; target 140-240 JP chars).
+    For Night posts, URLs are strictly stripped from the body (separated into the email's reply-URL section).
     """
     current = normalize_post_punctuation((post_text or "").strip(), slot=slot)
+    if is_night:
+        clean_lines = [URL_RE.sub("", ln).strip() for ln in current.splitlines()]
+        current = normalize_post_punctuation("\n".join(clean_lines), slot=slot)
     if x_weighted_length(current) <= max_weighted_len:
         return current
 
-    # For Night posts with embedded URL, preserve the canonical article URL (never a bare base URL like https://note.com/)
-    preserved_url = ""
-    if is_night:
-        all_urls = URL_RE.findall(current)
-        note_article_urls = [u for u in all_urls if re.search(r"note\.com/[^/\s]+/n/[a-zA-Z0-9]+", u)]
-        if note_article_urls:
-            preserved_url = note_article_urls[-1]
-        elif all_urls:
-            preserved_url = all_urls[-1]
     effective_slot = slot or ("evening" if is_night else "next_noon")
 
     slot_structure_hint = {
-        "next_morning": "朝（検索型）：1行目【正式名称：略語】損失回避フレーズ。→中段：主役数値1つ＋箇条書き2点→結び：使う場面が浮かぶ一言👇",
-        "next_noon": "昼（タイムライン型）：1行目：15〜20字の言い切り短文→中段：NG：〜 / OK：〜対比→結び：10〜15字の合言葉＋一言",
-        "evening": "夜（note誘導型）：1行目：核心・読むメリット→中段：臨床の急所2〜3語→結び：続きはこちら＋note URL",
+        "next_morning": "朝枠（図解付き・リンクなし）：1行目20〜30字の現場場面/誤解→2〜3行ごとに空行→140〜240字の自然な臨床メモ",
+        "next_noon": "昼枠（テキストのみ・リンクなし）：1行目20〜30字の現場の違和感→2〜3行ごとに空行→140〜240字の短文投稿",
+        "evening": "夜枠（note誘導・URL分離）：1行目20〜30字の現場の迷い→2〜3行ごとに空行→140〜240字→結びは『整理したやつリプ欄に置いときます』等（URL禁止）",
     }.get(effective_slot, "")
 
     standalone_rule = (
         "- 『note』『ノート』『記事』『URL』『リンク』『リプ欄』は絶対に使用しないこと。\n"
         if is_clinical_standalone
-        else (
-            f"- 末尾の正規note URL（{preserved_url}）のみを1行だけ残し、https://note.com/ のような余計なベースURLや重複URLは絶対に出力しないこと。URL込みで全角130文字以内（X換算{max_weighted_len}ウェイト以内）に収めること。\n"
-            if preserved_url
-            else "- 本文中にURL（https://note.com/ 等）は含めないこと。押し売り文言（今すぐチェック・必見等）は禁止。\n"
-        )
+        else "- 本文中にURL（https://note.com/ 等）は絶対に含めないこと。押し売り文言（今すぐチェック・必見・続きはこちら等）は禁止。\n"
     )
     sys_prompt = (
-        "あなたは運動器理学療法のX投稿編集者です。"
+        "あなたは臨床現場の理学療法士として、X投稿を自然な日本語に整える編集者です。"
         f"与えられたX投稿文の意味と構成（{slot_structure_hint}）を保ったまま、"
-        f"**必ず全角130文字以内（X換算{max_weighted_len}ウェイト以内・改行/空白/絵文字込み）**に簡潔にリライトしてください。\n"
+        f"**140〜240文字程度（X換算{max_weighted_len}ウェイト以内・2〜3行ごとに空行）**に整えてリライトしてください。\n"
         "【厳守ルール】\n"
+        "- 冒頭の『【〇〇：△△】』『【〇〇】』、中段の『NG：〜 / OK：〜』、末尾の『次の〇〇のカンペに👇』のような機械的テンプレ表現は絶対禁止。\n"
         "- 必ず日本の常用漢字を使用し、中国語の簡体字（例：动→動 等）を混入させないこと。\n"
-        "- 1つの投稿内で「です・ます調」と「だ・である調」を混在させず、臨床現場のPTにスッと入る自然な日本語にすること。\n"
-        "- 英数字・記号（TKA, LSS, 90°, NG/OK 等）は半角で統一すること。\n"
-        "- 「無難できれいなまとめ」にせず、現場で指が止まる強い表現を維持すること。\n"
+        "- 1つの投稿内で「です・ます調」と「だ・である調」を不自然に混在させず、現場の本音・経験則トーンに統一すること。\n"
+        "- 英数字・記号（TKA, LSS, 90° 等）は半角で統一すること。\n"
         f"{standalone_rule}"
-        "- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「1〜5年目」「〇年目」などの経験年数ラベルや助詞「や」の連続は絶対に使わないこと。\n"
+        "- 「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「10年目」「〇年目」などの経験年数ラベルや助詞「や」の連続は絶対に使わないこと。\n"
         "- 単語の途中切れや意味の欠落を起こさず、自然な日本語で本文のみ出力すること（前置き・コードブロック禁止）。"
     )
 
@@ -1438,15 +1407,8 @@ def rewrite_post_to_x_limit(
             break
         rewritten = re.sub(r"^```[a-zA-Z0-9_-]*\s*|\s*```$", "", rewritten).strip()
         if is_night:
-            # Strip any stray/base URLs before cleanly appending preserved_url once
-            clean_lines = []
-            for ln in rewritten.splitlines():
-                stripped_ln = URL_RE.sub("", ln).strip()
-                if stripped_ln and stripped_ln != "/":
-                    clean_lines.append(stripped_ln)
+            clean_lines = [URL_RE.sub("", ln).strip() for ln in rewritten.splitlines()]
             rewritten = "\n".join(clean_lines)
-            if preserved_url:
-                rewritten = f"{rewritten}\n{preserved_url}" if rewritten else preserved_url
         rewritten = normalize_post_punctuation(rewritten, slot=effective_slot)
         if x_weighted_length(rewritten) <= max_weighted_len:
             print(
@@ -1456,19 +1418,9 @@ def rewrite_post_to_x_limit(
             return rewritten
         candidate = rewritten
 
-    # Offline / API-unavailable safety net: condense parentheticals or trim excess lines while keeping URL/CTA
+    # Offline / API-unavailable safety net: condense parentheticals or trim excess lines while keeping paragraph structure
     lines = [ln.strip() for ln in candidate.splitlines() if ln.strip()]
-    if preserved_url:
-        non_url = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines if preserved_url not in ln]
-        while non_url:
-            rebuilt = normalize_post_punctuation("\n".join(non_url) + "\n" + preserved_url, slot=effective_slot)
-            if x_weighted_length(rebuilt) <= max_weighted_len:
-                return rebuilt
-            if len(non_url) > 2:
-                non_url.pop(-2)
-            else:
-                break
-    elif len(lines) >= 2:
+    if len(lines) >= 2:
         cta = lines[-1]
         body_lines = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines[:-1]]
         rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta, slot=effective_slot)
@@ -2100,38 +2052,8 @@ def validate_x_card_dict(
                     errors.append(f"takeawayがelements[{i}]と重複しています")
                     break
 
-    # Lower 2-column deep-dive validation (clinical_points & right_column_points)
+    # Lower 2-column box is abolished to maximize readability & vertical whitespace.
     lower_texts: list[str] = []
-    has_lower_data = (
-        isinstance(clinical_points, list) and len(clinical_points) > 0
-    ) or (
-        isinstance(right_column_points, list) and len(right_column_points) > 0
-    )
-    if require_lower_section or has_lower_data:
-        if right_column_mode and right_column_mode not in ("caution", "evidence"):
-            errors.append(
-                f"right_column_modeが不正です（'caution'または'evidence'を指定してください: {right_column_mode}）"
-            )
-        for col_key, col_val in (("clinical_points", clinical_points), ("right_column_points", right_column_points)):
-            if not isinstance(col_val, list) or not (1 <= len(col_val) <= 2):
-                errors.append(f"{col_key}は1〜2項目の配列（各1行で短く）にしてください")
-                continue
-            cleaned_col: list[str] = []
-            for p_idx, item in enumerate(col_val, start=1):
-                pt = str(item or "").strip()
-                if not pt:
-                    errors.append(f"{col_key}[{p_idx}]が空です")
-                    continue
-                if _visual_len(pt) > MAX_LOWER_POINT_CHARS + 1.0 or _has_incomplete_ending(pt):
-                    errors.append(
-                        f"{col_key}[{p_idx}]不正（全角{MAX_LOWER_POINT_CHARS}字以内・途中切れ禁止）: {pt}"
-                    )
-                for prev_pt in cleaned_col:
-                    if _is_duplicate_text(pt, prev_pt):
-                        errors.append(f"{col_key}内で項目が重複しています: {pt}")
-                        break
-                cleaned_col.append(pt)
-                lower_texts.append(pt)
 
     joined = " ".join(
         [badge_val, top_right_badge, title, takeaway, left_header, right_header, section_header, big_number_label, right_column_title]
@@ -2264,22 +2186,17 @@ def summarize_for_x_card_via_llm(
         )
     if slot == "next_morning":
         extra_rules += (
-            "\n【時間帯指定：朝（検索型）】\n"
-            "- 型A（手順・評価フロー）なら layout_flow、型C（文献・基準値）なら layout_hero を選択すること。\n"
+            "\n【時間帯指定：朝枠（スマホ即読・情報引き算カード）】\n"
+            "- 明確な数字（50%、5回、80°、13.5秒等）があるテーマは layout_hero（特大数字主役）、対比なら layout_matrix、手順なら layout_flow を選択すること。\n"
             "- バッジ(badge)には疾患名・評価名を必ず記載すること。\n"
-            "- 最重要の数値・カットオフ値または決定的分岐の1箇所を spotlight_index（1〜3）または big_number で強調すること。\n"
-        )
-    elif slot == "next_noon":
-        extra_rules += (
-            "\n【時間帯指定：昼（タイムライン型）】\n"
-            "- 型B（比較・鑑別）なら layout_matrix（matrix_mode: 'ng_ok'）、型D（リスク・注意）なら layout_grid（矢印1本『誤解→修正』・2要素）を選択すること。\n"
-            "- 各focusは8〜10文字目安の超短文にし、NG(×)とOK(◎)の視覚コントラストを最大化すること。\n"
+            "- 下段の補足ボックス（clinical_points / right_column_points）は廃止済みのため出力しないこと。\n"
         )
     elif slot == "evening":
         extra_rules += (
-            "\n【時間帯指定：夜（note誘導型）】\n"
-            "- layout_cards（3要素サマリーカード：アイコン＋短文3つ並列）を必ず選択すること。\n"
+            "\n【時間帯指定：夜枠（note誘導・スマホ即読カード）】\n"
+            "- 明確な数字が主役なら layout_hero、3要点まとめなら layout_cards、手順なら layout_flow を選択すること。\n"
             "- バッジ(badge)には疾患名・評価名を必ず記載すること。\n"
+            "- 下段の補足ボックス（clinical_points / right_column_points）は廃止済みのため出力しないこと。\n"
         )
     if linked_post:
         post_bullets = _extract_post_bullets(linked_post)
@@ -2310,9 +2227,10 @@ def summarize_for_x_card_via_llm(
 
     post_section = f"\n【参考：生成済みのX投稿文（切り貼り禁止・テーマ整合のみ確認）】\n{linked_post}\n" if linked_post else ""
     base_user_prompt = (
-        "以下の臨床記事・知見データから、X投稿文とは独立した3層構成・引き算デザインの図解カード専用JSONを作成してください。\n"
+        "以下の臨床記事・知見データから、スマホのXタイムラインで拡大せず一瞬で読める図解カード専用JSONを作成してください。\n"
         f"※文字数上限（全角換算・厳守）：conclusion_titleは1行・{MAX_TITLE_CHARS}字以内、labelは{MAX_LABEL_CHARS}字以内、"
-        f"focusは{'8〜10' if slot == 'next_noon' else f'8〜{MAX_FOCUS_CHARS}'}字以内、interpretationは{MAX_INTERP_CHARS}字以内。\n"
+        f"focusは10〜{MAX_FOCUS_CHARS}字以内、interpretationは10〜{MAX_INTERP_CHARS}字以内。\n"
+        "※下段補足ボックスは廃止のため clinical_points / right_column_points は出力しないでください。\n"
         "※単語や文節の途中切れ・単語割れ・プレースホルダー・空文字・重複を一切含めないこと。\n"
         f"{extra_rules}"
         f"{post_section}\n"
@@ -2339,7 +2257,7 @@ def summarize_for_x_card_via_llm(
             mode=mode,
             post_text=linked_post,
             avoid_layouts=effective_avoid,
-            require_lower_section=True,
+            require_lower_section=False,
             slot=slot,
         )
         if not errs:
@@ -2944,15 +2862,15 @@ def _select_single_warning_index(elems: list[XCardElement]) -> int | None:
 
 
 def _title_font_size(title: str, *, has_lower: bool = False) -> int:
-    """Strictly 38-44px single-line bold title."""
+    """Enlarged 46-56px single-line bold title optimized for mobile timeline readability."""
     n = _visual_len(title)
-    if n <= 11:
-        return 44
-    if n <= 13:
-        return 42
-    if n <= 15:
-        return 40
-    return 38
+    if n <= 10:
+        return 56
+    if n <= 12:
+        return 52
+    if n <= 14:
+        return 48
+    return 44
 
 
 def _card_focus_font_size(
@@ -2962,58 +2880,58 @@ def _card_focus_font_size(
     compact: bool = False,
     is_spotlight: bool = False,
 ) -> int:
-    """Minimum 24px (22px+ global floor); spotlighted morning metric/branch is 1.5-2x (40-46px)."""
+    """Enlarged mobile-first point heading (>= 30px standard, 46-54px spotlight)."""
     lines = [ln.strip() for ln in (focus or "").splitlines() if ln.strip()] or [focus or ""]
     max_line = max(_visual_len(ln) for ln in lines)
     n = _visual_len(focus)
     if is_spotlight:
         if max_line <= 7 and n <= 9:
-            return 46
+            return 54
         if max_line <= 10 and n <= 12:
-            return 42
-        return 38
+            return 48
+        return 42
     if is_matrix:
         if max_line <= 8 and n <= 10:
-            return 30
-        if max_line <= 10 and n <= 12:
-            return 27
-        return 24
+            return 38
+        if max_line <= 11 and n <= 13:
+            return 34
+        return 30
     if compact:
         if max_line <= 8 and n <= 10:
-            return 28
+            return 36
         if max_line <= 11 and n <= 13:
-            return 26
-        return 24
-    if max_line <= 9 and n <= 11:
-        return 32
-    if max_line <= 12 and n <= 14:
-        return 28
-    return 24
+            return 33
+        return 30
+    if max_line <= 8 and n <= 10:
+        return 40
+    if max_line <= 11 and n <= 13:
+        return 36
+    return 32
 
 
 def _card_interp_font_size(interp: str, *, is_matrix: bool = False, compact: bool = False) -> int:
-    """Strictly >= 22px for scannability on mobile."""
+    """Enlarged >= 25px concise supplement for instant mobile scannability."""
     n = _visual_len(interp)
     if is_matrix:
-        return 23 if n <= 14 else 22
+        return 28 if n <= 11 else 25
     if compact:
-        return 23 if n <= 16 else 22
+        return 28 if n <= 12 else 25
+    if n <= 11:
+        return 30
     if n <= 14:
-        return 25
-    if n <= 20:
-        return 23
-    return 22
+        return 28
+    return 26
 
 
 def _big_num_font_size(num_str: str) -> int:
     n = len(num_str)
     if n <= 3:
-        return 84
+        return 116
     if n <= 5:
-        return 74
+        return 96
     if n <= 7:
-        return 60
-    return 48
+        return 80
+    return 64
 
 
 def _render_highlighted_title(title: str, highlight: str = "") -> str:
@@ -3203,7 +3121,7 @@ def _svg_hero_ratio(big_num: str, big_lbl: str, pct: int, p: dict[str, str]) -> 
     angle_rad = math.radians((pct / 100.0) * 360.0 - 90.0)
     dot_x = cx + r * math.cos(angle_rad)
     dot_y = cy + r * math.sin(angle_rad)
-    num_px = _big_num_font_size(big_num or f"{pct}%")
+    num_px = min(_big_num_font_size(big_num or f"{pct}%"), 72)
     rem_pct = max(0, 100 - pct)
 
     return f"""
@@ -4049,42 +3967,10 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
 
 def _render_lower_section(spec: XCardSpec, p: dict[str, str]) -> str:
     """
-    Lower Tier (2-Column Concise Supplement, NO footer bar, >= 22px font):
-      - Left : 💡 臨床のコツ (1-2 concise lines, Cyan accent)
-      - Right: ⚠ 中止基準・注意 (Red/Orange) OR 📌 根拠・補足 (Gold/Cyan)
+    Abolished lower 2-column supplement boxes ('臨床のコツ' / '根拠・補足').
+    Vertical space is reallocated to enlarged typography and breathing room for mobile scannability.
     """
-    clin = [pt for pt in (spec.clinical_points or [])[:2] if pt.strip()]
-    right_pts = [pt for pt in (spec.right_column_points or [])[:2] if pt.strip()]
-    if not clin and not right_pts:
-        return ""
-
-    is_caution = (spec.right_column_mode or "caution") == "caution"
-    right_icon = "⚠" if is_caution else "📌"
-    right_title = spec.right_column_title or ("中止基準・注意" if is_caution else "根拠・補足")
-    right_cls = "is-caution" if is_caution else "is-evidence"
-
-    def _bullets_html(items: list[str], dot_cls: str) -> str:
-        parts: list[str] = []
-        for pt in items:
-            vlen = _visual_len(pt)
-            sz_style = ' style="font-size:18px;"' if vlen > 22 else (' style="font-size:20px;"' if vlen > 19 else "")
-            parts.append(
-                f'<div class="lower-bullet"{sz_style}><span class="lower-dot {dot_cls}"></span><span>{_esc(pt)}</span></div>'
-            )
-        return "".join(parts)
-
-    return f"""
-    <div class="lower-stage">
-      <div class="lower-col is-clinical">
-        <div class="lower-head is-clinical"><span class="lower-ico">💡</span><span>臨床のコツ</span></div>
-        <div class="lower-list">{_bullets_html(clin, "is-clinical")}</div>
-      </div>
-      <div class="lower-col {right_cls}">
-        <div class="lower-head {right_cls}"><span class="lower-ico">{right_icon}</span><span>{_esc(right_title)}</span></div>
-        <div class="lower-list">{_bullets_html(right_pts, right_cls)}</div>
-      </div>
-    </div>
-    """
+    return ""
 
 
 def build_x_card_html(spec: XCardSpec) -> str:
@@ -4133,8 +4019,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     background-color: {sc["bg"]};
     background-image:
       radial-gradient(rgba(148, 163, 184, 0.10) 1.2px, transparent 1.2px),
-      radial-gradient(circle at 86% 12%, rgba(6, 182, 212, 0.14) 0%, transparent 45%),
-      radial-gradient(circle at 14% 88%, rgba(251, 191, 36, 0.08) 0%, transparent 45%);
+      radial-gradient(circle at 86% 12%, {p["bg_glow_1"]} 0%, transparent 48%),
+      radial-gradient(circle at 14% 88%, {p["bg_glow_2"]} 0%, transparent 48%);
     background-size: 24px 24px, 100% 100%, 100% 100%;
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
     color: {sc["text"]};
@@ -4143,56 +4029,52 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow-wrap: break-word;
   }}
 
-  /* Top semantic accent bar (Cyan -> Gold) */
+  /* Top semantic accent bar (Theme Accent -> Gold) */
   .top-bar {{
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 7px;
-    background: linear-gradient(90deg, {sc["ok_main"]} 0%, {sc["ok_bright"]} 55%, {sc["gold_main"]} 100%);
+    height: 8px;
+    background: linear-gradient(90deg, {p["accent"]} 0%, {p["accent_bright"]} 55%, {sc["gold_main"]} 100%);
   }}
 
   .canvas {{
     width: {CARD_WIDTH}px;
     height: {CARD_HEIGHT}px;
-    padding: 20px 34px 22px;
+    padding: 24px 36px 28px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
     overflow: hidden;
   }}
-  .canvas.has-lower {{
-    padding: 18px 32px 18px;
-    gap: 12px;
-  }}
 
-  /* Header: Single-line 38-44px Title + >= 22px Disease/Eval Badge */
+  /* Header: Single-line 44-56px Title + 24px Disease/Eval Badge */
   .header {{
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
     flex-shrink: 0;
   }}
   .header-meta {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 14px;
   }}
   .header-right-meta {{
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     flex-shrink: 0;
   }}
   .cat-badge {{
     display: inline-flex;
     align-items: center;
-    padding: 4px 16px;
+    padding: 5px 18px;
     border-radius: 999px;
-    background: {sc["ok_soft"]};
-    border: 1.5px solid {sc["ok_main"]};
-    color: {sc["ok_text"]};
-    font-size: 22px;
+    background: {p["accent_soft"]};
+    border: 2px solid {p["accent"]};
+    color: {p["accent_bright"]};
+    font-size: 24px;
     font-weight: 900;
     letter-spacing: 0.03em;
     white-space: nowrap;
@@ -4200,18 +4082,18 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .top-right-badge {{
     display: inline-flex;
     align-items: center;
-    padding: 4px 14px;
+    padding: 5px 16px;
     border-radius: 999px;
     background: {sc["gold_soft"]};
-    border: 1.5px solid {sc["gold_main"]};
+    border: 2px solid {sc["gold_main"]};
     color: {sc["gold_text"]};
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 900;
     letter-spacing: 0.03em;
     white-space: nowrap;
   }}
   .handle {{
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 800;
     color: {sc["dim"]};
     letter-spacing: 0.02em;
@@ -4220,16 +4102,16 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .title {{
     font-size: {title_px}px;
     font-weight: 900;
-    line-height: 1.15;
+    line-height: 1.16;
     color: {sc["white"]};
     letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.40);
   }}
   .title-accent {{
-    color: {sc["gold_main"]};
+    color: {p["accent_bright"] if layout_id in ("layout_flow", "layout_timeline") else sc["gold_main"]};
   }}
 
   /* Main Stage */
@@ -4308,23 +4190,25 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 22px;
-    padding: 14px 18px 16px;
+    border-radius: 24px;
+    padding: 18px 22px 20px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
   }}
   .panel-ng {{
+    flex: 0.92;
     background: #1B1523;
-    border: 2.5px solid {sc["ng_main"]};
-    border-top: 7px solid {sc["ng_main"]};
+    border: 2.5px solid rgba(239, 68, 68, 0.78);
+    border-top: 8px solid {sc["ng_main"]};
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
   }}
   .panel-ok, .panel-side-b {{
-    background: #102438;
-    border: 2.5px solid {sc["ok_main"]};
-    border-top: 7px solid {sc["ok_bright"]};
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+    flex: 1.08;
+    background: linear-gradient(160deg, #0D2938 0%, #102438 100%);
+    border: 3px solid {p["pos_strong"]};
+    border-top: 9px solid {p["pos_strong"]};
+    box-shadow: 0 16px 36px rgba(16, 185, 129, 0.18);
   }}
   .panel-side-a {{
     background: #132034;
@@ -4603,19 +4487,19 @@ def build_x_card_html(spec: XCardSpec) -> str:
     min-width: 0;
   }}
   .stat-spotlight {{
-    width: 45%;
+    width: 49%;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: #131F33;
-    border: 3px solid {sc["gold_main"]};
-    border-radius: 24px;
-    padding: 16px 20px;
+    background: linear-gradient(155deg, #16243B 0%, #101B2E 100%);
+    border: 3.5px solid {sc["gold_main"]};
+    border-radius: 26px;
+    padding: 22px 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 14px 34px rgba(251, 191, 36, 0.16);
+    box-shadow: 0 18px 42px rgba(251, 191, 36, 0.20);
   }}
   .hero-ratio-box {{
     width: 100%;
@@ -4627,8 +4511,8 @@ def build_x_card_html(spec: XCardSpec) -> str:
     gap: 10px;
   }}
   .hero-donut-svg {{
-    width: 268px;
-    height: 256px;
+    width: 320px;
+    height: 306px;
   }}
   .ratio-bar-wrap {{
     width: 100%;
@@ -4678,13 +4562,13 @@ def build_x_card_html(spec: XCardSpec) -> str:
     text-shadow: 0 6px 24px rgba(251, 191, 36, 0.34);
   }}
   .stat-label {{
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 900;
     color: {sc["white"]};
   }}
   .hero-cutoff-svg {{
     width: 100%;
-    height: 165px;
+    height: 195px;
   }}
   .hero-insights {{
     flex: 1;
@@ -4693,7 +4577,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 14px;
   }}
   .hero-row {{
     flex: 1;
@@ -4702,38 +4586,38 @@ def build_x_card_html(spec: XCardSpec) -> str:
     overflow: hidden;
     background: {sc["surface_alt"]};
     border: 2px solid {sc["border"]};
-    border-left: 7px solid {sc["ok_main"]};
-    border-radius: 18px;
-    padding: 12px 20px;
+    border-left: 8px solid {p["accent"]};
+    border-radius: 20px;
+    padding: 16px 24px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
   }}
   .hero-row.is-goal {{
     background: #13253D;
-    border: 2px solid {sc["ok_bright"]};
-    border-left: 7px solid {sc["ok_bright"]};
+    border: 2.5px solid {p["accent_bright"]};
+    border-left: 8px solid {p["accent_bright"]};
   }}
   .hero-row.is-warn {{
     background: #1B1523;
-    border: 2px solid {sc["ng_main"]};
-    border-left: 7px solid {sc["ng_main"]};
+    border: 2.5px solid {sc["ng_main"]};
+    border-left: 8px solid {sc["ng_main"]};
   }}
   .hero-row-body {{
     min-width: 0;
     flex: 1;
   }}
   .hero-idx {{
-    font-size: 30px;
+    font-size: 36px;
     font-weight: 900;
-    color: {sc["ok_bright"]};
+    color: {p["accent_bright"]};
     line-height: 1;
-    min-width: 44px;
+    min-width: 52px;
     flex-shrink: 0;
   }}
   .hero-idx.is-warn {{ color: {sc["ng_text"]}; }}
   .hero-row-focus {{
-    font-size: 26px;
+    font-size: 32px;
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.2;
@@ -4742,10 +4626,10 @@ def build_x_card_html(spec: XCardSpec) -> str:
     line-break: strict;
   }}
   .hero-row-interp {{
-    font-size: 22px;
+    font-size: 25px;
     font-weight: 700;
     color: {sc["muted"]};
-    margin-top: 3px;
+    margin-top: 6px;
     line-height: 1.28;
     word-break: auto-phrase;
     overflow-wrap: break-word;
@@ -4774,28 +4658,28 @@ def build_x_card_html(spec: XCardSpec) -> str:
     gap: 12px;
   }}
   .chain-card, .flow-card {{
-    flex: 1;
+    flex: 0.92;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 22px;
-    padding: 22px 24px;
+    border-radius: 24px;
+    padding: 26px 26px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
+    gap: 18px;
     background: {sc["surface_alt"]};
     border: 2px solid {sc["border"]};
-    border-top: 6px solid {sc["ok_main"]};
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    border-top: 7px solid {p["accent"]};
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
   }}
-  /* Morning Type A Spotlight: 1.5-2x emphasized key number / decisive branch in Gold/White */
+  /* Spotlight: Single focal point enlarged ~1.8x in Theme Accent / Gold */
   .flow-card.is-spotlight {{
-    flex: 1.65;
-    background: linear-gradient(160deg, #1E293B 0%, #172033 100%);
-    border: 3px solid {sc["gold_main"]};
-    border-top: 9px solid {sc["gold_main"]};
-    box-shadow: 0 16px 38px rgba(251, 191, 36, 0.22);
+    flex: 1.75;
+    background: linear-gradient(155deg, #1E293B 0%, #152136 100%);
+    border: 3.5px solid {p["accent_bright"]};
+    border-top: 10px solid {p["accent"]};
+    box-shadow: 0 18px 42px {p["hero_shadow"]};
   }}
   .flow-card.is-warn, .chain-card.is-problem {{
     background: #1B1523;
@@ -4898,70 +4782,70 @@ def build_x_card_html(spec: XCardSpec) -> str:
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    grid-template-columns: 1fr 1fr 1.28fr;
+    gap: 18px;
     min-height: 0;
     min-width: 0;
   }}
   .mini-card {{
     background: {sc["surface_alt"]};
     border: 2px solid {sc["border"]};
-    border-top: 6px solid {sc["ok_main"]};
-    border-radius: 22px;
-    padding: 20px 22px;
+    border-top: 7px solid {sc["ok_main"]};
+    border-radius: 24px;
+    padding: 26px 26px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 14px;
+    gap: 18px;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.30);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.30);
   }}
   .mini-card.is-key {{
-    background: #132238;
-    border: 2.5px solid {sc["gold_main"]};
-    border-top: 7px solid {sc["gold_main"]};
-    box-shadow: 0 14px 32px rgba(251, 191, 36, 0.16);
+    background: linear-gradient(160deg, #172742 0%, #121E33 100%);
+    border: 3.5px solid {p["accent_bright"]};
+    border-top: 10px solid {p["accent"]};
+    box-shadow: 0 18px 40px {p["hero_shadow"]};
   }}
   .mini-card-top {{
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     flex-shrink: 0;
   }}
   .mini-icon-box {{
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
     background: {sc["ok_soft"]};
-    border: 1.5px solid {sc["ok_bright"]};
+    border: 2px solid {sc["ok_bright"]};
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }}
   .mini-icon-box.is-key {{
-    background: {sc["gold_main"]};
-    border-color: {sc["gold_main"]};
+    background: {p["accent"]};
+    border-color: {p["accent_bright"]};
   }}
   .mini-card-meta {{
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
   }}
   .mini-card-num {{
-    font-size: 22px;
+    font-size: 25px;
     font-weight: 900;
     color: {sc["ok_bright"]};
     flex-shrink: 0;
   }}
   .mini-card-num.is-key {{
-    color: {sc["gold_main"]};
+    color: {p["accent_bright"]};
   }}
   .mini-card-tag {{
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 900;
     color: {sc["ok_text"]};
     white-space: nowrap;
