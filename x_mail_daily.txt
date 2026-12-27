@@ -1,58 +1,55 @@
-毎日自動生成X投稿まとめ（2026-12-27 配信）
-※今夜用・翌朝用・翌日昼用の16:9（1200×675px）図解カードPNG 3枚を添付しています。
-※全投稿はX無料版対応（全角130文字以内）。note誘導リンクは夜用のみに含みます。
+毎日自動生成X投稿まとめ（2026-12-28 配信）
+※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
+※夜用のnote記事URLは本文から分離し、【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型）】（2026-12-27 夜｜添付図解：x_card_night.png｜3要素サマリーカード）
-対象記事：【TKA術後リハ実践編】膝の可動域・筋力・歩行から考える臨床推論と具体的な治療アプローチ
+【夜用（note誘導型・URL分離）】（2026-12-28 夜｜添付図解：x_card_night.png）
+対象記事：【変形性膝関節症の臨床推論と運動療法】評価結果の食い違いから問題点を整理する｜介入選択・負荷調整・再評価の実践
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
 図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：X換算 211/260（全角約 105.5/130 字）
+文字数チェック：221文字（X換算 438/500）
 ============================================================
-TKA術後のROM制限や筋活動不全に悩んでいませんか。
+ベッドサイドでは筋力が足りているのに、歩くと崩れてしまう。この評価の食い違いに直面したときは、非荷重の単関節評価と荷重位のアライメント制御のズレを見落としていることが多い。
 
-AMIの病態把握
-自動と他動の差の解釈
-段階的な荷重と運動療法
+局所の数値だけを追うと、実際の動作で必要な協調運動や代償動作を見逃してしまう。単一の検査結果にとどまらず、動作時の崩れ方までつなげて観察することが大切だ。
 
-的確な評価で治療戦略が変わります。
-続きはこちら（有料記事）
-https://note.com/benita_pt/n/nf37a082323b3
+臨床で迷いやすい評価の統合や、翌日反応を含めた負荷増減の具体的な判断軸は、整理したやつリプ欄に置いときます。
 
-============================================================
-【翌朝用（検索型・リンクなし）】（2026-12-28 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-proximal-humerus-pendulum）
-トピック：上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理
-図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
-図解ビジュアル：metric（割合・カットオフゲージ図）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Long et al., J Shoulder Elbow Surg 2010 (EMG analysis of pendulum exercises)
-文字数チェック：X換算 215/260（全角約 107.5/130 字）
-============================================================
-【上腕骨近位端骨折】保存初期の振り子運動、腕を自力で大きく振るのは骨折部へのストレスとなり転位リスクを高めるNG手技。
-
-・体幹の回旋で小振幅・完全脱力
-・肘の伸展と手部浮腫の同時管理
-
-明日の初期評価と指導の前に確認を👇
+【リプライ欄用URL】
+https://note.com/benita_pt/n/nb4c8e0930085
 
 ============================================================
-【翌日 昼用（タイムライン型・リンクなし）】（2026-12-28 昼｜添付図解：x_card_noon.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-lateral-epicondylalgia-pfg）
-トピック：外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理
-図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
-図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Coombes et al., JOSPT 2015 (Management of Lateral Elbow Tendinopathy)
-文字数チェック：X換算 167/260（全角約 83.5/130 字）
+【翌朝用（臨床知見・図解付き）】（2026-12-29 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff）
+トピック：ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則
+図解レイアウト：layout_flow（朝・型A：ステップ・矢印分岐フロー図（決定的分岐/数値1.5〜2倍強調））
+図解ビジュアル：flow_eval（診断・評価フローアイコン）
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+参考根拠：BERG BALANCE SCALE (BBS) - Academy of Neurologic Physical Therapy
+文字数チェック：162文字（X換算 315/500）
 ============================================================
-外側上顆炎の評価で最大握力を測っても、痛みの変化を取りこぼします。
+BBSの採点で迷ったとき、どこまで補助を認めるか悩むことってありませんか。
 
-NG：最大握力と強いマッサージ
-OK：無痛握力と段階的伸筋負荷
+採点ルールを見返すと、原則として歩行補助具は使わずに評価します。
 
-「無痛域の反応」これだけで十分追えます。
+さらに判断に迷うグレーゾーンでは、甘めの点数をつけず、最も低い区分で厳しく採点する原則が定められています。
+
+点数のブレを防ぐ評価の基準として、一度確認しておきたいポイントです。
+
+============================================================
+【翌日 昼用（テキストのみ・リンクなし）】（2026-12-29 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff）
+トピック：立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用
+画像：なし（テキストのみ投稿）
+参考根拠：Automated assessment of balance function based on a lightweight end-to-end multimodal deep learning framework: predicting Mini-BESTest scores from center of pressure signals in a single stance condition - Frontiers
+文字数チェック：142文字（X換算 277/500）
+============================================================
+静止立位の足圧中心が安定していても、なぜか歩行がフラつく患者さん。
+
+COPの数値だけに頼ると、実際の動的バランスの評価は見誤りやすいです。
+
+年齢や認知機能、転倒恐怖感といった問診データをうまく組み合わせることで、ようやくその人のリアルな転倒リスクや生活での崩れ方が見えてきますね。
 
 ============================================================
 【Google Flow動画化判定】
@@ -63,7 +60,7 @@ OK：無痛握力と段階的伸筋負荷
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "motion_prompt": "A subtle, clean pulse gently highlights each sequential card along the directional flow, leading smoothly to the final accent goal card with a soft steady glow." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle glowing light pulses sequentially along the connecting arrows from the assessment card to the intervention and re-evaluation cards. A gentle highlight softly sweeps across the target goal card to emphasize the final clinical outcome." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -71,12 +68,4 @@ OK：無痛握力と段階的伸筋負荷
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle glowing light sweeps sequentially along the directional arrows, while the central skeletal diagram exhibits a subtle, smooth rhythmic pulse. The final target node illuminates with a soft, steady accent glow." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
-
-■ 翌日 昼用（x_card_noon.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
-- 対象画像ファイル名：x_card_noon.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-{ "prompt": "Subtle light pulses animate sequentially along the comparative pathway arrows from the left NG panel to the right OK panel, highlighting the shift in load management." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+[ "Subtle glowing pulses animate sequentially along the directional flow arrows.", "The central diagram highlights with a gentle luminous wave to indicate movement phases." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
