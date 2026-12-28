@@ -4,8 +4,8 @@
   "cycle": 2,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_matrix",
-    "layout_flow"
+    "layout_flow",
+    "layout_matrix"
   ],
   "used_source_ids": [
     "kb-cervical-radiculopathy-wainner",
@@ -27,7 +27,9 @@
     "kb-proximal-humerus-pendulum",
     "kb-lateral-epicondylalgia-pfg",
     "573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff",
-    "5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff"
+    "5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff",
+    "7c20e220-2ea2-4891-a586-c6291ab18705__spinoff",
+    "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff"
   ],
   "used_topics": [
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
@@ -49,7 +51,9 @@
     "上腕骨近位端骨折保存療法での振り子運動の代償と遠位関節管理",
     "外側上顆炎におけるPain-Free Grip（無痛握力）と負荷管理",
     "ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則",
-    "立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用"
+    "立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用",
+    "ARAT測定における体幹代償と背もたれ離れの減点基準",
+    "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -1196,6 +1200,48 @@
       "card_file": "",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-30",
+      "slot": "next_morning",
+      "cycle": 2,
+      "source_id": "7c20e220-2ea2-4891-a586-c6291ab18705__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": "06c87292-bdee-45b9-a294-337a3cc1ce12",
+      "topic": "ARAT測定における体幹代償と背もたれ離れの減点基準",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "1. rehab measures: action research arm test - Academy of Neurologic Physical Therapy",
+      "layout_id": "layout_matrix",
+      "visual_motif": "compare_posture",
+      "palette_id": "eval_reasoning",
+      "google_flow_recommend": "YES",
+      "post_preview": "ARATの上肢テスト、動作はスムーズに見えても採点で迷うことありませんか。\n\nつい手元の動きだけに集中してしまいがちですが、座面での体幹の安定性や背もたれとの距離は重要な観察ポイントです。\n\n上肢の機能だけでなく体幹の代償まで含めて評価を見直すと、麻痺側の本当の巧緻性が浮かび上がってきます。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-30",
+      "slot": "next_noon",
+      "cycle": 2,
+      "source_id": "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff",
+      "source_origin": "nlm_spinoff",
+      "generation_method": "kb_plus_llm_text_only",
+      "notebook_id": "eddd06e9-22e3-4217-b78f-45894a3fa582",
+      "topic": "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い",
+      "domain": "運動器・NotebookLMスピンオフ",
+      "reference": "A systematic review and meta-analysis of balance training in patients with chronic ankle instability - PubMed",
+      "layout_id": "",
+      "visual_motif": "",
+      "palette_id": "",
+      "google_flow_recommend": "NO",
+      "post_preview": "慢性足関節不安定症のリハビリで、筋力トレを頑張っても本人の主観的な不安感がなかなか消えないことってありませんか。\n\n筋力と動的安定性はどちらの訓練でも改善しますが、日常生活での安心感や主観的機能のスコアはバランス訓練を入れた方が明らかに伸びやすいんですよね。\n\n動作の安定感そのものと、本人が感じる使いやすさは少し違う視点で見ておいた方がよさそうです。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [
@@ -1206,5 +1252,5 @@
       "next_cycle": 2
     }
   ],
-  "last_updated_jst": "2026-12-28T01:12:43+09:00"
+  "last_updated_jst": "2026-12-29T05:04:11+09:00"
 }

@@ -1,55 +1,55 @@
-毎日自動生成X投稿まとめ（2026-12-28 配信）
+毎日自動生成X投稿まとめ（2026-12-29 配信）
 ※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
 ※夜用のnote記事URLは本文から分離し、【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型・URL分離）】（2026-12-28 夜｜添付図解：x_card_night.png）
-対象記事：【変形性膝関節症の臨床推論と運動療法】評価結果の食い違いから問題点を整理する｜介入選択・負荷調整・再評価の実践
+【夜用（note誘導型・URL分離）】（2026-12-29 夜｜添付図解：x_card_night.png）
+対象記事：起立動作の問題をどう改善する？｜評価結果から選択する具体的な治療アプローチと再評価
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
-図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
+図解ビジュアル：cards_mechanism（病態・メカニズム 横並び小カード並列）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：221文字（X換算 438/500）
+文字数チェック：188文字（X換算 370/500）
 ============================================================
-ベッドサイドでは筋力が足りているのに、歩くと崩れてしまう。この評価の食い違いに直面したときは、非荷重の単関節評価と荷重位のアライメント制御のズレを見落としていることが多い。
+起立動作でうまく立てない時についつい何回も反復練習ばかり選んでいませんか。
 
-局所の数値だけを追うと、実際の動作で必要な協調運動や代償動作を見逃してしまう。単一の検査結果にとどまらず、動作時の崩れ方までつなげて観察することが大切だ。
+動作が破綻している相と原因を切り分けていないと、ただ疲労させて代償動作を強めるだけになりがちです。
 
-臨床で迷いやすい評価の統合や、翌日反応を含めた負荷増減の具体的な判断軸は、整理したやつリプ欄に置いときます。
+前傾不足や足関節背屈制限、左右の荷重偏位など、どこでつまずいているかによって選ぶべきアプローチは全く変わります。
+
+臨床で迷いがちな判断軸や、具体的な治療選択の組み立て方はリプ欄に置いておきます。
 
 【リプライ欄用URL】
-https://note.com/benita_pt/n/nb4c8e0930085
+https://note.com/benita_pt/n/n197f06a537c9
 
 ============================================================
-【翌朝用（臨床知見・図解付き）】（2026-12-29 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff）
-トピック：ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則
-図解レイアウト：layout_flow（朝・型A：ステップ・矢印分岐フロー図（決定的分岐/数値1.5〜2倍強調））
-図解ビジュアル：flow_eval（診断・評価フローアイコン）
+【翌朝用（臨床知見・図解付き）】（2026-12-30 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 7c20e220-2ea2-4891-a586-c6291ab18705__spinoff）
+トピック：ARAT測定における体幹代償と背もたれ離れの減点基準
+図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
+図解ビジュアル：compare_posture（左右対称 比較・鑑別（姿勢/動作））
 図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-参考根拠：BERG BALANCE SCALE (BBS) - Academy of Neurologic Physical Therapy
-文字数チェック：162文字（X換算 315/500）
+参考根拠：1. rehab measures: action research arm test - Academy of Neurologic Physical Therapy
+文字数チェック：146文字（X換算 284/500）
 ============================================================
-BBSの採点で迷ったとき、どこまで補助を認めるか悩むことってありませんか。
+ARATの上肢テスト、動作はスムーズに見えても採点で迷うことありませんか。
 
-採点ルールを見返すと、原則として歩行補助具は使わずに評価します。
+つい手元の動きだけに集中してしまいがちですが、座面での体幹の安定性や背もたれとの距離は重要な観察ポイントです。
 
-さらに判断に迷うグレーゾーンでは、甘めの点数をつけず、最も低い区分で厳しく採点する原則が定められています。
-
-点数のブレを防ぐ評価の基準として、一度確認しておきたいポイントです。
+上肢の機能だけでなく体幹の代償まで含めて評価を見直すと、麻痺側の本当の巧緻性が浮かび上がってきます。
 
 ============================================================
-【翌日 昼用（テキストのみ・リンクなし）】（2026-12-29 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff）
-トピック：立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用
+【翌日 昼用（テキストのみ・リンクなし）】（2026-12-30 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff）
+トピック：慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い
 画像：なし（テキストのみ投稿）
-参考根拠：Automated assessment of balance function based on a lightweight end-to-end multimodal deep learning framework: predicting Mini-BESTest scores from center of pressure signals in a single stance condition - Frontiers
-文字数チェック：142文字（X換算 277/500）
+参考根拠：A systematic review and meta-analysis of balance training in patients with chronic ankle instability - PubMed
+文字数チェック：176文字（X換算 348/500）
 ============================================================
-静止立位の足圧中心が安定していても、なぜか歩行がフラつく患者さん。
+慢性足関節不安定症のリハビリで、筋力トレを頑張っても本人の主観的な不安感がなかなか消えないことってありませんか。
 
-COPの数値だけに頼ると、実際の動的バランスの評価は見誤りやすいです。
+筋力と動的安定性はどちらの訓練でも改善しますが、日常生活での安心感や主観的機能のスコアはバランス訓練を入れた方が明らかに伸びやすいんですよね。
 
-年齢や認知機能、転倒恐怖感といった問診データをうまく組み合わせることで、ようやくその人のリアルな転倒リスクや生活での崩れ方が見えてきますね。
+動作の安定感そのものと、本人が感じる使いやすさは少し違う視点で見ておいた方がよさそうです。
 
 ============================================================
 【Google Flow動画化判定】
@@ -60,12 +60,12 @@ COPの数値だけに頼ると、実際の動的バランスの評価は見誤�
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "motion_prompt": "A subtle glowing light pulses sequentially along the connecting arrows from the assessment card to the intervention and re-evaluation cards. A gentle highlight softly sweeps across the target goal card to emphasize the final clinical outcome." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Gentle pulses of light flow sequentially along the connecting arrows between the diagnostic cards, culminating in a bright, glowing accent highlight on the final goal card. The camera remains completely static and locked off throughout." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：因果関係・NG vs OK対比を視覚化した図解
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Subtle glowing pulses animate sequentially along the directional flow arrows.", "The central diagram highlights with a gentle luminous wave to indicate movement phases." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+[ "Subtle pulsing glows alternate between the NG and OK diagram elements to emphasize the contrast.", "Gentle light sweeps sequentially along the directional pathways to illustrate the causal comparison." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
