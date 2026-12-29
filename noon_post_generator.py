@@ -42,6 +42,7 @@ from x_card_renderer import (
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
+    X_FREE_PLAN_MAX_WEIGHTED_LEN,
     X_POST_COMMON_RULES,
     X_POST_HYBRID_STYLE_RULES,
     X_POST_MORNING_RULES,
@@ -614,7 +615,7 @@ NOON_THEME_KEYWORDS = (
     "１ｒｍ",
 )
 
-MAX_NOON_WEIGHTED_LEN = MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内
+MAX_NOON_WEIGHTED_LEN = MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内（X無料版上限280ウェイトに安全マージン確保）
 
 SLOT_PROMPT_DIRECTIVES: dict[str, str] = {
     "next_morning": X_POST_MORNING_RULES,
@@ -805,7 +806,10 @@ def validate_noon_post(
     if wlen < 40:
         errors.append(f"本文が短すぎます（weighted={wlen}）")
     if wlen > max_weighted_len:
-        errors.append(f"X文字数上限超過（weighted={wlen} > {max_weighted_len} / 目安140〜240字）")
+        errors.append(
+            f"X文字数上限超過（weighted={wlen} > {max_weighted_len} / "
+            f"X無料版上限{X_FREE_PLAN_MAX_WEIGHTED_LEN}・目標115〜130字）"
+        )
 
     for pat in URL_PATTERNS:
         if pat.search(cleaned):
@@ -1486,7 +1490,7 @@ def query_nlm_for_noon_post(
             f"【前回のNG理由（必ず修正すること）】\n"
             f"- 理由: {correction_feedback}\n"
             f"- 前回出力:\n{previous_draft}\n"
-            "- 上記を必ず140〜240文字程度（X換算500ウェイト以内）、『note』『ノート』完全不使用、冒頭【見出し】・NG：/OK：・カンペに👇不使用で自然に書き直してください。\n\n"
+            f"- 上記を必ず115〜130文字（X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・要点は削らず冗長な接続詞や重複表現を削って引き締める）、『note』『ノート』完全不使用、冒頭【見出し】・NG：/OK：・カンペに👇不使用で自然に書き直してください。\n\n"
         )
 
     prompt = (
@@ -1498,7 +1502,7 @@ def query_nlm_for_noon_post(
         f"{spinoff_instruction}"
         f"{retry_instruction}"
         "【厳守ルール（違反不可）】\n"
-        "1. 1行目（20〜30文字）は具体的な現場の場面や誤解から入り、2〜3行ごとに空行を入れて**140〜240文字程度（X換算500ウェイト以内）**に整えること。\n"
+        f"1. 1行目（20〜30文字）は具体的な現場の場面や誤解から入り、2〜3行ごとに空行を入れて**115〜130文字（X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）**に収めること（要点は削らず、冗長な接続詞や重複表現を削って引き締めること）。\n"
         "2. 冒頭の『【〇〇：△△】』、中段の『NG：〜 / OK：〜』、末尾の『次の〇〇のカンペに👇』のような機械的テンプレは禁止。\n"
         "3. 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は理由を問わず絶対に使わないこと。\n"
         "4. 『このノートでは』『提供されたソースによると』『以下は〜』などの前置きは禁止。ソースに記載された事実・数値・基準のみを使い、捏造しないこと。\n"
@@ -1525,10 +1529,10 @@ def query_nlm_for_spinoff_pair(
         f"元の解説テーマ『{avoid_theme}』そのものではなく、文献内に含まれる**別の臨床ポイント・評価のコツ・測定時の注意点**を1つ切り出してください。\n\n"
         "必ず以下の2行フォーマットのみで出力してください（前置き・解説・Markdown記号・引用番号[1]は一切不要）：\n"
         "TOPIC: <元のテーマと重複しない具体的な臨床ポイント名（20〜35文字）>\n"
-        "POST: <X単体で完結する投稿本文（改行可、必ずX換算240文字・全角120文字以内）>\n\n"
+        f"POST: <X単体で完結する投稿本文（改行可、必ず115〜130文字・X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）>\n\n"
         f"{X_POST_HYBRID_STYLE_RULES}\n"
         "【絶対禁止ルール】\n"
-        "- POSTは必ずX換算240文字以内（全角約110〜118字目安）に厳守すること。\n"
+        f"- POSTは必ず115〜130文字（X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）に厳守すること（要点は削らず冗長な接続詞や重複表現を削ること）。\n"
         "- 論文調の硬い文末（『〜不適切です』『〜示唆されています』『〜報告されています』『〜と考えられます』等）は禁止。対等な臨床家同士のトーンで書くこと。\n"
         "- 『note』『ノート』『ノートブック』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対に使わないこと。\n"
         "- 『提供されたソースでは』などの前置き禁止。『若手』『新人』『初心者』『中堅』『ベテラン』『1〜5年目』『〇年目』などの経験年数表記と、『〜してください』『〜しましょう』『〜すべきです』などの指示口調は一切使わないこと。"
@@ -1572,7 +1576,7 @@ def generate_clinical_post_and_card_via_llm(
     generate_card: bool = True,
 ) -> tuple[str, dict[str, Any] | None] | None:
     """
-    Generate a standalone clinical X post (140-240 JP chars, human-tone, no URL/note)
+    Generate a standalone clinical X post (115-130 JP chars / X free-plan <= 260/280w, human-tone, no URL/note)
     and, when `generate_card=True` (Morning slot), an independent structured 16:9 card JSON.
     For Noon slot (`generate_card=False`), generates text-only post with no card JSON.
     """
@@ -1602,7 +1606,7 @@ def generate_clinical_post_and_card_via_llm(
         # Text-only Noon post generation
         system_prompt = (
             "あなたは臨床現場で働く理学療法士として、X（旧Twitter）に自然な臨床の気づきを投稿します。\n"
-            "提供された一次文献・知見メモのみを根拠に、**図解なし・テキストのみ**の短文投稿（140〜240文字程度）をJSONオブジェクトで生成してください。\n\n"
+            f"提供された一次文献・知見メモのみを根拠に、**図解なし・テキストのみ**の短文投稿（115〜130文字・X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）をJSONオブジェクトで生成してください。\n\n"
             f"{X_POST_COMMON_RULES}\n"
             f"{slot_directive}\n"
             "【追加厳守ルール】\n"
@@ -1618,7 +1622,7 @@ def generate_clinical_post_and_card_via_llm(
             f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
             f"知見メモ:\n{candidate.summary or candidate.post}\n"
             f"{extra_note}\n"
-            f"上記のみを根拠に、140〜240文字程度（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の自然な短文投稿をJSON（キー: post）で出力してください。"
+            f"上記のみを根拠に、115〜130文字（X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・要点は削らず冗長な接続詞や重複表現を削って引き締める）の自然な短文投稿をJSON（キー: post）で出力してください。"
         )
         feedback = ""
         for _attempt in range(4):
@@ -1674,7 +1678,7 @@ def generate_clinical_post_and_card_via_llm(
 
     system_prompt = (
         "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
-        "提供された一次文献・知見メモのみを根拠に、『自然な臨床PTトーンのX投稿本文（post：140〜240文字程度）』と"
+        f"提供された一次文献・知見メモのみを根拠に、『自然な臨床PTトーンのX投稿本文（post：115〜130文字・X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）』と"
         "『スマホで拡大せず一瞬で読める図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして生成してください。\n\n"
         f"{X_POST_COMMON_RULES}\n"
         f"{slot_directive}\n"
@@ -1696,7 +1700,7 @@ def generate_clinical_post_and_card_via_llm(
         f"参考根拠: {candidate.reference or '一次文献ソース'}\n"
         f"知見メモ:\n{candidate.summary or candidate.post}\n"
         f"{extra_note}\n"
-        f"上記のみを根拠に、140〜240文字程度（X換算{MAX_NOON_WEIGHTED_LEN}ウェイト以内）の `post` と、スマホ即読 `card` のセットJSONを出力してください。"
+        f"上記のみを根拠に、115〜130文字（X換算 230〜{MAX_NOON_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・要点は削らず冗長な接続詞や重複表現を削って引き締める）の `post` と、スマホ即読 `card` のセットJSONを出力してください。"
     )
 
     feedback = ""
@@ -1851,8 +1855,8 @@ def _rewrite_post_for_validation_via_llm(
     sys_prompt = (
         "あなたは運動器理学療法のX投稿編集者です。\n"
         "与えられた下書きのバリデーションエラーをすべて解消し、"
-        f"140〜240文字程度（X換算{max_weighted_len}ウェイト以内・2〜3行ごとに空行）の自然な投稿本文のみを出力してください。\n"
-        "前置き・解説・コードブロックは一切出力しないでください。\n\n"
+        f"115〜130文字（X換算 230〜{max_weighted_len}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・2〜3行ごとに空行）の自然な投稿本文のみを出力してください。\n"
+        "要点は削らず、冗長な接続詞や重複表現を削って引き締めてください。前置き・解説・コードブロックは一切出力しないでください。\n\n"
         f"{X_POST_COMMON_RULES}\n"
         f"{slot_directive}\n"
         "- 単体完結のため『note』『ノート』『記事』『リンク』『URL』『詳しくは』『続きは』『プロフ』『リプ欄』は絶対禁止。"
@@ -2343,7 +2347,7 @@ def _generate_single_clinical_post(
 ) -> NoonResult:
     """
     Select one non-overlapping clinical source, dynamically generate the standalone X post
-    (140-240 JP chars), and when `generate_card=True` (Morning slot), generate and render
+    (115-130 JP chars / X free-plan <= 260/280w), and when `generate_card=True` (Morning slot), generate and render
     the 16:9 card. For Noon slot (`generate_card=False`), skips card generation (text-only).
     """
     need_card = bool(generate_card and slot != "next_noon")

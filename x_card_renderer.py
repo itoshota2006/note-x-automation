@@ -50,13 +50,15 @@ CARD_WIDTH = 1200
 CARD_HEIGHT = 675
 DEFAULT_X_HANDLE = "@pt110pt"
 
-MAX_X_POST_WEIGHTED_LEN = 500  # 全角250文字以内（推奨140〜240文字＝280〜480ウェイト）
+X_FREE_PLAN_MAX_WEIGHTED_LEN = 280  # X無料版の上限（280ウェイト＝全角140文字）
+MAX_X_POST_WEIGHTED_LEN = 260       # 安全マージン込み上限（260ウェイト＝全角130文字／目標115〜130文字＝230〜260ウェイト）
+MIN_X_POST_TARGET_WEIGHTED_LEN = 230  # 推奨下限目安（230ウェイト＝全角115文字）
 
 MAX_TITLE_CHARS = 15           # 上段タイトルは1行（15文字以内）
 MAX_FOCUS_CHARS = 14           # 各カード見出し：10〜14文字以内（名詞・数値・記号）
 MAX_INTERP_CHARS = 15          # 超短い補足：10〜15文字以内（情報量の引き算）
 MAX_HEADER_CHARS = 10
-MAX_LABEL_CHARS = 10
+MAX_LABEL_CHARS = 7            # カードラベル：省略（…）防止のため6〜7文字以内
 MAX_BADGE_CHARS = 24
 MAX_TOP_RIGHT_BADGE_CHARS = 10
 MAX_LOWER_POINT_CHARS = 22     # 廃止済み下段ボックス用（後方互換定数）
@@ -289,14 +291,15 @@ PALETTES: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Slot-Specific X Post Prompt Rules (Human-Tone Clinical PT, 140-240 JP chars)
+# Slot-Specific X Post Prompt Rules (Human-Tone Clinical PT, 115-130 JP chars / X Free Plan <= 260/280w)
 # ---------------------------------------------------------------------------
 
-X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（全時間帯共通・脱テンプレ／人間味重視）】
+X_POST_COMMON_RULES = """【X投稿本文の共通絶対ルール（全時間帯共通・X無料版対応／脱テンプレ・人間味重視）】
 - **ペルソナ・トーン**：臨床10年目の理学療法士が、現場でふと思った違和感・本音・経験則を同僚にボソッと共有するような自然で飾らないトーンで書くこと（※ただし「10年目」「若手」「新人」「初心者」「新卒」「中堅」「ベテラン」「〇年目」などの経験年数ラベル自体は本文に絶対に書かないこと）。
-- **文字数・段落構成**：
+- **文字数・段落構成（X無料版・厳守）**：
   - 1行目（20〜30文字）は、具体的な現場の場面やよくある誤解・違和感からスッと入ること。
-  - 2〜3行ごとに空行を入れ、スマホのタイムラインで息苦しくなく読めるリズムで **140〜240文字程度（X換算280〜480ウェイト目安・最大500ウェイト以内）** に整えること。
+  - 2〜3行ごとに空行を入れ、スマホのタイムラインで息苦しくなく読めるリズムで **115〜130文字（X換算 230〜260/280ウェイト以内）** に収めること。
+  - **凝縮・引き締め**：要点は削らず、冗長な接続詞（「そして」「また」「したがって」「さらに」等）や重複表現・回りくどい前置きを削って密度高く引き締めること。
 - **機械的な定型表現の完全禁止（違反即NG）**：
   - 冒頭の `【〇〇：△△】` や `【〇〇】` のような見出し括弧を1行目に置かないこと。
   - `NG：〜` / `OK：〜`、`NG:〜` / `OK:〜` のようなテンプレ対比形式を使わないこと。
@@ -314,7 +317,7 @@ X_POST_MORNING_RULES = """【朝枠（臨床知見＋図解カード付き・リ
 - 1行目（20〜30文字）：冒頭に `【〜】` は置かず、具体的な臨床場面やよくある見落としから自然に入る。
   ・NG例：`【人工膝関節全置換術：TKA】屈曲ばかり追うと歩行で詰まる。`
   ・OK例：`TKA術後、屈曲角度ばかり追ってた時期がありました。`
-- 中段：2〜3行ごとに空行を入れつつ、経験則や文献の基準値・評価の急所を自分の言葉で噛み砕いて伝える（`NG：〜 / OK：〜` 形式は禁止）。
+- 中段：2〜3行ごとに空行を入れつつ、経験則や文献の基準値・評価の急所を自分の言葉で噛み砕いて **115〜130文字（X換算 230〜260/280ウェイト以内）** に引き締めて伝える（`NG：〜 / OK：〜` 形式は禁止）。
 - 結び：`次の〇〇のカンペに👇` のようなテンプレCTAは禁止。現場での実感や余韻の残る自然なひとことで締める。
 """
 
@@ -324,7 +327,7 @@ X_POST_NOON_RULES = """【昼枠（テキストのみ・画像なし・リンク
 - 1行目（20〜30文字）：冒頭に `【〜】` は置かず、現場のリアルな場面・ヒヤリ・ちょっとした思い込みから入る。
   ・NG例：`術後9か月なら安全、という思い込みはリスキーです。` / `NG：〜 OK：〜`
   ・OK例：`痛いまま筋トレを続けて、翌日に腫れが引かない患者さん。`
-- 中段：2〜3行ごとに空行を入れ、`NG：〜 / OK：〜` のようなテンプレ対比は使わず、普通の会話や臨床の気づきとして「なぜズレるのか」「どこを見直すか」を140〜240文字程度で語る。
+- 中段：2〜3行ごとに空行を入れ、`NG：〜 / OK：〜` のようなテンプレ対比は使わず、普通の会話や臨床の気づきとして「なぜズレるのか」「どこを見直すか」を **115〜130文字（X換算 230〜260/280ウェイト以内）** で語る。要点は削らず冗長な接続詞や重複表現を削ること。
 - 結び：画像への誘導（「下の図解」等）やテンプレCTA（「カンペに👇」等）は絶対に入れず、テキスト単体で自然に言い切る。
 """
 
@@ -334,7 +337,7 @@ X_POST_NIGHT_RULES = """【夜枠（note誘導型・URLは本文から完全分�
   - 本文中に `https://` `http://` `note.com` などのURLを**一切含めないこと**。
   - `続きはこちら` のような定型フレーズや押し売り表現（`noteへ👇` `今すぐチェック` `必見` 等）も禁止。
 - 1行目（20〜30文字）：冒頭に `【〜】` は置かず、記事テーマにまつわる現場の迷い・違和感から自然に入る。
-- 中段：2〜3行ごとに空行を入れ、現場で判断がブレやすいポイントや、押さえておくと楽になる視点を140〜240文字程度で語る。
+- 中段：2〜3行ごとに空行を入れ、現場で判断がブレやすいポイントや、押さえておくと楽になる視点を **115〜130文字（X換算 230〜260/280ウェイト以内）** で引き締めて語る。要点は削らず冗長な接続詞や重複表現を削ること。
 - 結び：「整理したやつリプ欄に置いときます」「細かい判断軸はリプ欄に置いておきます」のように、押しつけがましくない自然なひとことで締める（URLはメール内の別欄『【リプライ欄用URL】』に記載される）。
 """
 
@@ -353,7 +356,8 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
 - **下段ボックス廃止**：下段の「臨床のコツ」「根拠・補足」ボックスは廃止したため、`clinical_points` / `right_column_points` は出力しないこと（空配列にする）。補足は投稿本文側で語る。
 - **極限の文字数引き算**：
   - `conclusion_title`：1行・全角15文字以内（疑問形・途中切れ禁止）。
-  - 各要素の `focus`（見出し）：**10〜14文字以内**（名詞・数値・記号で短く言い切る）。
+  - 各要素の `label`（カードラベル）：**6〜7文字以内**の短い名詞タグ（「…」による途中省略を防ぐため厳守。例：`ROM制限`, `評価の差`, `運動選択`, `歩行統合`）。
+  - 各要素の `focus`（見出し）：**10〜14文字以内**（名詞・数値・記号で短く言い切る。助詞が孤立しない自然な文節構成にすること）。
   - 各要素の `interpretation`（超短い補足）：**10〜15文字以内**（余白を広げてスマホ縮小でも潰れない長さにする）。
 - **視覚的な1点集中（メリハリ）**：
   - 1枚の中で「一番最初に目が行く主役要素」を1つに絞る。
@@ -395,7 +399,7 @@ X_CARD_SUMMARY_SYSTEM_PROMPT = """あなたは理学療法の臨床インフォ�
   "big_number_label": "big_numberの短い補足（10字以内。他は空文字）",
   "gauge_pct": 65,
   "elements": [
-    {"symbol": "①|②|③|×|◎", "icon": "layout_cards時のみ（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "8字以内の短いタグ", "focus": "10〜14文字以内の見出し（名詞・数値・記号）", "interpretation": "10〜15文字以内の超短い補足"}
+    {"symbol": "①|②|③|×|◎", "icon": "layout_cards時のみ（chart|target|check|muscle|bone|brain|shield|clock|activity|book）", "label": "6〜7字以内の短い名詞タグ（省略防止）", "focus": "10〜14文字以内の見出し（名詞・数値・記号）", "interpretation": "10〜15文字以内の超短い補足"}
   ]
 }
 
@@ -804,7 +808,7 @@ def clean_matrix_header(header: str, *, is_ng: bool) -> str:
 
 
 def x_weighted_length(text: str) -> int:
-    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; target limit = 260 = 130 full-width chars)."""
+    """Compute X character weight (ASCII = 1, non-ASCII / CJK = 2; X free plan limit = 280, safe ceiling = 260)."""
     return sum(1 if ord(ch) <= 0x7F else 2 for ch in (text or ""))
 
 
@@ -1357,7 +1361,8 @@ def rewrite_post_to_x_limit(
     slot: str = "",
 ) -> str:
     """
-    Enforce the X-weighted character ceiling (default 500 = 250 full-width chars; target 140-240 JP chars).
+    Enforce the X free-plan character ceiling with safety margin
+    (default 260 = 130 full-width chars <= 280 X free-plan limit; target 115-130 JP chars / 230-260w).
     For Night posts, URLs are strictly stripped from the body (separated into the email's reply-URL section).
     """
     current = normalize_post_punctuation((post_text or "").strip(), slot=slot)
@@ -1370,9 +1375,9 @@ def rewrite_post_to_x_limit(
     effective_slot = slot or ("evening" if is_night else "next_noon")
 
     slot_structure_hint = {
-        "next_morning": "朝枠（図解付き・リンクなし）：1行目20〜30字の現場場面/誤解→2〜3行ごとに空行→140〜240字の自然な臨床メモ",
-        "next_noon": "昼枠（テキストのみ・リンクなし）：1行目20〜30字の現場の違和感→2〜3行ごとに空行→140〜240字の短文投稿",
-        "evening": "夜枠（note誘導・URL分離）：1行目20〜30字の現場の迷い→2〜3行ごとに空行→140〜240字→結びは『整理したやつリプ欄に置いときます』等（URL禁止）",
+        "next_morning": "朝枠（図解付き・リンクなし）：1行目20〜30字の現場場面/誤解→2〜3行ごとに空行→115〜130字の自然な臨床メモ",
+        "next_noon": "昼枠（テキストのみ・リンクなし）：1行目20〜30字の現場の違和感→2〜3行ごとに空行→115〜130字の短文投稿",
+        "evening": "夜枠（note誘導・URL分離）：1行目20〜30字の現場の迷い→2〜3行ごとに空行→115〜130字→結びは『整理したやつリプ欄に置いときます』等（URL禁止）",
     }.get(effective_slot, "")
 
     standalone_rule = (
@@ -1381,10 +1386,11 @@ def rewrite_post_to_x_limit(
         else "- 本文中にURL（https://note.com/ 等）は絶対に含めないこと。押し売り文言（今すぐチェック・必見・続きはこちら等）は禁止。\n"
     )
     sys_prompt = (
-        "あなたは臨床現場の理学療法士として、X投稿を自然な日本語に整える編集者です。"
-        f"与えられたX投稿文の意味と構成（{slot_structure_hint}）を保ったまま、"
-        f"**140〜240文字程度（X換算{max_weighted_len}ウェイト以内・2〜3行ごとに空行）**に整えてリライトしてください。\n"
+        "あなたは臨床現場の理学療法士として、X投稿を自然な日本語に引き締める編集者です。"
+        f"与えられたX投稿文の要点と構成（{slot_structure_hint}）を保ったまま、"
+        f"**115〜130文字（X換算 230〜{max_weighted_len}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・2〜3行ごとに空行）**に収めてリライトしてください。\n"
         "【厳守ルール】\n"
+        "- 要点は削らず、冗長な接続詞（「そして」「また」「したがって」「さらに」等）や重複表現・回りくどい言い回しを削って引き締めること。\n"
         "- 冒頭の『【〇〇：△△】』『【〇〇】』、中段の『NG：〜 / OK：〜』、末尾の『次の〇〇のカンペに👇』のような機械的テンプレ表現は絶対禁止。\n"
         "- 必ず日本の常用漢字を使用し、中国語の簡体字（例：动→動 等）を混入させないこと。\n"
         "- 1つの投稿内で「です・ます調」と「だ・である調」を不自然に混在させず、現場の本音・経験則トーンに統一すること。\n"
@@ -1418,19 +1424,75 @@ def rewrite_post_to_x_limit(
             return rewritten
         candidate = rewritten
 
-    # Offline / API-unavailable safety net: condense parentheticals or trim excess lines while keeping paragraph structure
+    # Offline / API-unavailable safety net: condense parentheticals or trim excess lines/sentences while keeping paragraph structure
     lines = [ln.strip() for ln in candidate.splitlines() if ln.strip()]
     if len(lines) >= 2:
         cta = lines[-1]
         body_lines = [re.sub(r"（[^）]{2,}）|\([^)]{2,}\)", "", ln).strip() for ln in lines[:-1]]
-        rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta, slot=effective_slot)
-        if x_weighted_length(rebuilt) <= max_weighted_len:
-            return rebuilt
-        while len(body_lines) > 2:
-            body_lines.pop()
-            rebuilt = normalize_post_punctuation(body_lines[0] + "\n\n" + "\n".join(body_lines[1:]) + "\n\n" + cta, slot=effective_slot)
+        body_lines = [ln for ln in body_lines if ln]
+        if body_lines:
+            rebuilt = normalize_post_punctuation(
+                body_lines[0] + ("\n\n" + "\n".join(body_lines[1:]) if len(body_lines) > 1 else "") + "\n\n" + cta,
+                slot=effective_slot,
+            )
             if x_weighted_length(rebuilt) <= max_weighted_len:
+                print(
+                    f"[x_post][rewrite] Offline-condensed post from {x_weighted_length(current)} "
+                    f"-> {x_weighted_length(rebuilt)}/{max_weighted_len} weighted chars."
+                )
                 return rebuilt
+            while len(body_lines) > 1:
+                body_lines.pop()
+                rebuilt = normalize_post_punctuation(
+                    body_lines[0] + ("\n\n" + "\n".join(body_lines[1:]) if len(body_lines) > 1 else "") + "\n\n" + cta,
+                    slot=effective_slot,
+                )
+                if x_weighted_length(rebuilt) <= max_weighted_len:
+                    print(
+                        f"[x_post][rewrite] Offline-trimmed lines from {x_weighted_length(current)} "
+                        f"-> {x_weighted_length(rebuilt)}/{max_weighted_len} weighted chars."
+                    )
+                    return rebuilt
+            candidate = rebuilt
+
+    # Sentence-level safety trim if still over max_weighted_len
+    if x_weighted_length(candidate) > max_weighted_len:
+        paragraphs = [p.strip() for p in re.split(r"\n{2,}", candidate) if p.strip()]
+        sentences: list[tuple[int, str]] = []
+        for p_idx, para in enumerate(paragraphs):
+            parts = [s.strip() for s in re.split(r"(?<=[。！？])", para) if s.strip()]
+            for part in parts:
+                sentences.append((p_idx, part))
+        while len(sentences) > 1:
+            # Drop the second-to-last sentence first to preserve opening hook and closing sentence
+            drop_idx = len(sentences) - 2 if len(sentences) >= 3 else len(sentences) - 1
+            sentences.pop(drop_idx)
+            grouped: dict[int, list[str]] = {}
+            for p_idx, part in sentences:
+                grouped.setdefault(p_idx, []).append(part)
+            rebuilt_sent = normalize_post_punctuation(
+                "\n\n".join("".join(grouped[k]) for k in sorted(grouped)),
+                slot=effective_slot,
+            )
+            if x_weighted_length(rebuilt_sent) <= max_weighted_len:
+                print(
+                    f"[x_post][rewrite] Offline-trimmed sentences from {x_weighted_length(current)} "
+                    f"-> {x_weighted_length(rebuilt_sent)}/{max_weighted_len} weighted chars."
+                )
+                return rebuilt_sent
+            candidate = rebuilt_sent
+
+    final_w = x_weighted_length(candidate)
+    if final_w > X_FREE_PLAN_MAX_WEIGHTED_LEN:
+        print(
+            f"[x_post][WARNING] Post still exceeds X free-plan limit after rewrite "
+            f"({final_w}/{X_FREE_PLAN_MAX_WEIGHTED_LEN} weighted chars; target <= {max_weighted_len})."
+        )
+    elif final_w > max_weighted_len:
+        print(
+            f"[x_post][WARNING] Post exceeds safe target after rewrite "
+            f"({final_w}/{X_FREE_PLAN_MAX_WEIGHTED_LEN} weighted chars; target <= {max_weighted_len})."
+        )
     return candidate
 
 EXPERIENCE_YEAR_RE = re.compile(r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目")
@@ -2009,8 +2071,8 @@ def validate_x_card_dict(
             focus = str(el.get("focus") or "").strip()
             interp = str(el.get("interpretation") or "").strip()
             label = str(el.get("label") or "").strip()
-            if label and (_visual_len(label) > MAX_LABEL_CHARS + 0.5 or _has_incomplete_ending(label)):
-                errors.append(f"elements[{i}].label不正（全角{MAX_LABEL_CHARS}字以内・途中切れ禁止）: {label}")
+            if label and (_visual_len(label) > MAX_LABEL_CHARS + 0.2 or _has_incomplete_ending(label)):
+                errors.append(f"elements[{i}].label不正（全角{MAX_LABEL_CHARS}字以内・省略防止・途中切れ禁止）: {label}")
             if not focus:
                 errors.append(f"elements[{i}].focusが空です")
             elif _visual_len(focus) > focus_limit or _has_incomplete_ending(focus):
@@ -2800,9 +2862,150 @@ def _esc(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
-def _format_card_text_html(s: str) -> str:
-    """Escape card text while honoring explicit natural phrase breaks ('\\n' or ' ／ ')."""
+_JP_PARTICLES_AFTER: frozenset[str] = frozenset("はがをにへでとものや")
+_JP_NO_BREAK_BEFORE: frozenset[str] = frozenset(
+    "はがをにへでとものやかてただな・、。）)」』】%％°℃秒回週日点"
+)
+_JP_NO_BREAK_AFTER: frozenset[str] = frozenset("（(「『【[")
+_JP_BREAK_AFTER_PUNCT: frozenset[str] = frozenset("、・／/：:）)」』】")
+_JP_MULTI_PARTICLES: tuple[str, ...] = (
+    "による",
+    "から",
+    "まで",
+    "より",
+    "のみ",
+    "だけ",
+    "など",
+    "での",
+    "への",
+    "とは",
+    "以下",
+    "以上",
+    "未満",
+    "以内",
+)
+
+
+def _char_script(ch: str) -> str:
+    if not ch:
+        return "other"
+    if ch.isascii() and (ch.isalnum() or ch in ".+-/"):
+        return "ascii"
+    cp = ord(ch)
+    if 0x3040 <= cp <= 0x309F:
+        return "hiragana"
+    if 0x30A0 <= cp <= 0x30FF:
+        return "katakana"
+    if 0x4E00 <= cp <= 0x9FFF:
+        return "kanji"
+    return "other"
+
+
+def _wrap_japanese_bunsetsu(text: str, max_chars: float) -> list[str]:
+    """
+    Break a Japanese card phrase into natural bunsetsu (文節) lines without ever
+    isolating a particle (e.g. '歩行補助具は / 原則不使用', never '歩行補助具 / は / 原則不使用').
+    """
+    txt = (text or "").strip()
+    if not txt:
+        return []
+    if "\n" in txt:
+        out: list[str] = []
+        for ln in txt.splitlines():
+            s = ln.strip()
+            if s:
+                out.extend(_wrap_japanese_bunsetsu(s, max_chars))
+        return out
+    if " ／ " in txt:
+        parts = [p.strip() for p in txt.split(" ／ ") if p.strip()]
+        if len(parts) == 2:
+            return [f"{parts[0]} ／", parts[1]]
+    if _visual_len(txt) <= max_chars:
+        return [txt]
+
+    def _split_once(seg: str, limit: float) -> tuple[str, str] | None:
+        n = len(seg)
+        if n < 4:
+            return None
+        total_v = _visual_len(seg)
+        target = min(limit, total_v / 2.0 + 0.4)
+        best_i: int | None = None
+        best_score = -1e9
+        for i in range(2, n - 1):
+            left = seg[:i]
+            right = seg[i:]
+            lv = _visual_len(left)
+            rv = _visual_len(right)
+            if lv < 1.5 or rv < 1.5:
+                continue
+            ch_prev = seg[i - 1]
+            ch_next = seg[i]
+            # Never split inside ASCII/numeric runs or before unit/particle/closing punct
+            if ch_prev in _JP_NO_BREAK_AFTER or ch_next in _JP_NO_BREAK_BEFORE:
+                continue
+            if _char_script(ch_prev) == "ascii" and _char_script(ch_next) == "ascii":
+                continue
+            if any(right.startswith(mp) for mp in _JP_MULTI_PARTICLES):
+                continue
+
+            score = -abs(lv - target) * 4.5
+            if lv > limit:
+                score -= (lv - limit) * 28.0
+            if rv > limit + 0.6:
+                score -= (rv - limit) * 10.0
+
+            prev_sc = _char_script(ch_prev)
+            next_sc = _char_script(ch_next)
+            prev2 = seg[i - 2] if i >= 2 else ""
+
+            if ch_prev in _JP_BREAK_AFTER_PUNCT:
+                score += 32.0
+            elif any(left.endswith(mp) for mp in _JP_MULTI_PARTICLES):
+                score += 28.0
+            elif ch_prev in _JP_PARTICLES_AFTER and prev2 not in _JP_PARTICLES_AFTER and prev2 not in _JP_NO_BREAK_AFTER:
+                # Classic bunsetsu boundary right after particle (e.g. 歩行補助具は | 原則不使用)
+                score += 36.0 if next_sc in ("kanji", "katakana", "ascii") else 16.0
+            elif prev_sc == "hiragana" and next_sc in ("kanji", "katakana", "ascii"):
+                score += 12.0
+            elif prev_sc != next_sc and next_sc in ("kanji", "katakana"):
+                score += 8.0
+
+            if score > best_score:
+                best_score = score
+                best_i = i
+
+        if best_i is None:
+            return None
+        return seg[:best_i].strip(), seg[best_i:].strip()
+
+    first_split = _split_once(txt, max_chars)
+    if not first_split:
+        return [txt]
+    left, right = first_split
+    lines = [left]
+    if _visual_len(right) > max_chars + 1.0:
+        second_split = _split_once(right, max_chars)
+        if second_split:
+            lines.extend(second_split)
+        else:
+            lines.append(right)
+    else:
+        lines.append(right)
+    return lines
+
+
+def _format_card_text_html(s: str, *, max_chars: float = 0.0) -> str:
+    """
+    Escape card text while honoring explicit breaks ('\\n' or ' ／ ') and,
+    when `max_chars > 0`, applying natural Japanese bunsetsu wrapping so
+    particles like 'は' never appear isolated on their own line.
+    """
     txt = (s or "").strip()
+    if max_chars > 0:
+        lines = _wrap_japanese_bunsetsu(txt, max_chars)
+        if len(lines) >= 2:
+            return "<br>".join(_esc(ln) for ln in lines)
+        return _esc(lines[0]) if lines else ""
     if "\n" in txt:
         lines = [_esc(ln.strip()) for ln in txt.splitlines() if ln.strip()]
         return "<br>".join(lines)
@@ -2813,7 +3016,7 @@ def _format_card_text_html(s: str) -> str:
     return _esc(txt)
 
 
-def _format_card_interp_html(s: str) -> str:
+def _format_card_interp_html(s: str, *, max_chars: float = 0.0) -> str:
     """Render interpretation cleanly; multi-line strings become scannable item rows."""
     txt = (s or "").strip()
     if "\n" in txt:
@@ -2826,7 +3029,7 @@ def _format_card_interp_html(s: str) -> str:
                     f'<div class="interp-item"><span class="interp-dot"></span><span>{_esc(cleaned)}</span></div>'
                 )
             return f'<div class="interp-list">{"".join(rows)}</div>'
-    return _format_card_text_html(txt)
+    return _format_card_text_html(txt, max_chars=max_chars)
 
 
 _WARNING_CRITERIA_KEYWORDS: tuple[str, ...] = (
@@ -2862,15 +3065,34 @@ def _select_single_warning_index(elems: list[XCardElement]) -> int | None:
 
 
 def _title_font_size(title: str, *, has_lower: bool = False) -> int:
-    """Enlarged 46-56px single-line bold title optimized for mobile timeline readability."""
-    n = _visual_len(title)
+    """Enlarged single-line bold title auto-fitted to canvas width so it never clips."""
+    n = max(1.0, _visual_len(title))
     if n <= 10:
-        return 56
-    if n <= 12:
-        return 52
-    if n <= 14:
-        return 48
-    return 44
+        base = 56
+    elif n <= 12:
+        base = 52
+    elif n <= 14:
+        base = 48
+    elif n <= 16:
+        base = 44
+    else:
+        base = 40
+    # Canvas inner width is 1128px; guarantee single-line fit with zero ellipsis
+    fitted = int((1128 * 0.96) / n)
+    return max(30, min(base, fitted))
+
+
+def _card_tag_font_size(
+    label: str,
+    *,
+    available_px: int = 190,
+    base_px: int = 23,
+    min_px: int = 14,
+) -> int:
+    """Auto-scale card label font size so labels NEVER clip or show ellipsis ('…')."""
+    vlen = max(1.0, _visual_len(label))
+    fitted = int((available_px * 0.94) / vlen)
+    return max(min_px, min(base_px, fitted))
 
 
 def _card_focus_font_size(
@@ -2879,48 +3101,84 @@ def _card_focus_font_size(
     is_matrix: bool = False,
     compact: bool = False,
     is_spotlight: bool = False,
+    max_chars_per_line: float = 0.0,
+    inner_width_px: int = 0,
 ) -> int:
-    """Enlarged mobile-first point heading (>= 30px standard, 46-54px spotlight)."""
-    lines = [ln.strip() for ln in (focus or "").splitlines() if ln.strip()] or [focus or ""]
-    max_line = max(_visual_len(ln) for ln in lines)
+    """Enlarged mobile-first point heading auto-fitted to bunsetsu-wrapped lines & container width."""
+    if max_chars_per_line > 0:
+        lines = _wrap_japanese_bunsetsu(focus, max_chars_per_line) or [focus or ""]
+    else:
+        lines = [ln.strip() for ln in (focus or "").splitlines() if ln.strip()] or [focus or ""]
+    max_line = max(1.0, max(_visual_len(ln) for ln in lines))
     n = _visual_len(focus)
     if is_spotlight:
         if max_line <= 7 and n <= 9:
-            return 54
-        if max_line <= 10 and n <= 12:
-            return 48
-        return 42
-    if is_matrix:
+            base = 52
+        elif max_line <= 10 and n <= 12:
+            base = 46
+        else:
+            base = 40
+    elif is_matrix:
         if max_line <= 8 and n <= 10:
-            return 38
-        if max_line <= 11 and n <= 13:
-            return 34
-        return 30
-    if compact:
+            base = 38
+        elif max_line <= 11 and n <= 13:
+            base = 34
+        else:
+            base = 30
+    elif compact:
         if max_line <= 8 and n <= 10:
-            return 36
-        if max_line <= 11 and n <= 13:
-            return 33
-        return 30
-    if max_line <= 8 and n <= 10:
-        return 40
-    if max_line <= 11 and n <= 13:
-        return 36
-    return 32
+            base = 36
+        elif max_line <= 11 and n <= 13:
+            base = 33
+        else:
+            base = 30
+    else:
+        if max_line <= 8 and n <= 10:
+            base = 40
+        elif max_line <= 11 and n <= 13:
+            base = 36
+        else:
+            base = 32
+
+    if inner_width_px > 0:
+        fitted = int((inner_width_px * 0.93) / max_line)
+        return max(24, min(base, fitted))
+    return base
 
 
-def _card_interp_font_size(interp: str, *, is_matrix: bool = False, compact: bool = False) -> int:
-    """Enlarged >= 25px concise supplement for instant mobile scannability."""
+def _card_interp_font_size(
+    interp: str,
+    *,
+    is_matrix: bool = False,
+    compact: bool = False,
+    max_chars_per_line: float = 0.0,
+    inner_width_px: int = 0,
+    base_override: int = 0,
+) -> int:
+    """Enlarged concise supplement auto-fitted to bunsetsu-wrapped lines & container width."""
+    if max_chars_per_line > 0 and "\n" not in (interp or ""):
+        lines = _wrap_japanese_bunsetsu(interp, max_chars_per_line) or [interp or ""]
+    else:
+        lines = [ln.strip() for ln in (interp or "").splitlines() if ln.strip()] or [interp or ""]
+    max_line = max(1.0, max(_visual_len(ln) for ln in lines))
     n = _visual_len(interp)
-    if is_matrix:
-        return 28 if n <= 11 else 25
-    if compact:
-        return 28 if n <= 12 else 25
-    if n <= 11:
-        return 30
-    if n <= 14:
-        return 28
-    return 26
+    if base_override > 0:
+        base = base_override
+    elif is_matrix:
+        base = 28 if n <= 11 else 25
+    elif compact:
+        base = 28 if n <= 12 else 25
+    elif n <= 11:
+        base = 30
+    elif n <= 14:
+        base = 28
+    else:
+        base = 26
+
+    if inner_width_px > 0:
+        fitted = int((inner_width_px * 0.93) / max_line)
+        return max(20, min(base, fitted))
+    return base
 
 
 def _big_num_font_size(num_str: str) -> int:
@@ -3681,8 +3939,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
     right_chip = "◎ OK" if is_ng_ok else "B"
     sep_left = f'<span class="head-sep {("is-ng" if is_ng_ok else "is-side-a")}">：</span>' if is_ng_ok else ""
     sep_right = f'<span class="head-sep {("is-ok" if is_ng_ok else "is-side-b")}">：</span>' if is_ng_ok else ""
-    left_hdr_px = 26 if _visual_len(left_h) <= 7 else (23 if _visual_len(left_h) <= 10 else 20)
-    right_hdr_px = 26 if _visual_len(right_h) <= 7 else (23 if _visual_len(right_h) <= 10 else 20)
+    left_hdr_px = _card_tag_font_size(left_h, available_px=340, base_px=26, min_px=17)
+    right_hdr_px = _card_tag_font_size(right_h, available_px=370, base_px=26, min_px=17)
     left_cls = "is-ng" if is_ng_ok else "is-side-a"
     right_cls = "is-ok" if is_ng_ok else "is-side-b"
     panel_left_cls = "panel-ng" if is_ng_ok else "panel-side-a"
@@ -3690,15 +3948,33 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
 
     def _build_side_rows(items: list[XCardElement], side_cls: str, is_left: bool) -> str:
         rows: list[str] = []
+        inner_w = 365 if is_left else 415
+        focus_max_c = 10.0 if is_left else 11.5
+        interp_max_c = 13.0 if is_left else 14.5
         for idx, el in enumerate(items):
             peer = (right_items[idx] if is_left else left_items[idx]) if idx < min(len(left_items), len(right_items)) else None
             row_label = el.label or (peer.label if peer else "")
+            lbl_px = _card_tag_font_size(row_label, available_px=inner_w, base_px=22, min_px=15) if row_label else 22
             label_bar = (
-                f'<div class="sym-row-label {side_cls}">{_esc(row_label)}</div>'
+                f'<div class="sym-row-label {side_cls}" style="font-size:{lbl_px}px">{_esc(row_label)}</div>'
                 if row_label
                 else ""
             )
             icon_txt = ("×" if is_left else "◎") if is_ng_ok else ("A" if is_left else "B")
+            focus_px = _card_focus_font_size(
+                el.focus,
+                is_matrix=True,
+                compact=compact,
+                max_chars_per_line=focus_max_c,
+                inner_width_px=inner_w,
+            )
+            interp_px = _card_interp_font_size(
+                el.interpretation,
+                is_matrix=True,
+                compact=compact,
+                max_chars_per_line=interp_max_c,
+                inner_width_px=inner_w,
+            )
             rows.append(
                 f"""
                 <div class="split-item {side_cls} {'is-compact' if compact else ''}">
@@ -3706,8 +3982,8 @@ def _render_body_matrix(spec: XCardSpec, p: dict[str, str], *, compact: bool = F
                     <div class="split-icon {side_cls} {'is-compact' if compact else ''}">{icon_txt}</div>
                     <div class="split-txt">
                       {label_bar}
-                      <div class="split-head {side_cls}" style="font-size:{_card_focus_font_size(el.focus, is_matrix=True, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
-                      <div class="split-sub {side_cls}" style="font-size:{_card_interp_font_size(el.interpretation, is_matrix=True, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
+                      <div class="split-head {side_cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus, max_chars=focus_max_c)}</div>
+                      <div class="split-sub {side_cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation, max_chars=interp_max_c)}</div>
                     </div>
                   </div>
                 </div>
@@ -3754,7 +4030,24 @@ def _render_body_cards(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fa
         cls = "is-key" if is_key else ""
         icon_key = el.icon or default_icons[(idx - 1) % len(default_icons)]
         stroke_col = "#0F172A" if is_key else "#38BDF8"
-        tag_html = f'<span class="mini-card-tag {cls}">{_esc(el.label)}</span>' if el.label else ""
+        inner_w = 365 if is_key else 285
+        tag_avail_w = 265 if is_key else 192
+        focus_max_c = 9.5 if is_key else 8.0
+        interp_max_c = 12.5 if is_key else 10.5
+        tag_px = _card_tag_font_size(el.label, available_px=tag_avail_w, base_px=24 if is_key else 23, min_px=15) if el.label else 23
+        tag_html = f'<span class="mini-card-tag {cls}" style="font-size:{tag_px}px">{_esc(el.label)}</span>' if el.label else ""
+        focus_px = _card_focus_font_size(
+            el.focus,
+            compact=compact,
+            max_chars_per_line=focus_max_c,
+            inner_width_px=inner_w,
+        )
+        interp_px = _card_interp_font_size(
+            el.interpretation,
+            compact=compact,
+            max_chars_per_line=interp_max_c,
+            inner_width_px=inner_w,
+        )
         cards_html.append(
             f"""
             <div class="mini-card {cls} {'is-compact' if compact else ''}">
@@ -3765,9 +4058,9 @@ def _render_body_cards(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fa
                   {tag_html}
                 </div>
               </div>
-              <div class="mini-card-focus {cls}" style="font-size:{_card_focus_font_size(el.focus, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="mini-card-focus {cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus, max_chars=focus_max_c)}</div>
               <div class="card-divider {'is-goal' if is_key else ''}"></div>
-              <div class="mini-card-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
+              <div class="mini-card-interp {cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation, max_chars=interp_max_c)}</div>
             </div>
             """
         )
@@ -3801,13 +4094,26 @@ def _render_body_hero(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
         is_goal = (idx == len(elems)) and not is_warn
         row_cls = "is-warn" if is_warn else ("is-goal" if is_goal else "")
         idx_txt = "⚠" if is_warn else f"0{idx}"
+        hero_focus_px = _card_focus_font_size(
+            el.focus,
+            compact=True,
+            max_chars_per_line=12.5,
+            inner_width_px=425,
+        )
+        hero_interp_px = _card_interp_font_size(
+            el.interpretation,
+            compact=True,
+            max_chars_per_line=15.5,
+            inner_width_px=425,
+            base_override=25,
+        )
         rows_html_parts.append(
             f"""
             <div class="hero-row {row_cls} {'is-compact' if compact else ''}">
               <div class="hero-idx {row_cls}">{idx_txt}</div>
               <div class="hero-row-body">
-                <div class="hero-row-focus {row_cls}">{_format_card_text_html(el.focus)}</div>
-                <div class="hero-row-interp {row_cls}">{_format_card_interp_html(el.interpretation)}</div>
+                <div class="hero-row-focus {row_cls}" style="font-size:{min(32, hero_focus_px)}px">{_format_card_text_html(el.focus, max_chars=12.5)}</div>
+                <div class="hero-row-interp {row_cls}" style="font-size:{hero_interp_px}px">{_format_card_interp_html(el.interpretation, max_chars=15.5)}</div>
               </div>
             </div>
             """
@@ -3840,16 +4146,30 @@ def _render_body_timeline(spec: XCardSpec, p: dict[str, str], *, compact: bool =
         is_goal = idx == len(elems)
         cls = "is-goal" if is_goal else ("is-problem" if is_problem else "is-cause")
         pill_tag = el.label if el.label else role_defaults[min(idx - 1, 2)]
+        inner_w = 278
+        tag_px = _card_tag_font_size(pill_tag, available_px=200, base_px=22, min_px=15)
+        focus_px = _card_focus_font_size(
+            el.focus,
+            compact=compact,
+            max_chars_per_line=8.0,
+            inner_width_px=inner_w,
+        )
+        interp_px = _card_interp_font_size(
+            el.interpretation,
+            compact=compact,
+            max_chars_per_line=10.5,
+            inner_width_px=inner_w,
+        )
         cards.append(
             f"""
             <div class="chain-card {cls} {'is-compact' if compact else ''}">
               <div class="chain-top">
                 <span class="chain-num {cls}">0{idx}</span>
-                <span class="chain-tag {cls}">{_esc(pill_tag)}</span>
+                <span class="chain-tag {cls}" style="font-size:{tag_px}px">{_esc(pill_tag)}</span>
               </div>
-              <div class="chain-focus {cls}" style="font-size:{_card_focus_font_size(el.focus, compact=compact)}px">{_format_card_text_html(el.focus)}</div>
+              <div class="chain-focus {cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus, max_chars=8.0)}</div>
               <div class="card-divider {cls}"></div>
-              <div class="chain-interp {cls}" style="font-size:{_card_interp_font_size(el.interpretation, compact=compact)}px">{_format_card_interp_html(el.interpretation)}</div>
+              <div class="chain-interp {cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation, max_chars=10.5)}</div>
             </div>
             """
         )
@@ -3889,13 +4209,30 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
         cls = "is-spotlight" if is_spot else ("is-warn" if is_warn else "")
         warn_prefix = '<span class="warn-glyph">⚠</span>' if is_warn else ""
         spot_badge = "★ 最重要" if is_spot and not el.label else el.label
+        inner_w = 385 if is_spot else 236
+        tag_avail_w = 325 if is_spot else 178
+        focus_max_c = 9.0 if is_spot else 7.0
+        interp_max_c = 13.0 if is_spot else 9.0
+        tag_px = _card_tag_font_size(spot_badge, available_px=tag_avail_w, base_px=22, min_px=14) if spot_badge else 22
         label_html = (
-            f'<span class="flow-tag {cls}">{warn_prefix}{_esc(spot_badge)}</span>'
+            f'<span class="flow-tag {cls}" style="font-size:{tag_px}px">{warn_prefix}{_esc(spot_badge)}</span>'
             if spot_badge
             else (f'<span class="flow-tag {cls}">{warn_prefix}</span>' if warn_prefix else "")
         )
-        focus_px = _card_focus_font_size(el.focus, compact=compact, is_spotlight=is_spot)
-        interp_px = 25 if is_spot else _card_interp_font_size(el.interpretation, compact=compact)
+        focus_px = _card_focus_font_size(
+            el.focus,
+            compact=compact,
+            is_spotlight=is_spot,
+            max_chars_per_line=focus_max_c,
+            inner_width_px=inner_w,
+        )
+        interp_px = _card_interp_font_size(
+            el.interpretation,
+            compact=compact,
+            max_chars_per_line=interp_max_c,
+            inner_width_px=inner_w,
+            base_override=26 if is_spot else 0,
+        )
         nodes.append(
             f"""
             <div class="flow-card {cls} {'is-compact' if compact else ''}">
@@ -3903,9 +4240,9 @@ def _render_body_flow(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
                 <span class="flow-num {cls}">{idx}</span>
                 {label_html}
               </div>
-              <div class="flow-focus {cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus)}</div>
+              <div class="flow-focus {cls}" style="font-size:{focus_px}px">{_format_card_text_html(el.focus, max_chars=focus_max_c)}</div>
               <div class="card-divider {cls}"></div>
-              <div class="flow-interp {cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation)}</div>
+              <div class="flow-interp {cls}" style="font-size:{interp_px}px">{_format_card_interp_html(el.interpretation, max_chars=interp_max_c)}</div>
             </div>
             """
         )
@@ -3931,8 +4268,10 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
         ok_el = elems[1] if len(elems) == 2 else elems[-1]
         ng_tag = ng_el.label or "NG対応"
         ok_tag = ok_el.label or "OK修正"
-        ng_focus_px = 36 if _visual_len(ng_el.focus) <= 9 else 30
-        ok_focus_px = 36 if _visual_len(ok_el.focus) <= 9 else 30
+        ng_focus_px = _card_focus_font_size(ng_el.focus, max_chars_per_line=11.0, inner_width_px=430)
+        ok_focus_px = _card_focus_font_size(ok_el.focus, max_chars_per_line=11.0, inner_width_px=430)
+        ng_interp_px = _card_interp_font_size(ng_el.interpretation, max_chars_per_line=14.0, inner_width_px=430, base_override=24)
+        ok_interp_px = _card_interp_font_size(ok_el.interpretation, max_chars_per_line=14.0, inner_width_px=430, base_override=24)
         return f"""
         <div class="shift-stage {'is-compact' if compact else ''}">
           <div class="shift-card is-ng">
@@ -3940,9 +4279,9 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
               <div class="shift-giant-sym is-ng">×</div>
               <div class="shift-tag is-ng">{_esc(ng_tag)}</div>
             </div>
-            <div class="shift-focus is-ng" style="font-size:{ng_focus_px}px">{_format_card_text_html(ng_el.focus)}</div>
+            <div class="shift-focus is-ng" style="font-size:{min(36, ng_focus_px)}px">{_format_card_text_html(ng_el.focus, max_chars=11.0)}</div>
             <div class="card-divider is-problem"></div>
-            <div class="shift-interp is-ng">{_format_card_interp_html(ng_el.interpretation)}</div>
+            <div class="shift-interp is-ng" style="font-size:{ng_interp_px}px">{_format_card_interp_html(ng_el.interpretation, max_chars=14.0)}</div>
           </div>
 
           <div class="shift-arrow-wrap">
@@ -3954,9 +4293,9 @@ def _render_body_grid(spec: XCardSpec, p: dict[str, str], *, compact: bool = Fal
               <div class="shift-giant-sym is-ok">◎</div>
               <div class="shift-tag is-ok">{_esc(ok_tag)}</div>
             </div>
-            <div class="shift-focus is-ok" style="font-size:{ok_focus_px}px">{_format_card_text_html(ok_el.focus)}</div>
+            <div class="shift-focus is-ok" style="font-size:{min(36, ok_focus_px)}px">{_format_card_text_html(ok_el.focus, max_chars=11.0)}</div>
             <div class="card-divider is-goal"></div>
-            <div class="shift-interp is-ok">{_format_card_interp_html(ok_el.interpretation)}</div>
+            <div class="shift-interp is-ok" style="font-size:{ok_interp_px}px">{_format_card_interp_html(ok_el.interpretation, max_chars=14.0)}</div>
           </div>
         </div>
         """
@@ -4107,7 +4446,6 @@ def build_x_card_html(spec: XCardSpec) -> str:
     letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     text-shadow: 0 4px 18px rgba(0, 0, 0, 0.40);
   }}
   .title-accent {{
@@ -4153,7 +4491,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .interp-item > span:last-child {{
     min-width: 0;
     flex: 1;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4237,7 +4575,6 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .head-title {{
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }}
   .panel-header.is-ng {{ color: {sc["ng_text"]}; }}
@@ -4328,7 +4665,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.2;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4336,7 +4673,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {sc["muted"]};
     line-height: 1.26;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4438,7 +4775,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.22;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4447,7 +4784,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {sc["muted"]};
     line-height: 1.35;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4621,7 +4958,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.2;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4631,7 +4968,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {sc["muted"]};
     margin-top: 6px;
     line-height: 1.28;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4658,12 +4995,12 @@ def build_x_card_html(spec: XCardSpec) -> str:
     gap: 12px;
   }}
   .chain-card, .flow-card {{
-    flex: 0.92;
+    flex: 1.0;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
     border-radius: 24px;
-    padding: 26px 26px;
+    padding: 24px 22px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -4673,9 +5010,9 @@ def build_x_card_html(spec: XCardSpec) -> str:
     border-top: 7px solid {p["accent"]};
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
   }}
-  /* Spotlight: Single focal point enlarged ~1.8x in Theme Accent / Gold */
+  /* Spotlight: Single focal point enlarged ~1.55x in Theme Accent / Gold */
   .flow-card.is-spotlight {{
-    flex: 1.75;
+    flex: 1.55;
     background: linear-gradient(155deg, #1E293B 0%, #152136 100%);
     border: 3.5px solid {p["accent_bright"]};
     border-top: 10px solid {p["accent"]};
@@ -4727,8 +5064,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["ok_text"]};
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }}
   .flow-tag.is-spotlight {{ color: {sc["gold_main"]}; }}
   .flow-tag.is-warn, .chain-tag.is-problem {{ color: {sc["ng_text"]}; }}
@@ -4736,7 +5072,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.2;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4749,7 +5085,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {sc["muted"]};
     line-height: 1.35;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4782,7 +5118,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr 1.28fr;
+    grid-template-columns: 1fr 1fr 1.24fr;
     gap: 18px;
     min-height: 0;
     min-width: 0;
@@ -4792,7 +5128,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     border: 2px solid {sc["border"]};
     border-top: 7px solid {sc["ok_main"]};
     border-radius: 24px;
-    padding: 26px 26px;
+    padding: 24px 22px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -4811,13 +5147,14 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .mini-card-top {{
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     flex-shrink: 0;
+    min-width: 0;
   }}
   .mini-icon-box {{
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
     background: {sc["ok_soft"]};
     border: 2px solid {sc["ok_bright"]};
     display: flex;
@@ -4832,11 +5169,12 @@ def build_x_card_html(spec: XCardSpec) -> str:
   .mini-card-meta {{
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
+    flex: 1;
   }}
   .mini-card-num {{
-    font-size: 25px;
+    font-size: 24px;
     font-weight: 900;
     color: {sc["ok_bright"]};
     flex-shrink: 0;
@@ -4845,12 +5183,11 @@ def build_x_card_html(spec: XCardSpec) -> str:
     color: {p["accent_bright"]};
   }}
   .mini-card-tag {{
-    font-size: 24px;
+    font-size: 23px;
     font-weight: 900;
     color: {sc["ok_text"]};
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }}
   .mini-card-tag.is-key {{
     color: {sc["gold_text"]};
@@ -4859,7 +5196,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 900;
     color: {sc["white"]};
     line-height: 1.22;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}
@@ -4870,7 +5207,7 @@ def build_x_card_html(spec: XCardSpec) -> str:
     font-weight: 700;
     color: {sc["muted"]};
     line-height: 1.34;
-    word-break: auto-phrase;
+    word-break: keep-all;
     overflow-wrap: break-word;
     line-break: strict;
   }}

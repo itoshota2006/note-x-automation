@@ -48,6 +48,7 @@ from x_card_renderer import (  # noqa: E402
     VALID_LAYOUT_IDS,
     VISUAL_MOTIF_LABELS,
     X_CARD_SUMMARY_SYSTEM_PROMPT,
+    X_FREE_PLAN_MAX_WEIGHTED_LEN,
     X_POST_COMMON_RULES,
     X_POST_HYBRID_STYLE_RULES,
     X_POST_NIGHT_RULES,
@@ -1389,7 +1390,7 @@ BANNED_NIGHT_HOOK_PATTERNS = (
 )
 
 _URL_IN_TEXT_RE = re.compile(r"https?://\S+|www\.\S+|note\.com\S*", re.IGNORECASE)
-MAX_X_POST_WEIGHTED_LEN = RENDERER_MAX_X_POST_WEIGHTED_LEN  # 500 = 全角250文字以内（推奨140〜240文字）
+MAX_X_POST_WEIGHTED_LEN = RENDERER_MAX_X_POST_WEIGHTED_LEN  # 260 = 全角130文字以内（X無料版上限280ウェイトに安全マージン確保・目標115〜130文字）
 NIGHT_EXPERIENCE_TERMS = ("若手", "新人", "初心者", "新卒", "ルーキー", "中堅", "ベテラン")
 NIGHT_EXPERIENCE_YEAR_RE = re.compile(
     r"[0-9０-９一二三四五六七八九十]+\s*[〜～\-－]?\s*[0-9０-９一二三四五六七八九十]*\s*年目"
@@ -1445,7 +1446,7 @@ def _validate_night_two_part_post(
 ) -> list[str]:
     """
     Validate Night (note誘導型) post body:
-    - 140-240 JP chars target (<= MAX_X_POST_WEIGHTED_LEN = 500 weighted chars).
+    - 115-130 JP chars target (230-260 / 280 X free-plan weighted chars; <= MAX_X_POST_WEIGHTED_LEN = 260).
     - STRICTLY NO URLs (note.com / http / https) in the post body; URL is separated into
       the email's 【リプライ欄用URL】 section.
     - No mechanical templates (leading 【...】, NG:/OK:, カンペに👇, 続きはこちら).
@@ -1454,7 +1455,10 @@ def _validate_night_two_part_post(
     if not main_post.strip():
         errs.append("夜用投稿本文が空です")
     if x_weighted_length(main_post) > MAX_X_POST_WEIGHTED_LEN:
-        errs.append(f"夜用投稿が{MAX_X_POST_WEIGHTED_LEN}ウェイト超過({x_weighted_length(main_post)} / 目安140〜240字)")
+        errs.append(
+            f"夜用投稿が上限超過({x_weighted_length(main_post)}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト / "
+            f"安全上限{MAX_X_POST_WEIGHTED_LEN}・目標115〜130字)"
+        )
     found_urls = URL_RE.findall(main_post)
     if found_urls or "note.com" in main_post.lower():
         errs.append("夜用投稿本文にURL（note.com等）が混入しています。本文からURLを完全分離し、リプ欄案内の文言のみで締めてください")
@@ -1524,7 +1528,7 @@ def generate_night_post_and_card(
     avoid_layouts: list[str] | None = None,
 ) -> tuple[str, str, dict | None]:
     """
-    Dynamically generate the Night (note誘導型) X post body (140-240 JP chars, human-tone,
+    Dynamically generate the Night (note誘導型) X post body (115-130 JP chars / X free-plan <= 260/280w, human-tone,
     STRICTLY NO URL in body — URL is separated into 【リプライ欄用URL】 in the email)
     AND a mobile-readable summary card JSON as a cohesive set.
     Returns (main_post, url, card_dict).
@@ -1559,14 +1563,14 @@ def generate_night_post_and_card(
 
     system_prompt = (
         "あなたは運動器理学療法の臨床家かつインフォグラフィック・アートディレクターです。\n"
-        "対象note記事から、『夜用X投稿（main_post：140〜240文字程度・本文内URL完全禁止）』と"
+        f"対象note記事から、『夜用X投稿（main_post：115〜130文字・X換算 230〜{MAX_X_POST_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内・本文内URL完全禁止）』と"
         "『スマホで拡大せず一瞬で読める図解カード用JSON（card）』をセットで1つのJSONオブジェクトとして新規生成してください。\n\n"
         f"{X_POST_COMMON_RULES}\n"
         f"{X_POST_NIGHT_RULES}\n"
-        "【1. main_post（夜用・本投稿／URL完全分離）】\n"
+        "【1. main_post（夜用・本投稿／URL完全分離・X無料版対応）】\n"
         "- 本文中に `https://` `http://` `note.com` などのURLを**絶対に1文字も含めないこと**（URLはメール内の別欄『【リプライ欄用URL】』に記載する）。\n"
         "- 1行目（20〜30文字）は冒頭に `【〜】` を置かず、現場のリアルな違和感や迷いから自然に入る。\n"
-        "- 2〜3行ごとに空行を入れ、140〜240文字程度に整える。\n"
+        f"- 2〜3行ごとに空行を入れ、**115〜130文字（X換算 230〜{MAX_X_POST_WEIGHTED_LEN}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト以内）**に収める（要点は削らず、冗長な接続詞や重複表現を削って引き締めること）。\n"
         "- 結びは『整理したやつリプ欄に置いときます』『細かい判断軸はリプ欄に置いておきます』のように自然に締める（`続きはこちら` `noteへ👇` `今すぐチェック` `必見` は禁止）。\n"
         "- **本文と画像の役割分離（厳守）**：投稿本文の文言をそのまま図解にコピペしないこと。\n\n"
         "【2. card（夜用・スマホ即読図解カードJSON）の厳守ルール】\n"
@@ -1637,6 +1641,46 @@ def generate_night_post_and_card(
     return fallback_main, url, None
 
 
+def _format_x_length_check_line(post_text: str) -> str:
+    """Format the character/weighted-length status line with explicit overflow warning if > 280."""
+    char_len = len(post_text)
+    wlen = x_weighted_length(post_text)
+    if wlen > X_FREE_PLAN_MAX_WEIGHTED_LEN:
+        return (
+            f"文字数チェック：{char_len}文字（X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}）"
+            f" ⚠️ X無料版上限({X_FREE_PLAN_MAX_WEIGHTED_LEN})超過 — 手動調整が必要です\n"
+        )
+    if wlen > MAX_X_POST_WEIGHTED_LEN:
+        return (
+            f"文字数チェック：{char_len}文字（X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}｜"
+            f"安全目標{MAX_X_POST_WEIGHTED_LEN}超過・上限{X_FREE_PLAN_MAX_WEIGHTED_LEN}以内）\n"
+        )
+    return f"文字数チェック：{char_len}文字（X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN}）\n"
+
+
+def _validate_final_post_length(slot_label: str, post_text: str) -> tuple[bool, int]:
+    """Validate final post weighted length against X free-plan limit (280) and safe target (260)."""
+    wlen = x_weighted_length(post_text)
+    char_len = len(post_text)
+    if wlen > X_FREE_PLAN_MAX_WEIGHTED_LEN:
+        print(
+            f"[length_check][WARNING] {slot_label}: {char_len}文字 / X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN} "
+            f"(上限{X_FREE_PLAN_MAX_WEIGHTED_LEN}超過!)"
+        )
+        return False, wlen
+    if wlen > MAX_X_POST_WEIGHTED_LEN:
+        print(
+            f"[length_check][NOTICE] {slot_label}: {char_len}文字 / X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN} "
+            f"(安全目標{MAX_X_POST_WEIGHTED_LEN}超過・上限{X_FREE_PLAN_MAX_WEIGHTED_LEN}以内)"
+        )
+        return True, wlen
+    print(
+        f"[length_check][OK] {slot_label}: {char_len}文字 / X換算 {wlen}/{X_FREE_PLAN_MAX_WEIGHTED_LEN} "
+        f"(目標<={MAX_X_POST_WEIGHTED_LEN})"
+    )
+    return True, wlen
+
+
 def _format_clinical_email_section(
     *,
     heading: str,
@@ -1687,7 +1731,7 @@ def _format_clinical_email_section(
         f"トピック：{cand.topic}\n"
         f"{card_meta_lines}"
         f"{ref_line}"
-        f"文字数チェック：{char_len}文字（X換算 {wlen}/{MAX_X_POST_WEIGHTED_LEN}）\n"
+        f"{_format_x_length_check_line(result.post)}"
         f"{reset_notice}"
         "============================================================\n"
         f"{result.post}\n\n"
@@ -1734,14 +1778,14 @@ def build_daily_email_body(
     return (
         f"毎日自動生成X投稿まとめ（{today_str} 配信）\n"
         "※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。\n"
-        "※夜用のnote記事URLは本文から分離し、【リプライ欄用URL】として別記載しています。\n\n"
+        f"※全投稿はX無料版対応（目標115〜130文字・X換算 {MAX_X_POST_WEIGHTED_LEN}以下／上限{X_FREE_PLAN_MAX_WEIGHTED_LEN}ウェイト）。夜用のnote記事URLは【リプライ欄用URL】として別記載しています。\n\n"
         "============================================================\n"
         f"【夜用（note誘導型・URL分離）】（{today_str} 夜｜添付図解：x_card_night.png）\n"
         f"対象記事：{night_art['title']}\n"
         f"図解レイアウト：{night_card_meta['layout_id']}（{night_card_meta['layout_label']}）\n"
         f"{night_motif_line}"
         f"図解配色：{night_card_meta['palette_label']}\n"
-        f"文字数チェック：{night_char_len}文字（X換算 {night_main_wlen}/{MAX_X_POST_WEIGHTED_LEN}）\n"
+        f"{_format_x_length_check_line(night_main_post)}"
         "============================================================\n"
         f"{night_main_post}\n\n"
         "【リプライ欄用URL】\n"
@@ -2000,7 +2044,7 @@ def main() -> None:
     layout_window = int(state.get("layout_rotation_window", 2))
     rolling_layouts = get_recent_layout_ids(state, existing_noon_state, window=layout_window)
 
-    # 1. Generate Evening note-intro post (140-240 JP chars, NO URL in body) + mobile-readable card
+    # 1. Generate Evening note-intro post (115-130 JP chars / X free-plan <= 260/280w, NO URL in body) + mobile-readable card
     paid_keys = load_paid_article_keys(BASE_DIR)
     night_is_paid = is_article_paid_or_funnel(night_art, paid_keys)
     night_main_post, night_reply_post, night_card_dict = generate_night_post_and_card(
@@ -2092,6 +2136,11 @@ def main() -> None:
     )
     morning_post_path.write_text(morning_result.post + "\n", encoding="utf-8")
     noon_post_path.write_text(noon_result.post + "\n", encoding="utf-8")
+
+    # Final X free-plan limit (<= 280 weighted chars) validation across all 3 posts
+    _validate_final_post_length("夜用(evening)", night_main_post)
+    _validate_final_post_length("翌朝用(next_morning)", morning_result.post)
+    _validate_final_post_length("翌日昼用(next_noon)", noon_result.post)
 
     # Build combined daily email body: 夜用（URL分離）→ 翌朝用（図解付き）→ 翌日昼用（テキストのみ）→ Google Flow判定
     email_subject = f"【X投稿用・夜（note誘導）／翌朝（図解）・翌日昼（テキストのみ）】自動生成ポスト＆図解カード（{today_str}）"
