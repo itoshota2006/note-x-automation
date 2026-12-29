@@ -1,9 +1,9 @@
-name: Daily X Post & Summary Card (18:17 JST)
+name: Daily X Post & Summary Card (19:00 JST)
 
 on:
   schedule:
-    # 09:17 UTC = 18:17 JST (Every day)
-    - cron: '17 9 * * *'
+    # 10:00 UTC = 19:00 JST (Every day)
+    - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -40,7 +40,7 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then
             JST_DATE=$(TZ=Asia/Tokyo date +%Y%m%d)
             if [ "${JST_DATE}" -lt 20261210 ]; then
-              echo "Skipping scheduled run on ${JST_DATE} JST (new schedule starts 2026-12-10 06:30 JST)."
+              echo "Skipping scheduled run on ${JST_DATE} JST (new schedule starts 2026-12-10 19:00 JST)."
               echo "should_run=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
