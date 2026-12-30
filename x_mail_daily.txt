@@ -1,55 +1,53 @@
-毎日自動生成X投稿まとめ（2026-12-30 配信）
+毎日自動生成X投稿まとめ（2026-12-31 配信）
 ※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
 ※全投稿はX無料版対応（目標115〜130文字・X換算 260以下／上限280ウェイト）。夜用のnote記事URLは【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型・URL分離）】（2026-12-30 夜｜添付図解：x_card_night.png）
-対象記事：Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論
+【夜用（note誘導型・URL分離）】（2026-12-31 夜｜添付図解：x_card_night.png）
+対象記事：アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
 図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
 図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-文字数チェック：131文字（X換算 254/280）
+文字数チェック：111文字（X換算 210/280）
 ============================================================
-Hbの数値だけで運動負荷を迷っていませんか。
+Albが低いから低栄養と即断してない？
 
-単一の低い値で一律に中止せず、低下の速度や経過を見る視点が欠かせません。
+急性期は炎症反応で簡単に下がるから、食事摂取量だけ見てると病態を外す。
 
-出血の有無や主治医の方針、離床時のバイタル反応を丁寧に追うことが大切です。
+CRPをセットで追わないと、運動負荷の判断を誤るリスクがあるよ。
 
-個別設定の具体的な判断軸を整理したやつリプ欄に置いときます。
+細かい判断軸はリプ欄に置いておきます。
 
 【リプライ欄用URL】
-https://note.com/benita_pt/n/n5410547d1ede
+https://note.com/benita_pt/n/n1a173ea83924
 
 ============================================================
-【翌朝用（臨床知見・図解付き）】（2026-12-31 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-rcrsp-ssmp）
-トピック：腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価
-図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
-図解ビジュアル：metric（割合・カットオフゲージ図）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：Lewis, Br J Sports Med 2016 (Rotator cuff related shoulder pain)
-文字数チェック：114文字（X換算 224/280）
+【翌朝用（臨床知見・図解付き）】（2027-01-01 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: f836a403-5b6d-4616-8f51-febff96179e7__spinoff）
+トピック：虚血に脆弱な心内膜下心筋を捉える長軸ストレイン評価の特性
+図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
+図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+参考根拠：(PDF) Diagnostic Accuracy of Global Longitudinal Strain for Detecting Exercise Intolerance in Patients with Ischemic Heart Disease - ResearchGate
+文字数チェック：106文字（X換算 203/280）
 ============================================================
-肩の痛みを誘発するテストだけで組織損傷を断定していませんか。
+EFが保たれていても、心内膜下心筋から虚血障害が進むケースがある。
 
-インピンジメント徴候は特異度が低く単独での構造特定は困難です。
+長軸収縮能を示すGLSは、駆出率低下前の初期変化を捉える重要な指標。
 
-胸椎伸展や肩甲骨アシストで挙上時痛が即時軽減するかを確認する症状修正が治療方針の決定に直結します。
+運動耐容能低下の予測精度を高めるため、カルテの数値も確認しておきたい。
 
 ============================================================
-【翌日 昼用（テキストのみ・リンクなし）】（2026-12-31 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-achilles-insertional-vs-midportion）
-トピック：付着部アキレス腱障害で背屈位ヒールドロップを避ける理由
+【翌日 昼用（テキストのみ・リンクなし）】（2027-01-01 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-nslbp-startback-stratified）
+トピック：非特異的腰痛のSTarT Back層別化と活動維持指導
 画像：なし（テキストのみ投稿）
-参考根拠：Martin et al., JOSPT CPG 2018 (Achilles Pain, Stiffness, and Muscle Power Deficits)
-文字数チェック：108文字（X換算 212/280）
+参考根拠：Hill et al., Lancet 2011 (STarT Back trial); Brinjikji et al., AJNR 2015
+文字数チェック：102文字（X換算 192/280）
 ============================================================
-アキレス腱痛に対して一律で段差ヒールドロップを行うのは危ういこともある。
+画像所見だけに頼り「動かないで」と指導してしまうと、腰痛の慢性化を招くリスクが高まります。
 
-付着部障害では過度な背屈位で踵骨後上縁による圧迫ストレスが増大し、痛みが長引きやすい。
-
-まずは平坦面でのカーフレイズから負荷を調整しよう。
+STarT Back等で心理社会的因子を見極め、過度な安静を避けて動ける範囲の活動維持を支えることが大切です。
 
 ============================================================
 【Google Flow動画化判定】
@@ -60,8 +58,8 @@ https://note.com/benita_pt/n/n5410547d1ede
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：因果関係・NG vs OK対比を視覚化した図解
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "motion_prompt": "A subtle glowing pulse flows sequentially along the directional arrows connecting the clinical diagram nodes. The highlighted SVG target area gently pulses to indicate active load response." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Gentle glowing pulses sequentially highlight the comparison sections, while subtle directional light flows smoothly toward the correct outcome panel." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
