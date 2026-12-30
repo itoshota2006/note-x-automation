@@ -1,71 +1,67 @@
-毎日自動生成X投稿まとめ（2026-12-29 配信）
+毎日自動生成X投稿まとめ（2026-12-30 配信）
 ※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
-※夜用のnote記事URLは本文から分離し、【リプライ欄用URL】として別記載しています。
+※全投稿はX無料版対応（目標115〜130文字・X換算 260以下／上限280ウェイト）。夜用のnote記事URLは【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型・URL分離）】（2026-12-29 夜｜添付図解：x_card_night.png）
-対象記事：起立動作の問題をどう改善する？｜評価結果から選択する具体的な治療アプローチと再評価
+【夜用（note誘導型・URL分離）】（2026-12-30 夜｜添付図解：x_card_night.png）
+対象記事：Hb低値をどう考える？貧血と運動耐容能、リハビリの負荷設定｜理学療法士が押さえたい検査値の読み方と臨床推論
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
-図解ビジュアル：cards_mechanism（病態・メカニズム 横並び小カード並列）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：188文字（X換算 370/500）
+図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+文字数チェック：131文字（X換算 254/280）
 ============================================================
-起立動作でうまく立てない時についつい何回も反復練習ばかり選んでいませんか。
+Hbの数値だけで運動負荷を迷っていませんか。
 
-動作が破綻している相と原因を切り分けていないと、ただ疲労させて代償動作を強めるだけになりがちです。
+単一の低い値で一律に中止せず、低下の速度や経過を見る視点が欠かせません。
 
-前傾不足や足関節背屈制限、左右の荷重偏位など、どこでつまずいているかによって選ぶべきアプローチは全く変わります。
+出血の有無や主治医の方針、離床時のバイタル反応を丁寧に追うことが大切です。
 
-臨床で迷いがちな判断軸や、具体的な治療選択の組み立て方はリプ欄に置いておきます。
+個別設定の具体的な判断軸を整理したやつリプ欄に置いときます。
 
 【リプライ欄用URL】
-https://note.com/benita_pt/n/n197f06a537c9
+https://note.com/benita_pt/n/n5410547d1ede
 
 ============================================================
-【翌朝用（臨床知見・図解付き）】（2026-12-30 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 7c20e220-2ea2-4891-a586-c6291ab18705__spinoff）
-トピック：ARAT測定における体幹代償と背もたれ離れの減点基準
-図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
-図解ビジュアル：compare_posture（左右対称 比較・鑑別（姿勢/動作））
-図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-参考根拠：1. rehab measures: action research arm test - Academy of Neurologic Physical Therapy
-文字数チェック：146文字（X換算 284/500）
+【翌朝用（臨床知見・図解付き）】（2026-12-31 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-rcrsp-ssmp）
+トピック：腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価
+図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
+図解ビジュアル：metric（割合・カットオフゲージ図）
+図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
+参考根拠：Lewis, Br J Sports Med 2016 (Rotator cuff related shoulder pain)
+文字数チェック：114文字（X換算 224/280）
 ============================================================
-ARATの上肢テスト、動作はスムーズに見えても採点で迷うことありませんか。
+肩の痛みを誘発するテストだけで組織損傷を断定していませんか。
 
-つい手元の動きだけに集中してしまいがちですが、座面での体幹の安定性や背もたれとの距離は重要な観察ポイントです。
+インピンジメント徴候は特異度が低く単独での構造特定は困難です。
 
-上肢の機能だけでなく体幹の代償まで含めて評価を見直すと、麻痺側の本当の巧緻性が浮かび上がってきます。
+胸椎伸展や肩甲骨アシストで挙上時痛が即時軽減するかを確認する症状修正が治療方針の決定に直結します。
 
 ============================================================
-【翌日 昼用（テキストのみ・リンクなし）】（2026-12-30 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff）
-トピック：慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い
+【翌日 昼用（テキストのみ・リンクなし）】（2026-12-31 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-achilles-insertional-vs-midportion）
+トピック：付着部アキレス腱障害で背屈位ヒールドロップを避ける理由
 画像：なし（テキストのみ投稿）
-参考根拠：A systematic review and meta-analysis of balance training in patients with chronic ankle instability - PubMed
-文字数チェック：176文字（X換算 348/500）
+参考根拠：Martin et al., JOSPT CPG 2018 (Achilles Pain, Stiffness, and Muscle Power Deficits)
+文字数チェック：108文字（X換算 212/280）
 ============================================================
-慢性足関節不安定症のリハビリで、筋力トレを頑張っても本人の主観的な不安感がなかなか消えないことってありませんか。
+アキレス腱痛に対して一律で段差ヒールドロップを行うのは危ういこともある。
 
-筋力と動的安定性はどちらの訓練でも改善しますが、日常生活での安心感や主観的機能のスコアはバランス訓練を入れた方が明らかに伸びやすいんですよね。
+付着部障害では過度な背屈位で踵骨後上縁による圧迫ストレスが増大し、痛みが長引きやすい。
 
-動作の安定感そのものと、本人が感じる使いやすさは少し違う視点で見ておいた方がよさそうです。
+まずは平坦面でのカーフレイズから負荷を調整しよう。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
-- 対象画像ファイル名：x_card_night.png
-- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
-- コピペ用英語プロンプト：
-{ "prompt": "Gentle pulses of light flow sequentially along the connecting arrows between the diagnostic cards, culminating in a bright, glowing accent highlight on the final goal card. The camera remains completely static and locked off throughout." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+判定：NO（静止画推奨）
+根拠：無料・静的知識整理が中心のため静止画での視認性を優先
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：因果関係・NG vs OK対比を視覚化した図解
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Subtle pulsing glows alternate between the NG and OK diagram elements to emphasize the contrast.", "Gentle light sweeps sequentially along the directional pathways to illustrate the causal comparison." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle glowing pulse flows sequentially along the directional arrows connecting the clinical diagram nodes. The highlighted SVG target area gently pulses to indicate active load response." }. Keep all text sharp, static, and completely readable. No dialogue. No music.

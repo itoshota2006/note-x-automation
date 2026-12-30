@@ -4,8 +4,8 @@
   "cycle": 2,
   "layout_rotation_window": 2,
   "last_layout_ids": [
-    "layout_flow",
-    "layout_matrix"
+    "layout_matrix",
+    "layout_hero"
   ],
   "used_source_ids": [
     "kb-cervical-radiculopathy-wainner",
@@ -29,7 +29,9 @@
     "573d8852-bc5f-4afd-92e6-beca3aad6b73__spinoff",
     "5f3b937e-1cce-4480-b7a5-43700ebc4db0__spinoff",
     "7c20e220-2ea2-4891-a586-c6291ab18705__spinoff",
-    "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff"
+    "075cd414-bbb3-4b05-bb69-72a4cbb6fd9b__spinoff",
+    "kb-rcrsp-ssmp",
+    "kb-achilles-insertional-vs-midportion"
   ],
   "used_topics": [
     "頚椎神経根症におけるWainnerの4項目テストクラスター活用",
@@ -53,7 +55,9 @@
     "ＢＢＳ測定における歩行補助具の非使用と最低区分採点の原則",
     "立位足圧中心計測で動的歩行バランスを捉える臨床情報の併用",
     "ARAT測定における体幹代償と背もたれ離れの減点基準",
-    "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い"
+    "慢性足関節不安定症に対するバランス訓練と筋力訓練の改善特性の違い",
+    "腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価",
+    "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由"
   ],
   "excluded_source_ids": [
     "51bf022c-b737-4f62-9a05-8d136d1f4110",
@@ -1242,6 +1246,48 @@
       "card_file": "",
       "email_sent": true,
       "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "next_morning",
+      "cycle": 2,
+      "source_id": "kb-rcrsp-ssmp",
+      "source_origin": "knowledge_base",
+      "generation_method": "kb_plus_llm_set",
+      "notebook_id": null,
+      "topic": "腱板関連肩痛の症状修正手技（SSMP）による負荷応答評価",
+      "domain": "運動器・肩関節",
+      "reference": "Lewis, Br J Sports Med 2016 (Rotator cuff related shoulder pain)",
+      "layout_id": "layout_hero",
+      "visual_motif": "metric",
+      "palette_id": "musculoskeletal",
+      "google_flow_recommend": "YES",
+      "post_preview": "肩の痛みを誘発するテストだけで組織損傷を断定していませんか。\n\nインピンジメント徴候は特異度が低く単独での構造特定は困難です。\n\n胸椎伸展や肩甲骨アシストで挙上時痛が即時軽減するかを確認する症状修正が治療方針の決定に直結します。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_morning.txt",
+      "card_file": "/home/runner/work/note-x-automation/note-x-automation/x_card_morning.png",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
+    },
+    {
+      "date": "2026-12-31",
+      "slot": "next_noon",
+      "cycle": 2,
+      "source_id": "kb-achilles-insertional-vs-midportion",
+      "source_origin": "knowledge_base",
+      "generation_method": "kb_plus_llm_text_only",
+      "notebook_id": null,
+      "topic": "付着部アキレス腱障害で背屈位ヒールドロップを避ける理由",
+      "domain": "運動器・足部",
+      "reference": "Martin et al., JOSPT CPG 2018 (Achilles Pain, Stiffness, and Muscle Power Deficits)",
+      "layout_id": "",
+      "visual_motif": "",
+      "palette_id": "",
+      "google_flow_recommend": "NO",
+      "post_preview": "アキレス腱痛に対して一律で段差ヒールドロップを行うのは危ういこともある。\n\n付着部障害では過度な背屈位で踵骨後上縁による圧迫ストレスが増大し、痛みが長引きやすい。\n\nまずは平坦面でのカーフレイズから負荷を調整しよう。",
+      "post_file": "/home/runner/work/note-x-automation/note-x-automation/x_post_noon.txt",
+      "card_file": "",
+      "email_sent": true,
+      "delivery_mode": "sent_via_smtp_ssl"
     }
   ],
   "reset_log": [
@@ -1252,5 +1298,5 @@
       "next_cycle": 2
     }
   ],
-  "last_updated_jst": "2026-12-29T05:04:11+09:00"
+  "last_updated_jst": "2026-12-30T18:18:49+09:00"
 }
