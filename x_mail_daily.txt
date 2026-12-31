@@ -1,65 +1,71 @@
-毎日自動生成X投稿まとめ（2026-12-31 配信）
+毎日自動生成X投稿まとめ（2027-01-01 配信）
 ※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
 ※全投稿はX無料版対応（目標115〜130文字・X換算 260以下／上限280ウェイト）。夜用のnote記事URLは【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型・URL分離）】（2026-12-31 夜｜添付図解：x_card_night.png）
-対象記事：アルブミン値とCRPをどう読む？理学療法士が押さえたい「栄養評価」と臨床推論の基本
+【夜用（note誘導型・URL分離）】（2027-01-01 夜｜添付図解：x_card_night.png）
+対象記事：【実践編】大腿骨頸部骨折術後の評価結果をどう読む？TUGの動作観察から運動療法・再評価まで
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
-図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
-図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-文字数チェック：111文字（X換算 210/280）
+図解ビジュアル：cards_mechanism（病態・メカニズム 横並び小カード並列）
+図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
+文字数チェック：130文字（X換算 251/280）
 ============================================================
-Albが低いから低栄養と即断してない？
+TUGの総秒数だけで介入を組み立てていませんか。
+遅れている局面を見抜かないと、適切な運動選択に繋がりません。
 
-急性期は炎症反応で簡単に下がるから、食事摂取量だけ見てると病態を外す。
-
-CRPをセットで追わないと、運動負荷の判断を誤るリスクがあるよ。
+起立、歩行、方向転換、着座のどこがボトルネックか。
+動作の質と制限因子をセットで評価することが重要です。
 
 細かい判断軸はリプ欄に置いておきます。
 
 【リプライ欄用URL】
-https://note.com/benita_pt/n/n1a173ea83924
+https://note.com/benita_pt/n/ndf9668ff07c2
 
 ============================================================
-【翌朝用（臨床知見・図解付き）】（2027-01-01 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: f836a403-5b6d-4616-8f51-febff96179e7__spinoff）
-トピック：虚血に脆弱な心内膜下心筋を捉える長軸ストレイン評価の特性
-図解レイアウト：layout_matrix（昼・型B：2カラム対比型（左：赤系NG × ／ 右：シアン系OK ◎））
-図解ビジュアル：compare_chart（左右対称 比較・鑑別（曲線/指標））
-図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
-参考根拠：(PDF) Diagnostic Accuracy of Global Longitudinal Strain for Detecting Exercise Intolerance in Patients with Ischemic Heart Disease - ResearchGate
-文字数チェック：106文字（X換算 203/280）
+【翌朝用（臨床知見・図解付き）】（2027-01-02 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff）
+トピック：片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
+図解レイアウト：layout_flow（朝・型A：ステップ・矢印分岐フロー図（決定的分岐/数値1.5〜2倍強調））
+図解ビジュアル：flow_eval（診断・評価フローアイコン）
+図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
+参考根拠：(PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate
+文字数チェック：126文字（X換算 248/280）
 ============================================================
-EFが保たれていても、心内膜下心筋から虚血障害が進むケースがある。
+立位での前鋸筋トレで上手く収縮が入らないと悩んだ経験はありませんか。
 
-長軸収縮能を示すGLSは、駆出率低下前の初期変化を捉える重要な指標。
+片脚立位のような不安定な支持基底面では殿筋の活動が姿勢保持に優先されて上肢への運動連鎖が途切れます。
 
-運動耐容能低下の予測精度を高めるため、カルテの数値も確認しておきたい。
+上肢へ効率よく力を伝えるなら床面接地を保つ閉鎖性課題から見直すのが近道です。
 
 ============================================================
-【翌日 昼用（テキストのみ・リンクなし）】（2027-01-01 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-nslbp-startback-stratified）
-トピック：非特異的腰痛のSTarT Back層別化と活動維持指導
+【翌日 昼用（テキストのみ・リンクなし）】（2027-01-02 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-mtss-bone-stress-diff）
+トピック：シンスプリント（MTSS）と脛骨疲労骨折の圧痛範囲・ホップ痛鑑別
 画像：なし（テキストのみ投稿）
-参考根拠：Hill et al., Lancet 2011 (STarT Back trial); Brinjikji et al., AJNR 2015
-文字数チェック：102文字（X換算 192/280）
+参考根拠：Winters et al., Br J Sports Med 2018 (Diagnosis and management of medial tibial stress syndrome)
+文字数チェック：125文字（X換算 238/280）
 ============================================================
-画像所見だけに頼り「動かないで」と指導してしまうと、腰痛の慢性化を招くリスクが高まります。
+走る人の脛の痛み、シンスプリントだと思い込みやすいけど要注意。
 
-STarT Back等で心理社会的因子を見極め、過度な安静を避けて動ける範囲の活動維持を支えることが大切です。
+圧痛が5cm以上のびまん性ならMTSSだけど、1点に強く限局したり夜間痛があったり片脚ホップで鋭い痛みが出るなら疲労骨折の疑いが強い。
+
+足の痛みが引かない時は無理に動かさず即医師へ。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
-判定：NO（静止画推奨）
-根拠：無料・静的知識整理が中心のため静止画での視認性を優先
+判定：🎬 動画化おすすめ：YES（優先度：高）
+根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+- 対象画像ファイル名：x_card_night.png
+- Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
+- コピペ用英語プロンプト：
+[ "Subtle glowing pulses sequentially illuminate the cards from left to right, ending with a bright highlight on the final goal card.", "Smooth light sweeps along the connecting directional arrows to guide the flow of movement." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：因果関係・NG vs OK対比を視覚化した図解
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ ／ 因果関係・NG vs OK対比を視覚化した図解
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-{ "prompt": "Gentle glowing pulses sequentially highlight the comparison sections, while subtle directional light flows smoothly toward the correct outcome panel." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
+[ "Gentle glowing pulses travel sequentially along the directional arrows, highlighting the kinematic chain from single-leg instability to the serratus anterior.", "Subtle pulsing animations emphasize the contrast between the dysfunctional alignment and the corrected movement goal." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
