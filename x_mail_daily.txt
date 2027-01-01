@@ -1,66 +1,62 @@
-毎日自動生成X投稿まとめ（2027-01-01 配信）
+毎日自動生成X投稿まとめ（2027-01-02 配信）
 ※今夜用・翌朝用の16:9（1200×675px）図解カードPNG 2枚を添付しています（翌日昼用はテキストのみ投稿のため画像なし）。
 ※全投稿はX無料版対応（目標115〜130文字・X換算 260以下／上限280ウェイト）。夜用のnote記事URLは【リプライ欄用URL】として別記載しています。
 
 ============================================================
-【夜用（note誘導型・URL分離）】（2027-01-01 夜｜添付図解：x_card_night.png）
-対象記事：【実践編】大腿骨頸部骨折術後の評価結果をどう読む？TUGの動作観察から運動療法・再評価まで
+【夜用（note誘導型・URL分離）】（2027-01-02 夜｜添付図解：x_card_night.png）
+対象記事：大腿骨転子部骨折の術後、翌日から歩かせるべき？ 若手理学療法士が押さえたい早期離床・荷重・評価の考え方
 図解レイアウト：layout_cards（夜：3要素サマリーカード（アイコン＋短文3並列））
-図解ビジュアル：cards_mechanism（病態・メカニズム 横並び小カード並列）
+図解ビジュアル：cards_evidence（文献・根拠 横並び小カード並列）
 図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-文字数チェック：130文字（X換算 251/280）
+文字数チェック：123文字（X換算 242/280）
 ============================================================
-TUGの総秒数だけで介入を組み立てていませんか。
-遅れている局面を見抜かないと、適切な運動選択に繋がりません。
+大腿骨転子部骨折の術後翌日の離床は、全員を無条件で全荷重させるわけではありません。
 
-起立、歩行、方向転換、着座のどこがボトルネックか。
-動作の質と制限因子をセットで評価することが重要です。
+術式や整復状態、医師の指示をカルテで確認し、端座位から段階的に評価することが大切です。
 
-細かい判断軸はリプ欄に置いておきます。
+患者の反応を見極めるための判断の軸を整理したやつリプ欄に置いときます。
 
 【リプライ欄用URL】
-https://note.com/benita_pt/n/ndf9668ff07c2
+https://note.com/benita_pt/n/n54ecf41be216
 
 ============================================================
-【翌朝用（臨床知見・図解付き）】（2027-01-02 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
-抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 1bab3f7e-a743-439c-8d98-eb57496a3496__spinoff）
-トピック：片脚支持の不安定性が前鋸筋への運動連鎖伝達に与える影響
-図解レイアウト：layout_flow（朝・型A：ステップ・矢印分岐フロー図（決定的分岐/数値1.5〜2倍強調））
-図解ビジュアル：flow_eval（診断・評価フローアイコン）
-図解配色：運動器・バイオメカニクス（ダークネイビー×ビビッドオレンジ）
-参考根拠：(PDF) Effects of lower extremity and trunk muscles recruitment on serratus anterior muscle activation in healthy male adults - ResearchGate
-文字数チェック：126文字（X換算 248/280）
+【翌朝用（臨床知見・図解付き）】（2027-01-03 朝｜添付図解：x_card_morning.png｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 7d675ae8-443b-4cac-9dfb-a2af8ab7f951__spinoff）
+トピック：TCTが満点でも体幹機能に問題なしと判断しない注意点
+図解レイアウト：layout_hero（朝・型C：数値・基準メーター／テーブル型（最重要数値1.5〜2倍強調））
+図解ビジュアル：metric（割合・カットオフゲージ図）
+図解配色：評価・臨床推論（ダークネイビー×ビビッドシアン）
+参考根拠：Assessment and Interpretation of Trunk Function in Stroke Patients: The Trunk Control Test
+文字数チェック：104文字（X換算 201/280）
 ============================================================
-立位での前鋸筋トレで上手く収縮が入らないと悩んだ経験はありませんか。
+TCTが満点でも体幹機能に問題なしと判断していませんか。
 
-片脚立位のような不安定な支持基底面では殿筋の活動が姿勢保持に優先されて上肢への運動連鎖が途切れます。
+簡便で優れた評価ですが、天井効果が高く高活動例ではすぐに上限に達します。
 
-上肢へ効率よく力を伝えるなら床面接地を保つ閉鎖性課題から見直すのが近道です。
+実際の動作では、わずかな崩れが立脚期の不安定さを招くため注意が必要です。
 
 ============================================================
-【翌日 昼用（テキストのみ・リンクなし）】（2027-01-02 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
-抽出元：リポジトリ内ナレッジベース（knowledge/）（2周目 / source_id: kb-mtss-bone-stress-diff）
-トピック：シンスプリント（MTSS）と脛骨疲労骨折の圧痛範囲・ホップ痛鑑別
+【翌日 昼用（テキストのみ・リンクなし）】（2027-01-03 昼｜画像なし・テキストのみ｜URL・宣伝なし・X単体完結）
+抽出元：NotebookLM 記事関連文献からの別角度臨床ポイント（knowledge/nlm_exported_kb.md）（2周目 / source_id: 5c207410-766b-4e88-9f7f-7c7e81a8f63c__spinoff）
+トピック：歩行不能患者におけるコアセット歩行評価の「0点」記録ルール
 画像：なし（テキストのみ投稿）
-参考根拠：Winters et al., Br J Sports Med 2018 (Diagnosis and management of medial tibial stress syndrome)
-文字数チェック：125文字（X換算 238/280）
+参考根拠：A Core Set of Outcome Measures for Adults With Neurologic Conditions Undergoing Rehabilitation
+文字数チェック：113文字（X換算 224/280）
 ============================================================
-走る人の脛の痛み、シンスプリントだと思い込みやすいけど要注意。
+歩けない患者の歩行評価で、空欄や測定不能としてしまうと、小さな改善がデータから消えてしまう。
 
-圧痛が5cm以上のびまん性ならMTSSだけど、1点に強く限局したり夜間痛があったり片脚ホップで鋭い痛みが出るなら疲労骨折の疑いが強い。
-
-足の痛みが引かない時は無理に動かさず即医師へ。
+神経疾患のコアセットでは実施不能をゼロ点として記録する。この初期ゼロ点からの変化を追うことで、日々の介入効果を客観視しやすくなる。
 
 ============================================================
 【Google Flow動画化判定】
 ============================================================
 ■ 夜用（x_card_night.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
-根拠：有料note記事（または有料エリア誘導メイン記事） ／ 関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
+根拠：関節運動・筋収縮・重心移動など動きや変化が鍵の運動器テーマ
 - 対象画像ファイル名：x_card_night.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Subtle glowing pulses sequentially illuminate the cards from left to right, ending with a bright highlight on the final goal card.", "Smooth light sweeps along the connecting directional arrows to guide the flow of movement." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "motion_prompt": "A subtle glowing pulse moves sequentially along the interconnected diagram cards, leading to the highlighted target card. Gentle light particles flow smoothly across the directional arrows." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
 
 ■ 翌朝用（x_card_morning.png）
 判定：🎬 動画化おすすめ：YES（優先度：高）
@@ -68,4 +64,4 @@ https://note.com/benita_pt/n/ndf9668ff07c2
 - 対象画像ファイル名：x_card_morning.png
 - Google Flow設定推奨：Veo 3.1 Lite / 720p / 8秒 / 同時生成x1（10クレジット）
 - コピペ用英語プロンプト：
-[ "Gentle glowing pulses travel sequentially along the directional arrows, highlighting the kinematic chain from single-leg instability to the serratus anterior.", "Subtle pulsing animations emphasize the contrast between the dysfunctional alignment and the corrected movement goal." ]. Keep all text sharp, static, and completely readable. No dialogue. No music.
+{ "prompt": "Gentle pulse animations sequentially highlight the contrasting comparison elements, while subtle glows flow along the directional pathways to emphasize the core clinical distinction." }. Keep all text sharp, static, and completely readable. No dialogue. No music.
