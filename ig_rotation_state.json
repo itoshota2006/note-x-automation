@@ -1,0 +1,9 @@
+{
+  "description": "Instagramカルーセル（週3回 火・木・土 19:00 JST）配信履歴・ローテーション台帳",
+  "timezone": "Asia/Tokyo",
+  "schedule_jst": "19:00 (Tue/Thu/Sat)",
+  "schedule_cron_utc": "0 10 * * 2,4,6",
+  "recipient_email": "itoshota2006@gmail.com",
+  "last_sent_date_jst": "",
+  "history": []
+}
